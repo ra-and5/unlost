@@ -28,6 +28,22 @@ context: |
     con datos de prueba sin GPU ni descargas.
   - Código, comentarios, mensajes y commits en español.
 
+  Lo que se evalúa
+  - 60 % implementación y seguimiento, 40 % defensa oral individual, con un
+    mínimo del 50 % en cada parte. Los dos autores tienen que poder explicar
+    cada modelo, el pipeline y cada decisión, así que se prefiere lo sencillo
+    y explicable a lo ingenioso.
+  - Lo que puntúa es la lógica del medio (qué decide el sistema con lo que oye
+    y ve), no las entradas y salidas, que son lo básico. Traducir sin más o
+    guardar un historial no cuenta como funcionalidad.
+  - Que generalice. Otros idiomas, otras cartas, otros países y otros objetos,
+    nunca una solución atada a una foto concreta.
+  - La demo no es en directo. Cada funcionalidad tiene ejemplos de entrada
+    (fotos, audios y, como extra, vídeo) guardados en el repo y sus salidas ya
+    generadas en el notebook.
+  - Se valoran la creatividad y resolver un reto técnico que no está claro de
+    antemano.
+
   Principios
   - Las cuentas y las reglas las hace el código. El LLM interpreta y explica,
     pero no calcula ni decide solo.
