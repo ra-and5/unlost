@@ -1,0 +1,57 @@
+schema: spec-driven
+
+context: |
+  Language: es
+  All artifacts must be written in es.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  Qué es Unlost
+  - Asistente de viaje para gafas de realidad aumentada. Recibe una imagen (lo
+    que ven las gafas) y un audio (lo que pide el viajero) y responde con la
+    imagen marcada y una respuesta por voz.
+  - Conoce el perfil del viajero (alergias, dieta, presupuesto, moneda, idioma)
+    y adapta cada respuesta a él.
+  - Tres funcionalidades. F1 la carta sin sustos, F2 ¿me están timando?,
+    F3 haz la maleta.
+  - Práctica de Interacción Persona-Máquina (Universidad de Alicante). Se
+    entrega un único notebook .ipynb el 16/12/2026 con las salidas ya
+    generadas, y se defiende de forma oral.
+
+  Stack y límites
+  - Python 3 en Google Colab con GPU. Todos los modelos corren en local
+    (Whisper, YOLO, CLIP, OCR, traducción, un LLM pequeño). Una API externa
+    solo como complemento opcional, nunca como única vía.
+  - El código vive en el paquete unlost/ en archivos .py, con tests de pytest
+    en tests/. El notebook de entrega lo genera un script a partir de esos
+    archivos y no se edita a mano.
+  - Cada modelo va detrás de una función pequeña, para poder probar la lógica
+    con datos de prueba sin GPU ni descargas.
+  - Código, comentarios, mensajes y commits en español.
+
+  Principios
+  - Las cuentas y las reglas las hace el código. El LLM interpreta y explica,
+    pero no calcula ni decide solo.
+  - Si la confianza es baja o falta un dato, el asistente lo dice ("no lo puedo
+    comprobar") en vez de inventar.
+  - Trazabilidad. Cada petición deja registro de lo que se oyó, lo que se vio,
+    qué se decidió, con qué modelo y qué se respondió.
+  - Lo mínimo que cumpla los criterios. Nada que no pida la historia.
+
+rules:
+  proposal:
+    - Un cambio es una historia o una parte de una funcionalidad, nunca la app entera
+    - Incluye siempre una sección "Fuera de alcance"
+  specs:
+    - Cada criterio de aceptación de la historia es un escenario WHEN/THEN, con el mismo número que el criterio
+  design:
+    - Termina con una lista numerada de supuestos para que el autor los revise antes de programar
+  tasks:
+    - Cada tarea cabe en un solo commit y deja los tests en verde
+    - Cada tarea dice qué test o qué salida demuestra que está hecha
+    - Lo que solo se puede comprobar a mano va como tarea aparte y la marca el autor, no el agente
+
+operations:
+  apply:
+    guidance:
+      - Haz solo la siguiente tarea pendiente, ejecuta los tests, enseña el resultado y para hasta que el autor dé el visto bueno
+      - No marques una tarea como hecha sin un test que pase o una salida que lo demuestre
