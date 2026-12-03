@@ -43,15 +43,17 @@ Un LLM pequeño en local (Qwen2.5-1.5B-Instruct con `transformers`) recibe una p
 *Por qué:* da una seguridad real para cada opción (no una que el modelo se invente), nunca devuelve algo fuera de las cuatro opciones y funciona con cualquier idioma de entrada. Se explica en una frase: «miramos qué palabra cree el modelo que va detrás».
 *Alternativas:* pedirle un JSON con la seguridad (se la inventa y a veces no es JSON), palabras clave (no generalizan y Whisper mete erratas), un clasificador zero-shot NLI (no es el LLM que pide el contexto y obliga a otro modelo).
 
-### 3. El código decide con un umbral y un margen
+### 3. El código decide con un umbral
 
 `decidir(seguridades)` es una función pura:
-1. Se ordenan las opciones por seguridad. Si la primera no llega al **umbral** (0,5) o le saca a la segunda menos del **margen** (0,2), sale **duda**, y la pregunta es entre las dos funcionalidades más probables (sin contar «ninguna»).
+1. Se ordenan las opciones por seguridad. Si la primera no llega al **umbral** (0,7), sale **duda**, y la pregunta es entre las dos funcionalidades más probables (sin contar «ninguna»).
 2. Si no, y la primera es «ninguna», sale **ninguna**.
 3. Si no, sale la primera: carta, timo o maleta.
 
-Devuelve la elección y un motivo en texto («carta con 0,91, por encima del umbral 0,5»), que va al registro. Como las cuatro seguridades suman 1, el umbral tiene que quedar por debajo de 0,6 para que el margen decida algo (con 0,6 la segunda nunca pasa de 0,4). Umbral y margen son constantes al principio de `clasificador.py`, y se ajustan en Colab con las frases de ejemplo.
-*Alternativa:* solo umbral, sin margen: no detecta el caso 6, en el que carta y timo empatan alto.
+Devuelve la elección y un motivo en texto («carta con 0,91, por encima del umbral 0,7»), que va al registro. El umbral es una constante al principio de `clasificador.py`.
+
+*Ajuste con datos (Colab, 03/12):* el umbral empezó en 0,5. En la prueba a ciegas, «¿Eres del Barça o del Madrid?» salió carta con 0,504, y el acierto más flojo fue 0,81 («Me están choriendo», timo). Con 0,7 pasan todos los aciertos y se frena ese caso.
+*Alternativa descartada:* un margen mínimo entre las dos primeras. Como las cuatro seguridades suman 1, con un umbral de 0,6 o más la segunda nunca pasa de 0,4 y el margen no decide nada; cualquier empate ya cae en duda por el umbral.
 
 ### 4. Los mensajes son textos fijos por idioma
 
@@ -80,7 +82,7 @@ Lo que Unlost dice en esta historia (no sé hacerlo y las tres cosas que sí hac
 
 ## Risks / Trade-offs
 
-- [El LLM de 1,5B clasifica mal frases cortas o en inglés] → el umbral y el margen convierten la duda en pregunta; se ajustan con las frases de ejemplo y, si no basta, se prueba Qwen2.5-3B.
+- [El LLM de 1,5B clasifica mal frases cortas o en inglés] → el umbral convierte la duda en pregunta; se ajusta con las frases de ejemplo y, si no basta, se prueba Qwen2.5-3B.
 - [Los tests de mentira prueban la decisión, no que el modelo acierte] → tarea manual en Colab con las frases de cada criterio; su resultado se guarda en el notebook.
 - [gTTS necesita internet] → validado por el profesor; si falla, `atender` devuelve el texto igualmente y lo registra.
 - [Quitar los imports internos con un patrón de texto] → la regla de una línea por import, y un test del script que comprueba que el notebook no tiene `from unlost`.
@@ -89,7 +91,7 @@ Lo que Unlost dice en esta historia (no sé hacerlo y las tres cosas que sí hac
 ## Supuestos para revisar
 
 1. El LLM es **Qwen2.5-1.5B-Instruct**; Whisper, **`small`**. Se pueden cambiar sin tocar las specs.
-2. **Umbral 0,5 y margen 0,2** como punto de partida, a ajustar en Colab.
+2. **Umbral 0,7**, ajustado en Colab el 03/12 (empezó en 0,5 con un margen de 0,2, que se quitó).
 3. En la duda Unlost pregunta entre **las dos funcionalidades más probables**, no siempre entre carta y timo.
 4. Mientras F1–F3 no existan, cuando elige una funcionalidad Unlost contesta con una **confirmación corta** («Vale, miro la carta») en el idioma del perfil.
 5. Los idiomas admitidos en esta historia son **español e inglés**; añadir otro es añadir sus mensajes.

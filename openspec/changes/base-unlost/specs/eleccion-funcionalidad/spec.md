@@ -30,7 +30,7 @@ El sistema SHALL elegir una de estas salidas a partir de la frase transcrita: ca
 - **THEN** Unlost elige carta
 
 ### Requirement: Decir que no sabe hacerlo
-Cuando la opción más segura sea ninguna y supere el umbral, el sistema SHALL no elegir ninguna funcionalidad, decir en el idioma del perfil que eso no lo sabe hacer y recordar las tres cosas que sí hace.
+Cuando la opción más segura sea ninguna y llegue al umbral, el sistema SHALL no elegir ninguna funcionalidad, decir en el idioma del perfil que eso no lo sabe hacer y recordar las tres cosas que sí hace.
 
 #### Scenario: 5. Petición que no es de Unlost
 - **GIVEN** que pido algo que Unlost no hace
@@ -38,12 +38,16 @@ Cuando la opción más segura sea ninguna y supere el umbral, el sistema SHALL n
 - **THEN** Unlost no elige ninguna funcionalidad, dice que eso no lo sabe hacer y recuerda las tres cosas que sí hace
 
 ### Requirement: Preguntar cuando duda
-Cuando ninguna opción supere el umbral, o las dos más seguras estén demasiado cerca, el sistema SHALL no elegir ninguna funcionalidad, decir que no está seguro y preguntar, en el idioma del perfil, entre las dos funcionalidades más probables.
+Cuando la opción más segura no llegue al umbral, el sistema SHALL no elegir ninguna funcionalidad, decir que no está seguro y preguntar, en el idioma del perfil, entre las dos funcionalidades más probables.
 
 #### Scenario: 6. Frase ambigua
 - **GIVEN** que la frase vale para dos cosas
 - **WHEN** digo «¿Merece la pena comer aquí?» delante de una carta para turistas
 - **THEN** Unlost no adivina: dice que no está seguro y pregunta si quiero saber qué puedo comer o si el precio es justo
+
+#### Scenario: Frase que no es para Unlost con seguridad baja
+- **WHEN** digo algo que no tiene que ver con Unlost, como «¿Eres del Barça o del Madrid?», y la opción más segura no llega al umbral
+- **THEN** Unlost no elige esa opción y pregunta en vez de adivinar
 
 #### Scenario: Respuesta del modelo fuera de las opciones
 - **WHEN** el modelo de lenguaje devuelve algo que no es carta, timo, maleta ni ninguna

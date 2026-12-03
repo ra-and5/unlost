@@ -1,5 +1,5 @@
 """Qué funcionalidad pide el viajero. El LLM da la seguridad de cada opción y
-el código decide con un umbral y un margen."""
+el código decide con un umbral."""
 
 import math
 from dataclasses import dataclass
@@ -74,12 +74,10 @@ def puntuar_opciones(frase: str, logprobs=logprobs_llm) -> dict:
     total = sum(exponenciales.values())
     return {o: e / total for o, e in exponenciales.items()}
 
-# Por debajo del umbral, la opción más segura no se da por buena. Si las dos
-# primeras están a menos del margen, la frase vale para las dos. Como las
-# cuatro seguridades suman 1, el umbral tiene que quedar por debajo de 0,6
-# para que el margen decida algo. Se ajustan en Colab con frases de ejemplo.
-UMBRAL = 0.5
-MARGEN = 0.2
+# Si la opción más segura no llega al umbral, Unlost no se fía y pregunta.
+# Ajustado en Colab el 03/12. Los aciertos más flojos dieron 0,81 y una charla
+# que no era para Unlost («¿Eres del Barça o del Madrid?») dio carta con 0,504.
+UMBRAL = 0.7
 
 
 @dataclass
@@ -154,15 +152,9 @@ def decidir(seguridades: dict) -> Decision:
         return Decision("duda", f"el modelo devolvió opciones desconocidas {sorted(desconocidas)}", candidatas)
 
     ordenadas = sorted(OPCIONES, key=lambda o: seguridades.get(o, 0.0), reverse=True)
-    primera, segunda = ordenadas[0], ordenadas[1]
-    s1, s2 = seguridades.get(primera, 0.0), seguridades.get(segunda, 0.0)
+    primera = ordenadas[0]
+    s1 = seguridades.get(primera, 0.0)
 
     if s1 < UMBRAL:
         return Decision("duda", f"{primera} con {s1:.2f}, por debajo del umbral {UMBRAL}", candidatas)
-    if s1 - s2 < MARGEN:
-        return Decision(
-            "duda",
-            f"{primera} con {s1:.2f} y {segunda} con {s2:.2f}, a menos del margen {MARGEN}",
-            candidatas,
-        )
     return Decision(primera, f"{primera} con {s1:.2f}, por encima del umbral {UMBRAL}")

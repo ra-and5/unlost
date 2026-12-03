@@ -34,12 +34,29 @@ def test_duda_si_ninguna_llega_al_umbral():
     assert decision.candidatas == ("carta", "timo")
 
 
-def test_duda_si_carta_y_timo_estan_cerca():
+def test_duda_si_carta_y_timo_empatan():
     # Criterio 6, «¿Merece la pena comer aquí?» delante de una carta para turistas.
     decision = decidir({"carta": 0.55, "timo": 0.40, "maleta": 0.03, "ninguna": 0.02})
     assert decision.eleccion == "duda"
-    assert "margen" in decision.motivo
+    assert "umbral" in decision.motivo
     assert decision.candidatas == ("carta", "timo")
+
+
+def test_charla_que_no_es_para_unlost_no_pasa_el_umbral():
+    # libre_4 en Colab, «¿Eres del Barça o del Madrid?». Con umbral 0,5 salía carta.
+    decision = decidir({"carta": 0.504, "maleta": 0.24, "ninguna": 0.24, "timo": 0.016})
+    assert decision.eleccion == "duda"
+
+
+def test_el_acierto_mas_flojo_de_colab_pasa_el_umbral():
+    # libre_2 en Colab, «Me están choriendo».
+    decision = decidir({"timo": 0.81, "ninguna": 0.17, "carta": 0.01, "maleta": 0.01})
+    assert decision.eleccion == "timo"
+
+
+def test_justo_en_el_umbral_se_fia():
+    decision = decidir({"carta": 0.70, "timo": 0.10, "maleta": 0.10, "ninguna": 0.10})
+    assert decision.eleccion == "carta"
 
 
 def test_duda_con_ninguna_primera_pregunta_entre_funcionalidades():

@@ -123,8 +123,8 @@ Tiene 9 criterios de aceptación (están en `openspec/changes/base-unlost/specs/
 
 ```
  audio de Lucía ─► transcribir ─► puntuar ─► decidir ─► mensaje ─► hablar ─► registrar
- "¿qué puedo       (Whisper,      (el LLM    (umbral    (frase     (gTTS,    (una línea en
-  comer aquí?"      en español)    da %)      y margen)  fija)      español)  registro.jsonl)
+ "¿qué puedo       (Whisper,      (el LLM    (umbral)   (frase     (gTTS,    (una línea en
+  comer aquí?"      en español)    da %)                 fija)      español)  registro.jsonl)
 ```
 
 Todo eso lo hace una sola función, `atender(audio, perfil)`, en `asistente.py`.
@@ -177,15 +177,14 @@ En la defensa se dice en una frase, «no le pedimos que conteste, miramos qué p
 | Pedirle al LLM un JSON con su seguridad | Se inventa el número y a veces no devuelve un JSON válido |
 | Que el LLM escriba la respuesta | Puede inventar, no se puede comprobar en un test y va contra el principio de que el código decide |
 
-**Paso 2, el código decide.** La función `decidir` mira los porcentajes y aplica dos reglas.
+**Paso 2, el código decide.** La función `decidir` mira los porcentajes y aplica una regla.
 
 | Regla | Qué pasa | Ejemplo |
 |---|---|---|
-| La primera no llega a **0,5** (umbral) | **Duda**. No se fía de ninguna | carta 40 %, timo 30 % |
-| La primera le saca menos de **0,2** a la segunda (margen) | **Duda**. La frase vale para dos cosas | carta 55 %, timo 40 % («¿Merece la pena comer aquí?») |
+| La primera no llega a **0,7** (umbral) | **Duda**. No se fía y pregunta | carta 55 %, timo 40 % («¿Merece la pena comer aquí?») |
 | Si no | Elige la primera, que puede ser **carta, timo, maleta o ninguna** | carta 90 % |
 
-**Por qué el umbral es 0,5 y no 0,6.** Al principio era 0,6, pero como los cuatro porcentajes suman 1, si el primero llega a 0,6 el segundo no pasa de 0,4 y ya están a 0,2 de distancia. El margen nunca llegaba a decidir nada. Con 0,5 las dos reglas cuentan. Los dos números son un punto de partida y se ajustan en Colab con frases reales.
+**Por qué el umbral es 0,7.** Se ajustó con datos en Colab. Empezó en 0,5, y en la prueba a ciegas «¿Eres del Barça o del Madrid?» salió carta con 0,504, cuando el acierto más flojo dio 0,81. Con 0,7 pasan todos los aciertos y se frena ese caso. Antes había también un margen, lo mínimo que la primera tenía que sacarle a la segunda, pero con un umbral de 0,7 no decidía nada (los porcentajes suman 1) y se quitó.
 
 **Lo que dice Unlost** son frases escritas a mano en español y en inglés, no las redacta el LLM.
 
@@ -204,7 +203,7 @@ Cada petición añade una línea a `registro.jsonl`.
  "oido": "¿Qué tiempo hace mañana?", "idioma": "es", "eleccion": "ninguna",
  "seguridades": {"carta": 0.05, "timo": 0.05, "maleta": 0.05, "ninguna": 0.85},
  "modelos": {"transcripcion": "whisper-small", "clasificacion": "Qwen/Qwen2.5-1.5B-Instruct", "voz": "gTTS"},
- "motivo": "ninguna con 0.85, por encima del umbral 0.5",
+ "motivo": "ninguna con 0.85, por encima del umbral 0.7",
  "respuesta": "Eso no lo sé hacer. ...", "error_voz": null}
 ```
 
@@ -284,7 +283,7 @@ Después, abre `tests/test_asistente.py` y busca el test de cada criterio.
 Es la mejor forma de entender qué protege cada test.
 
 ```bash
-# En unlost/clasificador.py cambia UMBRAL = 0.5 por UMBRAL = 0.95 y ejecuta
+# En unlost/clasificador.py cambia UMBRAL = 0.7 por UMBRAL = 0.95 y ejecuta
 .venv/bin/python -m pytest -v
 # Mira qué tests fallan y por qué. Después deshaz el cambio
 git checkout unlost/clasificador.py
@@ -298,11 +297,11 @@ Preguntas que puede hacer el profesor, y la idea de la respuesta.
 
 | Pregunta | Respuesta corta |
 |---|---|
-| ¿Dónde está la lógica del medio? | En decidir qué pide el viajero. El LLM da un porcentaje a cada opción y nuestro código decide con un umbral y un margen. Si no está claro, pregunta en vez de adivinar |
+| ¿Dónde está la lógica del medio? | En decidir qué pide el viajero. El LLM da un porcentaje a cada opción y nuestro código decide con un umbral. Si no está claro, pregunta en vez de adivinar |
 | ¿Por qué no palabras clave? | No generalizan a otras formas de pedirlo, a otros idiomas ni a las erratas de Whisper |
 | ¿Cómo sacas la seguridad del LLM? | No le dejo escribir. Miro la probabilidad que da a cada palabra (carta, timo, maleta, ninguna) y las paso a porcentajes con softmax |
-| ¿Y si el LLM se equivoca? | Si duda, el umbral y el margen lo convierten en una pregunta al viajero. Y todo queda en el registro con sus números |
-| ¿Por qué umbral 0,5? | Es el punto de partida y se ajusta con frases reales. Con 0,6 el margen no servía, porque los porcentajes suman 1 |
+| ¿Y si el LLM se equivoca? | Si duda, el umbral lo convierte en una pregunta al viajero. Y todo queda en el registro con sus números |
+| ¿Por qué umbral 0,7? | Lo ajustamos con datos. Con 0,5, «¿Eres del Barça o del Madrid?» salía carta con 0,504, y el acierto más flojo daba 0,81 |
 | ¿Por qué Whisper con idioma? | Sin idioma transcribió español como hebreo. El idioma sale del perfil |
 | ¿Cómo sabes que generaliza? | Funciona igual en inglés (criterio 4) y no depende de frases exactas. Con dos perfiles muy distintos salen respuestas distintas |
 | ¿Cómo lo habéis probado? | La lógica con tests y modelos de mentira, y los modelos reales en Colab con audios grabados |
@@ -313,7 +312,7 @@ Preguntas que puede hacer el profesor, y la idea de la respuesta.
 Lo que conviene preguntarle hoy.
 
 1. ¿Le parece bien la **F3 · Haz la maleta**? ¿Le vale OWLv2 o Grounding DINO para lo que YOLO no reconoce?
-2. ¿Le vale que el asistente **elija la funcionalidad por la frase** con un LLM pequeño, umbral y margen? ¿Le parece bien **Qwen2.5-1.5B**?
+2. ¿Le vale que el asistente **elija la funcionalidad por la frase** con un LLM pequeño y un umbral? ¿Le parece bien **Qwen2.5-1.5B**?
 3. ¿**Cuántos ejemplos** de entrada y salida quiere por funcionalidad?
 4. ¿La «**memoria**» del enunciado es el notebook o un documento aparte?
 5. ¿La defensa es el **jueves 17/12**?
@@ -368,7 +367,7 @@ Cada funcionalidad sigue el mismo ciclo que la base.
 | Días | Qué |
 |---|---|
 | 03/12 (hoy) | Estudiar la base, hablar con el profesor, grabar los audios |
-| 04/12 | Base en Colab, ajustar umbral y margen, archivar la base |
+| 04/12 | Repetir la prueba en Colab con el umbral 0,7 y archivar la base |
 | 04/12 a 07/12 | **F1 · La carta sin sustos** |
 | 08/12 a 10/12 | **F2 · ¿Me están timando?** El 10/12 (S3), enseñar F1 y F2 |
 | 11/12 a 13/12 | **F3 · Haz la maleta** |
@@ -392,8 +391,7 @@ Cada funcionalidad sigue el mismo ciclo que la base.
 | **LLM** | Modelo de lenguaje grande. Aquí, uno pequeño (Qwen2.5-1.5B) que corre en Colab |
 | **Log-probabilidad** | Cuánto espera el modelo una palabra. Cuanto más cerca de 0, más la espera |
 | **Softmax** | Convierte puntuaciones en porcentajes que suman 100 % |
-| **Umbral** | Lo mínimo que tiene que tener la opción ganadora para fiarse de ella (0,5) |
-| **Margen** | Lo mínimo que la ganadora tiene que sacarle a la segunda (0,2) |
+| **Umbral** | Lo mínimo que tiene que tener la opción ganadora para fiarse de ella (0,7) |
 | **Whisper** | Modelo que pasa voz a texto |
 | **gTTS** | Servicio de Google que pasa texto a voz |
 | **Test** | Código que comprueba que otro código hace lo que debe. Se ejecutan con `pytest` |
