@@ -248,12 +248,20 @@ Para ser conscientes de dónde estamos de verdad.
 |---|---|
 | La base | Bien. Preguntó **cómo decide el LLM y dónde está el prompt**: hay que saber explicar `clasificador.py` sin mirar, porque en la defensa van a ir por ahí |
 | F1 · La carta | Muy bien. OCR + traducción + afinidad con el perfil, y el mismo LLM puede hacer la afinidad |
-| F2 · ¿Me timan? | **Se parece mucho a la carta** (las dos son leer texto y razonar con el LLM). La cambiaría. **Está en el aire** |
+| F2 · ¿Me timan? | **Se parece mucho a la carta** (las dos son leer texto y razonar con el LLM). La cambiaría. **Sustituida el 03/12 por «¿Qué estoy viendo?»** (abajo) |
 | F3 · La maleta | Vale si usamos **un detector específico** (el YOLO normal no reconoce un cargador), no el que nos dan |
 | Ideas suyas | Algo con **aviones o aeropuertos**, un **álbum de fotos del viaje** en un mapa (falta el modelo de IA) o sacarle partido a **CLIP**, que casi nadie usa. Modelos en Hugging Face y texto con spaCy |
 | Vídeo | Las notas más altas serán de quien tenga vídeo |
 | Código | El generado con IA se nota: comprobaciones de sobra y archivos larguísimos. **Lo justo**, ordenado y que sepamos llegar rápido a cada cosa. Al final, una versión limpia |
 | Pareja | Cada uno una funcionalidad en paralelo, y los dos entendiéndolo todo |
+
+### La F2 nueva: «¿Qué estoy viendo?» (Nikolas, plazo 07/12)
+
+Delante de un monumento preguntas «¿qué es esto?». El LLM que ya tenemos saca una lista de sitios del **destino del perfil** (Roma: Coliseo, Fontana di Trevi, Panteón…), **CLIP** compara la foto con cada uno, el código elige el mejor si pasa un umbral (si no, «no lo reconozco») y te lo cuenta en tu idioma. Con vídeo, lo mismo fotograma a fotograma.
+
+- Por qué: la propuso el profesor (CLIP casi nadie lo usa), no lee texto y generaliza a cualquier destino.
+- Modelo: se busca en Hugging Face. Para que siga siendo la idea del profesor, que sea de la **familia de CLIP** (compara imagen y texto y da un porcentaje). Un modelo que describe la foto con palabras volvería a ser «el LLM razona», como la carta. Antes de elegirlo, comprobar que cabe en la T4 y su licencia.
+- Cambia la base: el clasificador tiene la opción `timo`, que pasa a ser la de la F2 nueva, con su descripción, sus mensajes, sus audios de ejemplo y sus tests.
 
 ### Lo que hemos probado en Colab (03/12)
 
