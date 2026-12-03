@@ -21,7 +21,7 @@
 
 ## 5. Voz
 
-- [ ] 5.1 `unlost/voz.py`: `transcribir(audio, idioma)` con Whisper `small` y `language=idioma`, y `hablar(texto, idioma)` con gTTS y `lang=idioma` (imports dentro de las funciones). Hecho cuando `tests/test_voz.py` pasa sin `whisper` ni `gtts` instalados, con modelos de mentira que comprueban que reciben el idioma pedido.
+- [x] 5.1 `unlost/voz.py`: `transcribir(audio, idioma)` con Whisper `small` y `language=idioma`, y `hablar(texto, idioma)` con gTTS y `lang=idioma` (imports dentro de las funciones). Hecho cuando `tests/test_voz.py` pasa sin `whisper` ni `gtts` instalados, con modelos de mentira que comprueban que reciben el idioma pedido.
 
 ## 6. Asistente
 
