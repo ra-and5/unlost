@@ -11,7 +11,7 @@
 
 ## 3. Registro
 
-- [ ] 3.1 `unlost/registro.py`: `registrar(entrada, ruta)` añade una línea JSON con `ensure_ascii=False`. Hecho cuando `tests/test_registro.py` pasa con «Varias peticiones seguidas» (dos líneas válidas, en orden, sobre una carpeta temporal) y con una entrada con tildes que se lee igual.
+- [x] 3.1 `unlost/registro.py`: `registrar(entrada, ruta)` añade una línea JSON con `ensure_ascii=False`. Hecho cuando `tests/test_registro.py` pasa con «Varias peticiones seguidas» (dos líneas válidas, en orden, sobre una carpeta temporal) y con una entrada con tildes que se lee igual.
 
 ## 4. Elección de la funcionalidad
 
