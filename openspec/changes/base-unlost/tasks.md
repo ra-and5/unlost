@@ -2,7 +2,7 @@
 
 ## 1. Estructura y entorno
 
-- [ ] 1.1 Crear `unlost/__init__.py`, `tests/`, `requirements-dev.txt` (pytest), un test de humo que importa `unlost`, y añadir `registro.jsonl` al `.gitignore`. Hecho cuando `python -m pytest` en un `.venv` nuevo pasa con 1 test.
+- [x] 1.1 Crear `unlost/__init__.py`, `tests/`, `requirements-dev.txt` (pytest), un test de humo que importa `unlost`, y añadir `registro.jsonl` al `.gitignore`. Hecho cuando `python -m pytest` en un `.venv` nuevo pasa con 1 test.
 
 ## 2. Perfil del viajero
 

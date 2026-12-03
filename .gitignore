@@ -11,6 +11,9 @@ models/
 *.pth
 *.safetensors
 
+# Lo que genera Unlost al ejecutarse
+registro.jsonl
+
 # Secretos
 .env
 
