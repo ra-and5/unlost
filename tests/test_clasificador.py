@@ -1,6 +1,14 @@
 import pytest
 
-from unlost.clasificador import FUNCIONALIDADES, MENSAJES, Decision, decidir, mensaje
+from unlost.clasificador import (
+    FUNCIONALIDADES,
+    MENSAJES,
+    OPCIONES,
+    Decision,
+    decidir,
+    mensaje,
+    puntuar_opciones,
+)
 from unlost.perfil import IDIOMAS
 
 
@@ -99,3 +107,26 @@ def test_cada_idioma_tiene_todas_las_funcionalidades():
     for textos in MENSAJES.values():
         assert set(textos["que_quiere"]) == set(FUNCIONALIDADES)
         assert set(textos["confirmacion"]) == set(FUNCIONALIDADES)
+
+
+def llm_de_mentira(frase):
+    # Log-probabilidades fijas, como las que daría el LLM a «¿qué puedo comer aquí?»
+    return {"carta": -0.1, "timo": -2.5, "maleta": -4.0, "ninguna": -3.0}
+
+
+def test_las_seguridades_suman_uno():
+    seguridades = puntuar_opciones("¿qué puedo comer aquí?", logprobs=llm_de_mentira)
+    assert set(seguridades) == set(OPCIONES)
+    assert sum(seguridades.values()) == pytest.approx(1.0)
+    assert all(0 < s < 1 for s in seguridades.values())
+
+
+def test_las_seguridades_respetan_el_orden_del_llm():
+    seguridades = puntuar_opciones("¿qué puedo comer aquí?", logprobs=llm_de_mentira)
+    assert sorted(seguridades, key=seguridades.get, reverse=True) == ["carta", "timo", "ninguna", "maleta"]
+    assert decidir(seguridades).eleccion == "carta"
+
+
+def test_log_probabilidades_muy_negativas_no_desbordan():
+    seguridades = puntuar_opciones("x", logprobs=lambda f: {o: -1000.0 for o in OPCIONES})
+    assert seguridades == pytest.approx({o: 0.25 for o in OPCIONES})
