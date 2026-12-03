@@ -23,6 +23,24 @@ INSTALACION = "!pip install -q openai-whisper gTTS"
 EJEMPLOS = Path("ejemplos") / "ejemplos.json"
 LIBRES = Path("ejemplos") / "libres.json"  # sin frase, el audio va sin la carpeta delante
 
+# Si en Colab no está la carpeta ejemplos/, se piden los audios y se guardan ahí.
+SUBIR_EJEMPLOS = '''import os
+
+if not os.path.isdir("ejemplos"):
+    from google.colab import files
+
+    print("No encuentro la carpeta ejemplos/. Sube los audios de la demo, todos los .wav de ejemplos/ del repositorio.")
+    subidos = files.upload()
+    os.makedirs("ejemplos", exist_ok=True)
+    for nombre, datos in subidos.items():
+        with open(os.path.join("ejemplos", nombre), "wb") as archivo:
+            archivo.write(datos)
+        # files.upload también deja una copia en la carpeta actual, que sobra
+        if os.path.exists(nombre):
+            os.remove(nombre)
+    print(f"Guardados {len(subidos)} audios en ejemplos/")
+'''
+
 # Función de la demo. Reproduce la pregunta, llama a atender, enseña lo que
 # decidió, reproduce la respuesta y debajo su línea de registro.jsonl.
 VER_EJEMPLO = '''import json
@@ -88,9 +106,10 @@ def construir_notebook(raiz: Path = RAIZ) -> dict:
         celda_markdown(
             "## Demo\n\n"
             "Un ejemplo por criterio de aceptación de la historia 1. Los audios están en "
-            "`ejemplos/`, que hay que subir a Colab junto a este notebook."
+            "`ejemplos/`. Si no están en Colab, la celda siguiente pide subirlos."
         )
     )
+    celdas.append(celda_codigo(SUBIR_EJEMPLOS))
     celdas.append(celda_codigo(VER_EJEMPLO))
     ejemplos = json.loads((raiz / EJEMPLOS).read_text(encoding="utf-8"))
     for ejemplo in ejemplos:

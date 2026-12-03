@@ -34,6 +34,7 @@
 - [x] 7.2 `ejemplos/ejemplos.json` con una entrada por criterio 1–7 (audio, perfil, criterio) y celdas de demo que llaman a `atender`, reproducen el audio y enseñan su línea del registro. Hecho cuando el test del script comprueba que hay una celda de demo por entrada y `python scripts/exportar_notebook.py` escribe `entrega/unlost.ipynb`.
 
 - [x] 7.3 Sección «Prueba a ciegas» con una celda por audio de `ejemplos/libres.json`, sin frase escrita. Hecho cuando los tests comprueban una celda por audio libre, que ninguno lleva frase y que todos los audios existen.
+- [x] 7.4 Si en Colab no está `ejemplos/`, una celda antes de la demo pide los audios con `files.upload` y los guarda ahí. Hecho cuando los tests comprueban, con un Colab de mentira, que sin la carpeta los pide y los guarda en `ejemplos/`, que con ella no pide nada y que la celda va antes del primer ejemplo.
 
 ## 8. Comprobaciones a mano (las marca el autor)
 

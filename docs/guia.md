@@ -346,7 +346,7 @@ Lo que diga se apunta en el diario el mismo día.
 2. **Probar en Colab** (tarea 8.2).
    1. Descargar `entrega/unlost.ipynb` y abrirlo en Colab (Archivo, Subir cuaderno).
    2. Entorno de ejecución, Cambiar tipo, **GPU T4**.
-   3. En el panel de archivos, crear la carpeta `ejemplos` y subir los audios.
+   3. Al llegar a la demo, si Colab no tiene la carpeta `ejemplos/`, el notebook pide subir los audios. Se eligen todos los `.wav` de `ejemplos/` del repo y él los guarda en su sitio.
    4. Entorno de ejecución, **Ejecutar todo**.
    5. En cada ejemplo, comparar «Elección» con «se esperaba». Apuntar en el diario los que fallen y su línea de registro.
    6. Si algo falla, se arregla en el `.py`, con su test, y se vuelve a generar el notebook. **Nunca** se arregla en Colab.

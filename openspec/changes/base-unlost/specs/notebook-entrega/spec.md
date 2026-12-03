@@ -30,3 +30,14 @@ Después de la demo, el notebook SHALL tener una sección «Prueba a ciegas» co
 #### Scenario: Audio libre
 - **WHEN** se ejecuta en Colab la celda de un audio libre
 - **THEN** se ve lo que oyó Unlost, lo que eligió junto a la elección esperada, se escucha la respuesta y debajo aparece su línea de registro.jsonl
+
+### Requirement: Pedir los audios si faltan
+Antes del primer ejemplo de la demo, si en el entorno no existe la carpeta `ejemplos/`, el notebook SHALL pedir que se suban los audios y MUST guardarlos en `ejemplos/`. Si la carpeta ya existe, MUST NOT pedir nada.
+
+#### Scenario: Colab sin la carpeta de ejemplos
+- **WHEN** se ejecuta el notebook en un Colab donde no está `ejemplos/`
+- **THEN** pide subir los audios, los guarda en `ejemplos/` y la demo los encuentra
+
+#### Scenario: Colab con la carpeta de ejemplos
+- **WHEN** `ejemplos/` ya existe
+- **THEN** la demo empieza sin pedir ningún archivo

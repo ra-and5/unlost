@@ -1,8 +1,18 @@
 import json
 import sys
 import types
+from pathlib import Path
 
-from exportar_notebook import EJEMPLOS, LIBRES, ORDEN, RAIZ, VER_EJEMPLO, exportar, sin_imports_internos
+from exportar_notebook import (
+    EJEMPLOS,
+    LIBRES,
+    ORDEN,
+    RAIZ,
+    SUBIR_EJEMPLOS,
+    VER_EJEMPLO,
+    exportar,
+    sin_imports_internos,
+)
 from unlost.clasificador import OPCIONES
 from unlost.perfil import PERFILES_DEMO
 
@@ -146,3 +156,49 @@ def test_hay_una_celda_por_audio_libre_en_la_prueba_a_ciegas(tmp_path):
         assert celda == (
             f"ver_ejemplo('ejemplos/{libre['audio']}', {libre['perfil']!r}, esperado={libre['esperado']!r})"
         )
+
+
+def colab_de_mentira(monkeypatch, subidos):
+    """Cambia google.colab.files por uno que «sube» los archivos dados, como Colab,
+    dejando una copia en la carpeta actual."""
+    llamadas = []
+
+    def upload():
+        llamadas.append(True)
+        for nombre, datos in subidos.items():
+            Path(nombre).write_bytes(datos)
+        return subidos
+
+    colab = types.ModuleType("google.colab")
+    colab.files = types.SimpleNamespace(upload=upload)
+    monkeypatch.setitem(sys.modules, "google", types.ModuleType("google"))
+    monkeypatch.setitem(sys.modules, "google.colab", colab)
+    return llamadas
+
+
+def test_sin_carpeta_de_ejemplos_pide_los_audios_y_los_guarda_ahi(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    llamadas = colab_de_mentira(monkeypatch, {"c1.wav": b"RIFF1", "libre_1.wav": b"RIFF2"})
+
+    exec(SUBIR_EJEMPLOS, {})
+
+    assert llamadas == [True]
+    assert (tmp_path / "ejemplos" / "c1.wav").read_bytes() == b"RIFF1"
+    assert (tmp_path / "ejemplos" / "libre_1.wav").read_bytes() == b"RIFF2"
+    assert not (tmp_path / "c1.wav").exists()
+
+
+def test_con_carpeta_de_ejemplos_no_pide_nada(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "ejemplos").mkdir()
+    llamadas = colab_de_mentira(monkeypatch, {"c1.wav": b"RIFF1"})
+
+    exec(SUBIR_EJEMPLOS, {})
+
+    assert llamadas == []
+
+
+def test_los_audios_se_piden_antes_del_primer_ejemplo(tmp_path):
+    codigos = celdas_de_codigo(leer_notebook(tmp_path))
+    primera_demo = next(i for i, c in enumerate(codigos) if c.startswith("ver_ejemplo("))
+    assert SUBIR_EJEMPLOS in codigos[:primera_demo]
