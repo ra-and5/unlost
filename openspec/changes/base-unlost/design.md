@@ -46,11 +46,11 @@ Un LLM pequeño en local (Qwen2.5-1.5B-Instruct con `transformers`) recibe una p
 ### 3. El código decide con un umbral y un margen
 
 `decidir(seguridades)` es una función pura:
-1. Se ordenan las opciones por seguridad. Si la primera no llega al **umbral** (0,6) o le saca a la segunda menos del **margen** (0,2), sale **duda**, y la pregunta es entre las dos funcionalidades más probables (sin contar «ninguna»).
+1. Se ordenan las opciones por seguridad. Si la primera no llega al **umbral** (0,5) o le saca a la segunda menos del **margen** (0,2), sale **duda**, y la pregunta es entre las dos funcionalidades más probables (sin contar «ninguna»).
 2. Si no, y la primera es «ninguna», sale **ninguna**.
 3. Si no, sale la primera: carta, timo o maleta.
 
-Devuelve la elección y un motivo en texto («carta con 0,91, por encima del umbral 0,6»), que va al registro. Umbral y margen son constantes al principio de `clasificador.py`, y se ajustan en Colab con las frases de ejemplo.
+Devuelve la elección y un motivo en texto («carta con 0,91, por encima del umbral 0,5»), que va al registro. Como las cuatro seguridades suman 1, el umbral tiene que quedar por debajo de 0,6 para que el margen decida algo (con 0,6 la segunda nunca pasa de 0,4). Umbral y margen son constantes al principio de `clasificador.py`, y se ajustan en Colab con las frases de ejemplo.
 *Alternativa:* solo umbral, sin margen: no detecta el caso 6, en el que carta y timo empatan alto.
 
 ### 4. Los mensajes son textos fijos por idioma
@@ -89,7 +89,7 @@ Lo que Unlost dice en esta historia (no sé hacerlo y las tres cosas que sí hac
 ## Supuestos para revisar
 
 1. El LLM es **Qwen2.5-1.5B-Instruct**; Whisper, **`small`**. Se pueden cambiar sin tocar las specs.
-2. **Umbral 0,6 y margen 0,2** como punto de partida, a ajustar en Colab.
+2. **Umbral 0,5 y margen 0,2** como punto de partida, a ajustar en Colab.
 3. En la duda Unlost pregunta entre **las dos funcionalidades más probables**, no siempre entre carta y timo.
 4. Mientras F1–F3 no existan, cuando elige una funcionalidad Unlost contesta con una **confirmación corta** («Vale, miro la carta») en el idioma del perfil.
 5. Los idiomas admitidos en esta historia son **español e inglés**; añadir otro es añadir sus mensajes.
