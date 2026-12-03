@@ -1,6 +1,6 @@
 # Guía de Unlost
 
-Para Rares y Nikolas. Qué hay hecho, por qué está así, cómo estudiarlo y cómo seguir. Escrita el 03/12/2026, con la base terminada y sin probar todavía en Colab.
+Para Rares y Nikolas. Qué hay hecho, por qué está así, cómo estudiarlo y cómo seguir. Escrita el 03/12/2026. La base está terminada y se probó una vez en Colab con los modelos de verdad, con 8 de 9 ejemplos bien. El que falló, el del criterio 6, se cambió después.
 
 ## Índice
 
@@ -99,7 +99,7 @@ unlost/
 │   └── asistente.py            junta todo en una sola función, atender()
 ├── tests/                      un archivo de tests por archivo de unlost/
 ├── scripts/exportar_notebook.py  genera el notebook de entrega
-├── ejemplos/ejemplos.json      los ejemplos de la demo (faltan los audios)
+├── ejemplos/                   los audios de la demo, ejemplos.json (con su frase) y libres.json (prueba a ciegas)
 ├── entrega/unlost.ipynb        el notebook que se entrega (generado, sin salidas todavía)
 ├── openspec/
 │   ├── config.yaml             contexto y reglas del proyecto
@@ -235,8 +235,8 @@ Para ser conscientes de dónde estamos de verdad.
 | | Estado |
 |---|---|
 | Lógica de la base (perfil, decisión, mensajes, registro, notebook) | ✅ Hecha y con tests |
-| **Whisper, Qwen y gTTS de verdad** | ❌ **Nunca ejecutados.** Puede que Qwen no clasifique bien alguna frase o que haya un fallo que solo salga con el modelo real |
-| Audios de la demo | ❌ Sin grabar |
+| **Whisper, Qwen y gTTS de verdad** | 🟡 **Probados una vez en Colab el 03/12, 8 de 9 bien.** Falló el criterio 6 porque la frase no era ambigua sin la foto, y se cambió por «¿Merece la pena comer aquí?». Falta repetir la prueba con esa frase y con la prueba a ciegas |
+| Audios de la demo | ✅ Grabados, los 9 de los criterios y 5 libres para la prueba a ciegas |
 | Usar la imagen | ❌ La base elige solo por la frase. La imagen llega con F1 |
 | **F1, F2 y F3** | ❌ **Sin empezar.** Son lo que más puntúa |
 
@@ -329,7 +329,7 @@ Lo que diga se apunta en el diario el mismo día.
 
 ### Ahora · Terminar la base
 
-1. **Grabar los 9 audios** (tarea 8.1) con el móvil o el portátil y guardarlos en `ejemplos/` con estos nombres. Si salen en `.m4a`, se pasan a `.wav` con `ffmpeg -i audio.m4a audio.wav`.
+1. ✅ **Grabar los 9 audios** (tarea 8.1, hecha el 03/12) con el móvil o el portátil y guardarlos en `ejemplos/` con estos nombres. Si salen en `.m4a`, se pasan a `.wav` con `ffmpeg -i audio.m4a audio.wav`.
 
    | Archivo | Perfil | Frase |
    |---|---|---|
