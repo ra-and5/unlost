@@ -108,3 +108,8 @@ def test_ver_ejemplo_enseña_la_respuesta_y_su_linea_de_registro(tmp_path, monke
     assert "Respuesta: Vale, miro la carta." in salida
     assert '"oido": "¿qué puedo comer aquí?"' in salida
     assert reproducidos == ["ejemplos/c1.wav", "respuesta.mp3"]
+
+
+def test_todos_los_audios_de_la_demo_existen():
+    for ejemplo in ejemplos():
+        assert (RAIZ / ejemplo["audio"]).is_file(), ejemplo["audio"]

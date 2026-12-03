@@ -86,7 +86,7 @@ def test_criterio_5_ninguna(tmp_path):
 
 
 def test_criterio_6_duda(tmp_path):
-    respuesta, _ = pedir("¿esto está bien?", "duda", LUCIA, tmp_path)
+    respuesta, _ = pedir("¿Merece la pena comer aquí?", "duda", LUCIA, tmp_path)
     assert respuesta.eleccion == "duda"
     assert respuesta.texto == (
         "No estoy seguro de lo que me pides. "

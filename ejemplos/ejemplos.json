@@ -6,6 +6,6 @@
   {"criterio": 3, "perfil": "lucia", "audio": "ejemplos/c3_preparar_la_maleta.wav", "frase": "Preparar la maleta", "esperado": "maleta"},
   {"criterio": 4, "perfil": "tom", "audio": "ejemplos/c4_what_can_i_eat.wav", "frase": "What can I eat here?", "esperado": "carta"},
   {"criterio": 5, "perfil": "lucia", "audio": "ejemplos/c5_que_tiempo_hace.wav", "frase": "¿Qué tiempo hace mañana?", "esperado": "ninguna"},
-  {"criterio": 6, "perfil": "lucia", "audio": "ejemplos/c6_esto_esta_bien.wav", "frase": "¿Esto está bien?", "esperado": "duda"},
+  {"criterio": 6, "perfil": "lucia", "audio": "ejemplos/c6_merece_la_pena.wav", "frase": "¿Merece la pena comer aquí?", "esperado": "duda"},
   {"criterio": 7, "perfil": "lucia", "audio": "ejemplos/c7_me_falta_algo.wav", "frase": "¿Me falta algo para el viaje a Roma?", "esperado": "maleta"}
 ]

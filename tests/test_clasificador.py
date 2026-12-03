@@ -35,7 +35,7 @@ def test_duda_si_ninguna_llega_al_umbral():
 
 
 def test_duda_si_carta_y_timo_estan_cerca():
-    # Criterio 6, «¿esto está bien?» delante de una carta para turistas.
+    # Criterio 6, «¿Merece la pena comer aquí?» delante de una carta para turistas.
     decision = decidir({"carta": 0.55, "timo": 0.40, "maleta": 0.03, "ninguna": 0.02})
     assert decision.eleccion == "duda"
     assert "margen" in decision.motivo

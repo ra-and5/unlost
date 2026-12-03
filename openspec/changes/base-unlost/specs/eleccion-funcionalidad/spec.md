@@ -42,7 +42,7 @@ Cuando ninguna opción supere el umbral, o las dos más seguras estén demasiado
 
 #### Scenario: 6. Frase ambigua
 - **GIVEN** que la frase vale para dos cosas
-- **WHEN** digo «¿esto está bien?» delante de una carta para turistas
+- **WHEN** digo «¿Merece la pena comer aquí?» delante de una carta para turistas
 - **THEN** Unlost no adivina: dice que no está seguro y pregunta si quiero saber qué puedo comer o si el precio es justo
 
 #### Scenario: Respuesta del modelo fuera de las opciones

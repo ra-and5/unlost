@@ -182,7 +182,7 @@ En la defensa se dice en una frase, «no le pedimos que conteste, miramos qué p
 | Regla | Qué pasa | Ejemplo |
 |---|---|---|
 | La primera no llega a **0,5** (umbral) | **Duda**. No se fía de ninguna | carta 40 %, timo 30 % |
-| La primera le saca menos de **0,2** a la segunda (margen) | **Duda**. La frase vale para dos cosas | carta 55 %, timo 40 % («¿esto está bien?») |
+| La primera le saca menos de **0,2** a la segunda (margen) | **Duda**. La frase vale para dos cosas | carta 55 %, timo 40 % («¿Merece la pena comer aquí?») |
 | Si no | Elige la primera, que puede ser **carta, timo, maleta o ninguna** | carta 90 % |
 
 **Por qué el umbral es 0,5 y no 0,6.** Al principio era 0,6, pero como los cuatro porcentajes suman 1, si el primero llega a 0,6 el segundo no pasa de 0,4 y ya están a 0,2 de distancia. El margen nunca llegaba a decidir nada. Con 0,5 las dos reglas cuentan. Los dos números son un punto de partida y se ajustan en Colab con frases reales.
@@ -338,7 +338,7 @@ Lo que diga se apunta en el diario el mismo día.
    | `c3_preparar_la_maleta.wav` | Lucía | Preparar la maleta |
    | `c4_what_can_i_eat.wav` | Tom | What can I eat here? |
    | `c5_que_tiempo_hace.wav` | Lucía | ¿Qué tiempo hace mañana? |
-   | `c6_esto_esta_bien.wav` | Lucía | ¿Esto está bien? |
+   | `c6_merece_la_pena.wav` | Lucía | ¿Merece la pena comer aquí? |
    | `c7_me_falta_algo.wav` | Lucía | ¿Me falta algo para el viaje a Roma? |
 
 2. **Probar en Colab** (tarea 8.2).
