@@ -1,0 +1,403 @@
+# Guía de Unlost
+
+Para Rares y Nikolas. Qué hay hecho, por qué está así, cómo estudiarlo y cómo seguir. Escrita el 03/12/2026, con la base terminada y sin probar todavía en Colab.
+
+## Índice
+
+1. [Unlost en un minuto](#1-unlost-en-un-minuto)
+2. [Lo que pide la práctica](#2-lo-que-pide-la-práctica)
+3. [Cómo trabajamos y por qué](#3-cómo-trabajamos-y-por-qué)
+4. [Qué hay en el repo](#4-qué-hay-en-el-repo)
+5. [Cómo funciona la base, pieza a pieza](#5-cómo-funciona-la-base-pieza-a-pieza)
+6. [Lo que no está hecho ni probado](#6-lo-que-no-está-hecho-ni-probado)
+7. [Cómo estudiarlo (hoy, antes de hablar con el profesor)](#7-cómo-estudiarlo-hoy-antes-de-hablar-con-el-profesor)
+8. [Cómo seguir, paso a paso](#8-cómo-seguir-paso-a-paso)
+9. [Glosario](#9-glosario)
+
+---
+
+## 1. Unlost en un minuto
+
+Unlost es un asistente de viaje para gafas de realidad aumentada. Las gafas le pasan **una imagen** (lo que ves) y **un audio** (lo que pides), y Unlost contesta **por voz** y con **la imagen marcada**. Conoce tu **perfil** (idioma, moneda, alergias, dieta, presupuesto, viaje) y adapta cada respuesta a ti.
+
+Tendrá tres funcionalidades.
+
+| | Funcionalidad | Ejemplo |
+|---|---|---|
+| F1 | **La carta sin sustos** | Miras una carta en otro idioma y te marca cada plato en verde, amarillo o rojo según tus alergias, tu dieta y tu presupuesto |
+| F2 | **¿Me están timando?** | Miras una casa de cambio o un ticket y te dice lo que pagas de verdad y dónde está la trampa |
+| F3 | **Haz la maleta** | Miras tus cosas encima de la cama y te dice qué falta y qué no puede ir en cabina |
+
+**Ninguna de las tres está hecha todavía.** Lo que hay es **la base** que las tres necesitan.
+
+---
+
+## 2. Lo que pide la práctica
+
+| Qué | Detalle |
+|---|---|
+| Entrega | Un único notebook `.ipynb`, con las salidas ya generadas, el **16/12 a las 23:59** en Moodle |
+| Defensa | Oral e individual, seguramente el 17/12 (por confirmar). Cada uno tiene que poder explicar **todo** |
+| Nota | 60 % implementación y seguimiento, 40 % defensa, con mínimo un 50 % en cada parte |
+| Lo que puntúa | **La lógica del medio**, es decir, qué decide el sistema con lo que oye y ve. Oír (Whisper) y hablar (gTTS) son lo básico |
+| Lo que no cuenta | Traducir sin más o guardar un historial no es una funcionalidad |
+| Generalizar | Otros idiomas, otras cartas, otros países. Nada atado a una foto concreta |
+| Todo en local | Los modelos corren en Colab con GPU. gTTS vale aunque use internet, lo validó el profesor |
+| Demo | No es en directo. Ejemplos grabados y salidas ya generadas en el notebook |
+
+---
+
+## 3. Cómo trabajamos y por qué
+
+### Dos sitios
+
+- **La bóveda de Rares (Obsidian)** es donde se piensa. Enunciado, lo que dijo el profesor, el diario con cada decisión y la idea.
+- **Este repo** es donde está el código. De aquí sale el notebook que se entrega.
+
+### El código va en archivos `.py` y el notebook se genera
+
+El profesor quiere un notebook, pero escribir directamente en un notebook tiene dos problemas. No se pueden hacer tests y los cambios en git son ilegibles (un notebook es un JSON enorme). Por eso el código vive en archivos `.py` dentro de `unlost/`, cada uno con sus tests, y un script (`scripts/exportar_notebook.py`) los junta en `entrega/unlost.ipynb`. **El notebook no se edita a mano**. Si hay que cambiar algo, se cambia el `.py` y se vuelve a generar.
+
+### OpenSpec, una tarea cada vez
+
+[OpenSpec](https://github.com/Fission-AI/OpenSpec) es una forma de planificar antes de programar. El recorrido de cada trozo de trabajo es este.
+
+```
+Historia con criterios (en el diario)
+        │
+        ▼
+Propuesta (openspec/changes/<cambio>/)
+   proposal.md   qué se hace y por qué, y qué queda fuera
+   specs/        qué tiene que pasar, escrito como escenarios comprobables
+   design.md     cómo se hace y qué alternativas se descartaron
+   tasks.md      la lista de tareas pequeñas
+        │
+        ▼
+Una tarea → su test pasa → un commit → la siguiente tarea
+        │
+        ▼
+Archivar el cambio (las specs pasan a openspec/specs/, "lo que Unlost ya hace")
+```
+
+**Por qué así.** Cada criterio de aceptación de la historia se convierte en un escenario de la spec, cada escenario en un test y cada test prueba un trozo de código. Así se puede seguir el hilo desde «lo que pide el viajero» hasta la línea de código que lo cumple, y eso es justo lo que hay que contar en la defensa. Además, `git log` cuenta la historia del proyecto tarea a tarea.
+
+### Los tests usan modelos de mentira
+
+Whisper, el LLM y gTTS solo corren en Colab. Para poder comprobar la lógica en el portátil en segundos, cada modelo está detrás de una función pequeña, y en los tests se cambia por una función «de mentira» que devuelve una respuesta fija. Así se prueba **lo que decide nuestro código**. Lo que **no** prueban es que el modelo real acierte, y eso se comprueba aparte, en Colab, con audios de verdad.
+
+---
+
+## 4. Qué hay en el repo
+
+```
+unlost/
+├── unlost/                     el código de Unlost
+│   ├── perfil.py               quién es el viajero
+│   ├── registro.py             apuntar cada petición
+│   ├── voz.py                  oír (Whisper) y hablar (gTTS)
+│   ├── clasificador.py         decidir qué pide (el LLM puntúa, el código decide)
+│   └── asistente.py            junta todo en una sola función, atender()
+├── tests/                      un archivo de tests por archivo de unlost/
+├── scripts/exportar_notebook.py  genera el notebook de entrega
+├── ejemplos/ejemplos.json      los ejemplos de la demo (faltan los audios)
+├── entrega/unlost.ipynb        el notebook que se entrega (generado, sin salidas todavía)
+├── openspec/
+│   ├── config.yaml             contexto y reglas del proyecto
+│   └── changes/base-unlost/    la propuesta de la base (proposal, specs, design, tasks)
+├── docs/guia.md                esta guía
+├── requirements-dev.txt        lo que hace falta en el portátil (solo pytest)
+└── pytest.ini                  configuración de los tests
+```
+
+---
+
+## 5. Cómo funciona la base, pieza a pieza
+
+### La historia que cumple
+
+> Como viajero, quiero que Unlost entienda qué le pido para no tener que buscar cada función ni hablarle con palabras exactas.
+
+Tiene 9 criterios de aceptación (están en `openspec/changes/base-unlost/specs/`). En resumen, que Unlost elija bien entre carta, timo y maleta, también en inglés, que diga «eso no lo sé hacer» cuando no toca, que pregunte cuando la frase vale para dos cosas, que oiga y hable en tu idioma y que deje registro de todo.
+
+### El recorrido de una petición
+
+```
+ audio de Lucía ─► transcribir ─► puntuar ─► decidir ─► mensaje ─► hablar ─► registrar
+ "¿qué puedo       (Whisper,      (el LLM    (umbral    (frase     (gTTS,    (una línea en
+  comer aquí?"      en español)    da %)      y margen)  fija)      español)  registro.jsonl)
+```
+
+Todo eso lo hace una sola función, `atender(audio, perfil)`, en `asistente.py`.
+
+### `perfil.py`, quién es el viajero
+
+Ocho campos, y cada uno está porque alguna pieza lo lee.
+
+| Campo | Lo usa |
+|---|---|
+| `idioma` | Whisper (para oír) y gTTS (para hablar) |
+| `moneda` | F1 y F2 |
+| `alergias`, `dieta`, `presupuesto_plato` | F1 |
+| `destino`, `dias`, `equipaje` | F3 |
+
+Si el idioma no es `es` o `en`, o el equipaje no es `cabina` o `facturada`, el perfil se rechaza con un error que dice qué está mal.
+
+Para la demo hay **dos viajeros inventados**, a propósito muy distintos. Con la misma carta les tiene que salir una respuesta diferente, y eso demuestra que el perfil sirve.
+
+| | Lucía | Tom |
+|---|---|---|
+| Idioma y moneda | español, euros | inglés, libras |
+| Alergias y dieta | gluten, vegetariana | frutos secos, sin dieta |
+| Viaje | Roma, 4 días, cabina | Lisboa, 10 días, facturada |
+
+**Por qué inventados.** El repo será público algún día y no debe llevar datos de nadie real.
+
+### `voz.py`, oír y hablar
+
+- `transcribir(audio, idioma)` usa **Whisper `small`** y le dice el idioma del perfil. **Por qué.** El 02/12, con el notebook del profesor, Whisper sin idioma transcribió una frase en español como si fuera hebreo. Y el modelo `base` escribió «¿Qué hayan la imagen?», así que usamos uno un poco mayor.
+- `hablar(texto, idioma)` usa **gTTS** en el idioma del perfil y guarda `respuesta.mp3`. El notebook del profesor lo tenía en italiano.
+
+### `clasificador.py`, decidir qué pide (lo más importante)
+
+Esto es **la lógica del medio** de la base. Va en dos pasos, y la idea clave es que **el LLM interpreta y el código decide**.
+
+**Paso 1, el LLM puntúa.** A un LLM pequeño (**Qwen2.5-1.5B-Instruct**) se le hace una pregunta cerrada, «¿qué pide el viajero? carta, timo, maleta o ninguna», con la frase del viajero. **No le dejamos escribir la respuesta.** Miramos cuánto espera el modelo cada una de las cuatro palabras como respuesta (eso es la *log-probabilidad*) y lo convertimos en porcentajes que suman 100 % (eso es el *softmax*).
+
+```
+"¿qué puedo comer aquí?"  →  carta 90 %   timo 5 %   maleta 3 %   ninguna 2 %
+```
+
+En la defensa se dice en una frase, «no le pedimos que conteste, miramos qué palabra cree el modelo que va detrás».
+
+**Por qué así y no de otra forma.**
+
+| Alternativa | Por qué no |
+|---|---|
+| Palabras clave («comer» → carta) | No generaliza. Falla con «what can I eat?», con otras formas de pedirlo y con las erratas de Whisper |
+| Pedirle al LLM un JSON con su seguridad | Se inventa el número y a veces no devuelve un JSON válido |
+| Que el LLM escriba la respuesta | Puede inventar, no se puede comprobar en un test y va contra el principio de que el código decide |
+
+**Paso 2, el código decide.** La función `decidir` mira los porcentajes y aplica dos reglas.
+
+| Regla | Qué pasa | Ejemplo |
+|---|---|---|
+| La primera no llega a **0,5** (umbral) | **Duda**. No se fía de ninguna | carta 40 %, timo 30 % |
+| La primera le saca menos de **0,2** a la segunda (margen) | **Duda**. La frase vale para dos cosas | carta 55 %, timo 40 % («¿esto está bien?») |
+| Si no | Elige la primera, que puede ser **carta, timo, maleta o ninguna** | carta 90 % |
+
+**Por qué el umbral es 0,5 y no 0,6.** Al principio era 0,6, pero como los cuatro porcentajes suman 1, si el primero llega a 0,6 el segundo no pasa de 0,4 y ya están a 0,2 de distancia. El margen nunca llegaba a decidir nada. Con 0,5 las dos reglas cuentan. Los dos números son un punto de partida y se ajustan en Colab con frases reales.
+
+**Lo que dice Unlost** son frases escritas a mano en español y en inglés, no las redacta el LLM.
+
+| Caso | Lo que dice (Lucía) |
+|---|---|
+| Ninguna | «Eso no lo sé hacer. Puedo decirte qué puedes comer de una carta, si te están timando con un precio o un cambio de moneda, y qué te falta en la maleta.» |
+| Duda | «No estoy seguro de lo que me pides. ¿Quieres saber qué puedes comer o si el precio es justo?» |
+| Carta, timo o maleta | Una confirmación corta («Vale, miro la carta.»). **Es provisional** hasta que existan F1, F2 y F3 |
+
+### `registro.py`, dejar rastro de todo
+
+Cada petición añade una línea a `registro.jsonl`.
+
+```json
+{"fecha": "2026-12-03T18:20:05", "audio": "ejemplos/c5_que_tiempo_hace.wav",
+ "oido": "¿Qué tiempo hace mañana?", "idioma": "es", "eleccion": "ninguna",
+ "seguridades": {"carta": 0.05, "timo": 0.05, "maleta": 0.05, "ninguna": 0.85},
+ "modelos": {"transcripcion": "whisper-small", "clasificacion": "Qwen/Qwen2.5-1.5B-Instruct", "voz": "gTTS"},
+ "motivo": "ninguna con 0.85, por encima del umbral 0.5",
+ "respuesta": "Eso no lo sé hacer. ...", "error_voz": null}
+```
+
+**Por qué.** En la defensa se puede enseñar **por qué** Unlost eligió lo que eligió, con números. Y los tests pueden leerlo para comprobar que todo pasó como debía.
+
+Si gTTS falla (por ejemplo, sin internet), Unlost devuelve igualmente la respuesta escrita y apunta el error en `error_voz`.
+
+### `asistente.py`, juntarlo todo
+
+`atender(audio, perfil)` encadena las piezas y devuelve lo que oyó, lo que eligió, el texto y el audio de la respuesta. Recibe los modelos como argumentos (por defecto, los de verdad) para que los tests puedan pasarle los de mentira.
+
+### `scripts/exportar_notebook.py`, el notebook de entrega
+
+Genera `entrega/unlost.ipynb` con este orden. Una celda que instala Whisper y gTTS, después cada archivo de `unlost/` con su título, y al final la demo. La demo tiene una celda por ejemplo de `ejemplos/ejemplos.json`, que reproduce tu pregunta, enseña qué oyó y qué eligió («se esperaba carta»), reproduce la respuesta y debajo su línea de registro.
+
+### Los tests
+
+Hay 55, uno o varios por cada escenario de las specs. En `tests/test_asistente.py` hay un test por cada criterio de la historia (del 1 al 9), con Lucía y Tom.
+
+---
+
+## 6. Lo que no está hecho ni probado
+
+Para ser conscientes de dónde estamos de verdad.
+
+| | Estado |
+|---|---|
+| Lógica de la base (perfil, decisión, mensajes, registro, notebook) | ✅ Hecha y con tests |
+| **Whisper, Qwen y gTTS de verdad** | ❌ **Nunca ejecutados.** Puede que Qwen no clasifique bien alguna frase o que haya un fallo que solo salga con el modelo real |
+| Audios de la demo | ❌ Sin grabar |
+| Usar la imagen | ❌ La base elige solo por la frase. La imagen llega con F1 |
+| **F1, F2 y F3** | ❌ **Sin empezar.** Son lo que más puntúa |
+
+Quedan 13 días hasta la entrega y las tres funcionalidades están por hacer. La base es lo que permite hacerlas rápido, pero no cuenta como una de las tres.
+
+---
+
+## 7. Cómo estudiarlo (hoy, antes de hablar con el profesor)
+
+Unas dos horas. El objetivo es poder explicar con tus palabras qué hace cada pieza y por qué está así.
+
+### Paso 1 · Prepara el entorno (10 min)
+
+Nikolas, primero acepta la invitación al repo en GitHub. Después, los dos igual.
+
+```bash
+git clone https://github.com/ra-and5/unlost.git   # Rares ya lo tiene en ~/Proyectos/unlost
+cd unlost
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m pytest -v        # tienen que salir 55 passed
+git log --oneline                     # la historia del proyecto, una tarea por commit
+```
+
+### Paso 2 · Lee el qué (20 min)
+
+1. Las secciones 1 a 3 de esta guía.
+2. `openspec/changes/base-unlost/proposal.md` (qué y por qué).
+3. `openspec/changes/base-unlost/specs/eleccion-funcionalidad/spec.md`, que tiene los criterios 1 a 6 escritos como escenarios.
+
+### Paso 3 · Lee el código en orden (40 min)
+
+Con la sección 5 al lado, en este orden. De cada archivo, contesta tres preguntas. **¿Qué entra? ¿Qué sale? ¿Qué decide?**
+
+1. `unlost/perfil.py`
+2. `unlost/registro.py`
+3. `unlost/voz.py`
+4. `unlost/clasificador.py`, empieza por `decidir` (abajo del todo) y deja `logprobs_llm` para el final
+5. `unlost/asistente.py`
+
+Después, abre `tests/test_asistente.py` y busca el test de cada criterio.
+
+### Paso 4 · Rómpelo a propósito (15 min)
+
+Es la mejor forma de entender qué protege cada test.
+
+```bash
+# En unlost/clasificador.py cambia UMBRAL = 0.5 por UMBRAL = 0.95 y ejecuta
+.venv/bin/python -m pytest -v
+# Mira qué tests fallan y por qué. Después deshaz el cambio
+git checkout unlost/clasificador.py
+```
+
+Prueba también a cambiar una frase de `MENSAJES` o a quitar `language=idioma` en `voz.py`.
+
+### Paso 5 · Practica las respuestas en voz alta (20 min)
+
+Preguntas que puede hacer el profesor, y la idea de la respuesta.
+
+| Pregunta | Respuesta corta |
+|---|---|
+| ¿Dónde está la lógica del medio? | En decidir qué pide el viajero. El LLM da un porcentaje a cada opción y nuestro código decide con un umbral y un margen. Si no está claro, pregunta en vez de adivinar |
+| ¿Por qué no palabras clave? | No generalizan a otras formas de pedirlo, a otros idiomas ni a las erratas de Whisper |
+| ¿Cómo sacas la seguridad del LLM? | No le dejo escribir. Miro la probabilidad que da a cada palabra (carta, timo, maleta, ninguna) y las paso a porcentajes con softmax |
+| ¿Y si el LLM se equivoca? | Si duda, el umbral y el margen lo convierten en una pregunta al viajero. Y todo queda en el registro con sus números |
+| ¿Por qué umbral 0,5? | Es el punto de partida y se ajusta con frases reales. Con 0,6 el margen no servía, porque los porcentajes suman 1 |
+| ¿Por qué Whisper con idioma? | Sin idioma transcribió español como hebreo. El idioma sale del perfil |
+| ¿Cómo sabes que generaliza? | Funciona igual en inglés (criterio 4) y no depende de frases exactas. Con dos perfiles muy distintos salen respuestas distintas |
+| ¿Cómo lo habéis probado? | La lógica con tests y modelos de mentira, y los modelos reales en Colab con audios grabados |
+| ¿Por qué `.py` y no el notebook directamente? | Para tener tests e historial legible. Un script genera el notebook a partir del código |
+
+### Paso 6 · Lleva las dudas al profesor (10 min)
+
+Lo que conviene preguntarle hoy.
+
+1. ¿Le parece bien la **F3 · Haz la maleta**? ¿Le vale OWLv2 o Grounding DINO para lo que YOLO no reconoce?
+2. ¿Le vale que el asistente **elija la funcionalidad por la frase** con un LLM pequeño, umbral y margen? ¿Le parece bien **Qwen2.5-1.5B**?
+3. ¿**Cuántos ejemplos** de entrada y salida quiere por funcionalidad?
+4. ¿La «**memoria**» del enunciado es el notebook o un documento aparte?
+5. ¿La defensa es el **jueves 17/12**?
+6. En la F2, ¿vale una **tabla fija** de referencia de precios o cambios?
+7. ¿Qué espera del **vídeo** para el extra, fotograma a fotograma o seguimiento de objetos?
+8. ¿Cuánto pesa el bloque 3 en el **2.º parcial** y qué tipo de preguntas habrá?
+
+Lo que diga se apunta en el diario el mismo día.
+
+---
+
+## 8. Cómo seguir, paso a paso
+
+### Ahora · Terminar la base
+
+1. **Grabar los 9 audios** (tarea 8.1) con el móvil o el portátil y guardarlos en `ejemplos/` con estos nombres. Si salen en `.m4a`, se pasan a `.wav` con `ffmpeg -i audio.m4a audio.wav`.
+
+   | Archivo | Perfil | Frase |
+   |---|---|---|
+   | `c1_que_puedo_comer.wav` | Lucía | ¿Qué puedo comer aquí? |
+   | `c2_me_estan_timando.wav` | Lucía | ¿Me están timando? |
+   | `c2_pagando_de_mas.wav` | Lucía | ¿Estoy pagando de más? |
+   | `c3_preparar_la_mochila.wav` | Lucía | Preparar la mochila |
+   | `c3_preparar_la_maleta.wav` | Lucía | Preparar la maleta |
+   | `c4_what_can_i_eat.wav` | Tom | What can I eat here? |
+   | `c5_que_tiempo_hace.wav` | Lucía | ¿Qué tiempo hace mañana? |
+   | `c6_esto_esta_bien.wav` | Lucía | ¿Esto está bien? |
+   | `c7_me_falta_algo.wav` | Lucía | ¿Me falta algo para el viaje a Roma? |
+
+2. **Probar en Colab** (tarea 8.2).
+   1. Descargar `entrega/unlost.ipynb` y abrirlo en Colab (Archivo, Subir cuaderno).
+   2. Entorno de ejecución, Cambiar tipo, **GPU T4**.
+   3. En el panel de archivos, crear la carpeta `ejemplos` y subir los audios.
+   4. Entorno de ejecución, **Ejecutar todo**.
+   5. En cada ejemplo, comparar «Elección» con «se esperaba». Apuntar en el diario los que fallen y su línea de registro.
+   6. Si algo falla, se arregla en el `.py`, con su test, y se vuelve a generar el notebook. **Nunca** se arregla en Colab.
+3. **Escuchar las respuestas** en español y en inglés (tarea 8.3).
+4. **Cerrar la base.** Marcar las tareas 8.x en `tasks.md`, poner al día el «Estado» del README y archivar el cambio de OpenSpec. Al archivar, las specs pasan a `openspec/specs/`, que es la guía de estudio de todo lo que Unlost ya hace.
+
+### Después · Una funcionalidad cada vez
+
+Cada funcionalidad sigue el mismo ciclo que la base.
+
+1. **En el diario**, escribir su historia con criterios de aceptación (como la «Historia 1 · La base»). Qué ve, qué oye, qué decide y qué contesta, con ejemplos concretos y casos de «no lo sé».
+2. **En el repo**, hacer la propuesta de OpenSpec a partir de esa historia y revisar el design, sobre todo su lista de supuestos.
+3. **Construir** una tarea cada vez, con su test y su commit.
+4. **Probar en Colab** con fotos y audios de verdad.
+5. **Archivar** el cambio.
+
+### Calendario propuesto
+
+| Días | Qué |
+|---|---|
+| 03/12 (hoy) | Estudiar la base, hablar con el profesor, grabar los audios |
+| 04/12 | Base en Colab, ajustar umbral y margen, archivar la base |
+| 04/12 a 07/12 | **F1 · La carta sin sustos** |
+| 08/12 a 10/12 | **F2 · ¿Me están timando?** El 10/12 (S3), enseñar F1 y F2 |
+| 11/12 a 13/12 | **F3 · Haz la maleta** |
+| 14/12 a 15/12 | Notebook final ejecutado en Colab con todas las salidas, README, ensayar la defensa |
+| 16/12 | **Entregar** en Moodle antes de las 23:59 |
+
+### Reglas que no se saltan
+
+- Cada tarea, su test y su commit. Nada se marca como hecho sin un test que pase o una salida que lo demuestre.
+- El notebook no se edita a mano.
+- Las cuentas y las reglas las hace el código. El LLM interpreta y explica, pero no decide solo.
+- Si falta un dato o la confianza es baja, Unlost lo dice en vez de inventar.
+- Lo mínimo que cumpla los criterios. Nada que no pida la historia.
+
+---
+
+## 9. Glosario
+
+| Palabra | Qué es |
+|---|---|
+| **LLM** | Modelo de lenguaje grande. Aquí, uno pequeño (Qwen2.5-1.5B) que corre en Colab |
+| **Log-probabilidad** | Cuánto espera el modelo una palabra. Cuanto más cerca de 0, más la espera |
+| **Softmax** | Convierte puntuaciones en porcentajes que suman 100 % |
+| **Umbral** | Lo mínimo que tiene que tener la opción ganadora para fiarse de ella (0,5) |
+| **Margen** | Lo mínimo que la ganadora tiene que sacarle a la segunda (0,2) |
+| **Whisper** | Modelo que pasa voz a texto |
+| **gTTS** | Servicio de Google que pasa texto a voz |
+| **Test** | Código que comprueba que otro código hace lo que debe. Se ejecutan con `pytest` |
+| **Modelo de mentira** | Función que hace de modelo en los tests y devuelve una respuesta fija |
+| **JSONL** | Archivo de texto con un JSON por línea |
+| **Commit** | Un cambio guardado en git, con un mensaje que dice qué y por qué |
+| **OpenSpec** | Herramienta para planificar cada cambio (propuesta, specs, design y tareas) antes de programarlo |
+| **Spec** | Lo que el sistema tiene que hacer, escrito como escenarios «cuando pasa X, entonces Y» |
+| **Criterio de aceptación** | Una condición concreta que tiene que cumplirse para dar la historia por buena |

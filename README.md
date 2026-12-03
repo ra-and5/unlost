@@ -27,13 +27,17 @@ Cada funcionalidad se escribe primero como una historia con criterios de aceptac
 | `openspec/config.yaml` | El contexto del proyecto y las reglas que sigue cada plan |
 | `openspec/specs/` | Lo que Unlost ya hace, una carpeta por capacidad |
 | `openspec/changes/` | Lo que se está construyendo, un cambio por carpeta |
+| `unlost/` y `tests/` | El código, un archivo por pieza, y sus tests |
+| `scripts/exportar_notebook.py` | Junta el código en el notebook que se entrega, `entrega/unlost.ipynb` |
+
+Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](docs/guia.md).
 
 ## Estado
 
 | Pieza | Estado |
 |---|---|
 | Reglas del proyecto y flujo de trabajo | ✅ |
-| Estructura del código, tests y notebook de entrega | En marcha |
+| Base (perfil, elegir funcionalidad, voz, registro y notebook de entrega) | Hecha y con tests, falta probarla en Colab |
 | La carta sin sustos | Pendiente |
 | ¿Me están timando? | Pendiente |
 | Haz la maleta | Pendiente |
