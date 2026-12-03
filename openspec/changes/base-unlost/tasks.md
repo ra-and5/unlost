@@ -31,7 +31,7 @@
 ## 7. Notebook de entrega
 
 - [x] 7.1 `scripts/exportar_notebook.py`: celda de instalación y, por archivo de `unlost/` en orden, título markdown y código sin las líneas `from unlost.`. Hecho cuando `tests/test_exportar.py` pasa: el `.ipynb` es JSON válido nbformat 4, cada celda de código coincide con su archivo salvo esos imports y no queda ningún `from unlost`.
-- [ ] 7.2 `ejemplos/ejemplos.json` con una entrada por criterio 1–7 (audio, perfil, criterio) y celdas de demo que llaman a `atender`, reproducen el audio y enseñan su línea del registro. Hecho cuando el test del script comprueba que hay una celda de demo por entrada y `python scripts/exportar_notebook.py` escribe `entrega/unlost.ipynb`.
+- [x] 7.2 `ejemplos/ejemplos.json` con una entrada por criterio 1–7 (audio, perfil, criterio) y celdas de demo que llaman a `atender`, reproducen el audio y enseñan su línea del registro. Hecho cuando el test del script comprueba que hay una celda de demo por entrada y `python scripts/exportar_notebook.py` escribe `entrega/unlost.ipynb`.
 
 ## 8. Comprobaciones a mano (las marca el autor)
 

@@ -20,6 +20,31 @@ ORDEN = ["perfil", "registro", "voz", "clasificador", "asistente"]
 
 INSTALACION = "!pip install -q openai-whisper gTTS"
 
+EJEMPLOS = Path("ejemplos") / "ejemplos.json"
+
+# Función de la demo. Reproduce la pregunta, llama a atender, enseña lo que
+# decidió, reproduce la respuesta y debajo su línea de registro.jsonl.
+VER_EJEMPLO = '''import json
+from IPython.display import Audio, display
+
+
+def ver_ejemplo(audio, perfil, esperado):
+    print("Pregunta")
+    display(Audio(audio))
+    respuesta = atender(audio, PERFILES_DEMO[perfil])
+    print(f"Oído: {respuesta.oido}")
+    print(f"Elección: {respuesta.eleccion} (se esperaba {esperado})")
+    print(f"Respuesta: {respuesta.texto}")
+    if respuesta.audio:
+        display(Audio(respuesta.audio))
+    with open(RUTA_REGISTRO, encoding="utf-8") as archivo:
+        ultima = archivo.readlines()[-1]
+    print("Registro")
+    print(json.dumps(json.loads(ultima), ensure_ascii=False, indent=2))
+'''
+
+NOMBRES = {"lucia": "Lucía", "tom": "Tom"}
+
 
 def celda_markdown(texto: str) -> dict:
     return {"cell_type": "markdown", "metadata": {}, "source": texto.splitlines(keepends=True)}
@@ -57,6 +82,24 @@ def construir_notebook(raiz: Path = RAIZ) -> dict:
         descripcion = ast.get_docstring(ast.parse(codigo)) or ""
         celdas.append(celda_markdown(f"## {numero}. `{nombre}.py`\n\n{descripcion}"))
         celdas.append(celda_codigo(sin_imports_internos(codigo)))
+
+    celdas.append(
+        celda_markdown(
+            "## Demo\n\n"
+            "Un ejemplo por criterio de aceptación de la historia 1. Los audios están en "
+            "`ejemplos/`, que hay que subir a Colab junto a este notebook."
+        )
+    )
+    celdas.append(celda_codigo(VER_EJEMPLO))
+    ejemplos = json.loads((raiz / EJEMPLOS).read_text(encoding="utf-8"))
+    for ejemplo in ejemplos:
+        quien = NOMBRES[ejemplo["perfil"]]
+        celdas.append(celda_markdown(f"### Criterio {ejemplo['criterio']} · {quien} dice «{ejemplo['frase']}»"))
+        celdas.append(
+            celda_codigo(
+                f"ver_ejemplo({ejemplo['audio']!r}, {ejemplo['perfil']!r}, esperado={ejemplo['esperado']!r})"
+            )
+        )
 
     return {
         "cells": celdas,
