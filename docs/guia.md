@@ -240,7 +240,7 @@ Para ser conscientes de dónde estamos de verdad.
 | **Whisper, Qwen y gTTS de verdad** | ✅ **Probados en Colab el 03/12, en tres vueltas** (abajo). Queda abierto el criterio 6 |
 | Audios de la demo | ✅ Grabados, los 9 de los criterios y 5 libres para la prueba a ciegas |
 | Usar la imagen | ❌ La base elige solo por la frase. La imagen llega con F1 |
-| **F1, F2 y F3** | ❌ **Sin empezar.** Son lo que más puntúa |
+| **Las cuatro funcionalidades** | ❌ **Sin empezar.** Solo la carta está fija; las otras tres, por elegir (abajo). Son lo que más puntúa |
 
 ### Lo que dijo el profesor en la S2 (03/12)
 
@@ -255,15 +255,38 @@ Para ser conscientes de dónde estamos de verdad.
 | Código | El generado con IA se nota: comprobaciones de sobra y archivos larguísimos. **Lo justo**, ordenado y que sepamos llegar rápido a cada cosa. Al final, una versión limpia |
 | Pareja | Cada uno una funcionalidad en paralelo, y los dos entendiéndolo todo |
 
-### La F2 nueva, por decidir. Candidata: «¿Qué estoy viendo?»
+### Dónde estamos (03/12, después de la S2)
 
-Todavía no está elegida: seguimos buscando la mejor opción. Cada uno trabaja su funcionalidad en su rama y al final los dos lo entendemos todo. La candidata más fuerte es esta:
+**Fase: la base (el orquestador) está hecha y probada. Las funcionalidades, sin empezar.**
 
-Delante de un monumento preguntas «¿qué es esto?». El LLM que ya tenemos saca una lista de sitios del **destino del perfil** (Roma: Coliseo, Fontana di Trevi, Panteón…), **CLIP** compara la foto con cada uno, el código elige el mejor si pasa un umbral (si no, «no lo reconozco») y te lo cuenta en tu idioma. Con vídeo, lo mismo fotograma a fotograma.
+| | Estado |
+|---|---|
+| Cuántas | **Cuatro, dos cada uno** («serían dos y dos», S2) |
+| F1 · La carta sin sustos | ✅ Fija. Al profesor le gusta |
+| ¿Me están timando? | ❌ **Se cae**: es leer texto y razonar con el LLM, igual que la carta |
+| Las otras tres | 🟡 **Por elegir** entre las candidatas de abajo |
+| Reparto | 🟡 **Sin hacer.** Cada uno trabajará sus dos funcionalidades en su propia rama, y al final los dos lo entendemos todo |
 
-- Por qué: la propuso el profesor (CLIP casi nadie lo usa), no lee texto y generaliza a cualquier destino.
-- Modelo: se busca en Hugging Face. Para que siga siendo la idea del profesor, que sea de la **familia de CLIP** (compara imagen y texto y da un porcentaje). Un modelo que describe la foto con palabras volvería a ser «el LLM razona», como la carta. Antes de elegirlo, comprobar que cabe en la T4 y su licencia.
-- Cambia la base: el clasificador tiene la opción `timo`, que pasa a ser la de la F2 nueva, con su descripción, sus mensajes, sus audios de ejemplo y sus tests.
+**La regla del profesor para elegir:** vale cualquiera, siempre que no repita lo que ya hace otra funcionalidad y tenga **su propio modelo de IA como pieza principal**. Si se puede hacer solo con metadatos o reglas, es ingeniería, no IA.
+
+#### Las candidatas
+
+En la conversación de la S2 hablamos los tres y no siempre queda claro quién dijo cada cosa. Lo que pone «se habló» es eso.
+
+| Idea | Qué hace | Modelo | Lo que se habló |
+|---|---|---|---|
+| **Tu maleta en la cinta** | En la cinta de equipajes, detecta las maletas que pasan y te avisa cuando sale la tuya. La reconoce por una foto que hiciste antes del viaje o por cómo la describes («roja con una foto de Buenos Aires») | OWL (detector de vocabulario abierto) + CLIP. Con **vídeo** de la cinta | Encaja con el vídeo. Comparar foto con foto no es lo fuerte de CLIP. Con texto acierta lo general («maleta roja»), pero con detalles finos puede fallar: hay que probarlo. OWL y CLIP se pueden combinar |
+| **¿Qué estoy viendo?** | Delante de un monumento, el LLM saca los sitios de tu destino y CLIP dice cuál tienes delante | CLIP + el LLM de la base | Un modelo que ya ve imágenes lo describiría solo. CLIP le da sentido si se compara con una lista de monumentos |
+| **Álbum del viaje** | CLIP pone una etiqueta a cada foto (museo, playa, comida) y con eso se monta el diario del viaje | CLIP (+ spaCy para el texto) | El concepto le gusta. Con solo los metadatos de las fotos sería ingeniería, así que el modelo tiene que ser CLIP |
+| **Control de seguridad** | Detecta lo que has dejado en la bandeja del escáner | YOLO u OWL | Lo vio más como otro caso de uso de detectar objetos que como una funcionalidad nueva |
+| **Haz la maleta** (la antigua F3) | Con las cosas en la cama, dice qué falta y qué no puede ir en cabina | OWL (el YOLO normal no reconoce un cargador) | Vale con un detector específico. **Por decidir:** juntarla con la de la cinta o quitarla |
+
+#### Siguiente paso, los dos
+
+1. **Elegir las tres que faltan y repartirlas.** Se puede preguntar al profesor en tutoría esta semana.
+2. **Un cambio común en la base, antes de las ramas:** el clasificador todavía tiene `carta`, `timo` y `maleta`. Hay que poner las cuatro funcionalidades elegidas, con su descripción, sus mensajes y sus audios de ejemplo. Lo hace uno de los dos en `main`, y después cada uno abre su rama desde ahí.
+3. **Cada funcionalidad, su rama** (`f1-carta`, …), con su historia, su `propose` de OpenSpec y su PR, que revisa el otro.
+4. **Código corto y claro.** El profesor avisó de que el código hecho con IA se nota por las comprobaciones de sobra y los archivos larguísimos.
 
 ### Lo que hemos probado en Colab (03/12)
 
@@ -275,11 +298,11 @@ Delante de un monumento preguntas «¿qué es esto?». El LLM que ya tenemos sac
 
 **Abierto:** el criterio 6 nuevo, «¿Merece la pena comer aquí?», sale timo (95 %) y esperábamos duda. El modelo lo lee como «¿vale lo que cuesta?», que no es descabellado. De momento se deja así. Si se retoma, la frase de `libre_5` dudó sola en la prueba a ciegas y podría ser el criterio 6.
 
-Quedan 13 días hasta la entrega y las tres funcionalidades están por hacer. La base es lo que permite hacerlas rápido, pero no cuenta como una de las tres.
+Quedan 13 días hasta la entrega y las cuatro funcionalidades están por hacer. La base es lo que permite hacerlas rápido, pero no cuenta como ninguna de ellas.
 
 ---
 
-## 7. Cómo estudiarlo (hoy, antes de hablar con el profesor)
+## 7. Cómo estudiarlo (antes de la defensa)
 
 Unas dos horas. El objetivo es poder explicar con tus palabras qué hace cada pieza y por qué está así.
 
@@ -362,31 +385,11 @@ Lo que diga se apunta en el diario el mismo día.
 
 ## 8. Cómo seguir, paso a paso
 
-### Ahora · Terminar la base
+### Ahora · Cerrar la base
 
-1. ✅ **Grabar los 9 audios** (tarea 8.1, hecha el 03/12) con el móvil o el portátil y guardarlos en `ejemplos/` con estos nombres. Si salen en `.m4a`, se pasan a `.wav` con `ffmpeg -i audio.m4a audio.wav`.
-
-   | Archivo | Perfil | Frase |
-   |---|---|---|
-   | `c1_que_puedo_comer.wav` | Lucía | ¿Qué puedo comer aquí? |
-   | `c2_me_estan_timando.wav` | Lucía | ¿Me están timando? |
-   | `c2_pagando_de_mas.wav` | Lucía | ¿Estoy pagando de más? |
-   | `c3_preparar_la_mochila.wav` | Lucía | Preparar la mochila |
-   | `c3_preparar_la_maleta.wav` | Lucía | Preparar la maleta |
-   | `c4_what_can_i_eat.wav` | Tom | What can I eat here? |
-   | `c5_que_tiempo_hace.wav` | Lucía | ¿Qué tiempo hace mañana? |
-   | `c6_merece_la_pena.wav` | Lucía | ¿Merece la pena comer aquí? |
-   | `c7_me_falta_algo.wav` | Lucía | ¿Me falta algo para el viaje a Roma? |
-
-2. **Probar en Colab** (tarea 8.2).
-   1. Descargar `entrega/unlost.ipynb` y abrirlo en Colab (Archivo, Subir cuaderno).
-   2. Entorno de ejecución, Cambiar tipo, **GPU T4**.
-   3. Al llegar a la demo, si Colab no tiene la carpeta `ejemplos/`, el notebook pide subir los audios. Se eligen todos los `.wav` de `ejemplos/` del repo y él los guarda en su sitio.
-   4. Entorno de ejecución, **Ejecutar todo**.
-   5. En cada ejemplo, comparar «Elección» con «se esperaba». Apuntar en el diario los que fallen y su línea de registro.
-   6. Si algo falla, se arregla en el `.py`, con su test, y se vuelve a generar el notebook. **Nunca** se arregla en Colab.
-3. **Escuchar las respuestas** en español y en inglés (tarea 8.3).
-4. **Cerrar la base.** Marcar las tareas 8.x en `tasks.md`, poner al día el «Estado» del README y archivar el cambio de OpenSpec. Al archivar, las specs pasan a `openspec/specs/`, que es la guía de estudio de todo lo que Unlost ya hace.
+- ✅ Audios grabados (8.1) y probados en Colab en tres vueltas (8.2). Están en `ejemplos/` y sus frases, en `ejemplos/ejemplos.json`.
+- Falta escuchar las respuestas en español y en inglés (8.3) y **archivar** el cambio de OpenSpec. Al archivar, las specs pasan a `openspec/specs/`, que es la guía de estudio de lo que Unlost ya hace.
+- Para probar en Colab: abrir `entrega/unlost.ipynb`, poner la GPU T4, **Ejecutar todo** y subir los `.wav` de `ejemplos/` cuando los pida. Si algo falla, se arregla en el `.py`, con su test, y se vuelve a generar el notebook. **Nunca** se arregla en Colab.
 
 ### Después · Una funcionalidad cada vez
 
@@ -402,12 +405,12 @@ Cada funcionalidad sigue el mismo ciclo que la base.
 
 | Días | Qué |
 |---|---|
-| 03/12 (hoy) | Estudiar la base, hablar con el profesor, grabar los audios |
-| 04/12 | Archivar la base (la prueba con el umbral 0,7 ya está hecha) |
-| 04/12 a 07/12 | **F1 · La carta sin sustos** |
-| 08/12 a 10/12 | **F2 · ¿Me están timando?**, de Nikolas (si el 07/12 no tiene la historia y la rama empezadas, la hace Rares). El 10/12 (S3), enseñar F1 y F2 |
-| 11/12 a 13/12 | **F3 · Haz la maleta** |
-| 14/12 a 15/12 | Notebook final ejecutado en Colab con todas las salidas, README, ensayar la defensa |
+| 03/12 | ✅ Base enseñada al profesor (S2). Seguimientos S1 y S2 enviados |
+| 04/12 a 05/12 | Elegir y repartir las cuatro funcionalidades (tutoría si hace falta) y el cambio común del clasificador |
+| 05/12 a 09/12 | Cada uno, su **primera** funcionalidad en su rama |
+| 10/12 (S3) | Enseñar lo que haya al otro profesor |
+| 10/12 a 13/12 | Cada uno, su **segunda** funcionalidad, y el vídeo |
+| 14/12 a 15/12 | Notebook final ejecutado en Colab, código limpio y corto, ensayar la defensa |
 | 16/12 | **Entregar** en Moodle antes de las 23:59 |
 
 ### Reglas que no se saltan

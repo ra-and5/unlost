@@ -37,10 +37,9 @@ Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](doc
 | Pieza | Estado |
 |---|---|
 | Reglas del proyecto y flujo de trabajo | ✅ |
-| Base (perfil, elegir funcionalidad, voz, registro y notebook de entrega) | Hecha y con tests, falta probarla en Colab |
-| La carta sin sustos | Pendiente |
-| ¿Me están timando? | Pendiente |
-| Haz la maleta | Pendiente |
+| Base (perfil, elegir funcionalidad, voz, registro y notebook de entrega) | ✅ Hecha, con tests y probada en Colab |
+| F1 · La carta sin sustos | Pendiente |
+| Otras tres funcionalidades | Por elegir (ver `docs/guia.md`, «Dónde estamos») |
 
 ## Autores
 
