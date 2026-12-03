@@ -16,7 +16,7 @@
 ## 4. Elección de la funcionalidad
 
 - [x] 4.1 `unlost/clasificador.py`: `decidir(seguridades)` con umbral y margen, que devuelve elección y motivo. Hecho cuando `tests/test_clasificador.py` pasa con seguridades fijas para carta, timo, maleta, ninguna, duda por umbral, duda por margen (criterio 6) y una etiqueta desconocida que sale como duda.
-- [ ] 4.2 Mensajes fijos en `es` y `en`: no sé hacerlo con las tres cosas que sí hago (criterio 5), la pregunta de la duda entre las dos funcionalidades más probables (criterio 6) y la confirmación corta de cada funcionalidad. Hecho cuando los tests comprueban el texto de cada mensaje en los dos idiomas.
+- [x] 4.2 Mensajes fijos en `es` y `en`: no sé hacerlo con las tres cosas que sí hago (criterio 5), la pregunta de la duda entre las dos funcionalidades más probables (criterio 6) y la confirmación corta de cada funcionalidad. Hecho cuando los tests comprueban el texto de cada mensaje en los dos idiomas.
 - [ ] 4.3 `puntuar_opciones(frase)` con el LLM real (import dentro de la función, modelo cargado una sola vez, softmax sobre las cuatro opciones). Hecho cuando los tests siguen en verde sin `transformers` instalado y un test con un modelo de mentira comprueba que las seguridades suman 1.
 
 ## 5. Voz

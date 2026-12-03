@@ -1,6 +1,7 @@
 import pytest
 
-from unlost.clasificador import decidir
+from unlost.clasificador import FUNCIONALIDADES, MENSAJES, Decision, decidir, mensaje
+from unlost.perfil import IDIOMAS
 
 
 @pytest.mark.parametrize(
@@ -43,3 +44,58 @@ def test_etiqueta_desconocida_es_duda():
     decision = decidir({"carta": 0.10, "tiempo": 0.90})
     assert decision.eleccion == "duda"
     assert "tiempo" in decision.motivo
+
+
+def test_hay_mensajes_para_cada_idioma_del_perfil():
+    assert set(MENSAJES) == set(IDIOMAS)
+
+
+@pytest.mark.parametrize(
+    "idioma, esperado",
+    [
+        ("es", "Eso no lo sé hacer. Puedo decirte qué puedes comer de una carta, "
+               "si te están timando con un precio o un cambio de moneda, "
+               "y qué te falta en la maleta."),
+        ("en", "I can't do that. I can tell you what you can eat from a menu, "
+               "whether a price or an exchange rate is a rip-off, "
+               "and what's missing from your suitcase."),
+    ],
+)
+def test_mensaje_de_ninguna_recuerda_las_tres_cosas(idioma, esperado):
+    # Criterio 5
+    assert mensaje(Decision("ninguna", ""), idioma) == esperado
+
+
+@pytest.mark.parametrize(
+    "idioma, esperado",
+    [
+        ("es", "No estoy seguro de lo que me pides. "
+               "¿Quieres saber qué puedes comer o si el precio es justo?"),
+        ("en", "I'm not sure what you're asking. "
+               "Do you want to know what you can eat or whether the price is fair?"),
+    ],
+)
+def test_mensaje_de_duda_pregunta_entre_las_dos(idioma, esperado):
+    # Criterio 6
+    assert mensaje(Decision("duda", "", ("carta", "timo")), idioma) == esperado
+
+
+@pytest.mark.parametrize(
+    "idioma, funcionalidad, esperado",
+    [
+        ("es", "carta", "Vale, miro la carta."),
+        ("es", "timo", "Vale, miro si el precio es justo."),
+        ("es", "maleta", "Vale, miro qué llevas en la maleta."),
+        ("en", "carta", "OK, let me check the menu."),
+        ("en", "timo", "OK, let me check whether the price is fair."),
+        ("en", "maleta", "OK, let me check what's in your suitcase."),
+    ],
+)
+def test_confirmacion_de_cada_funcionalidad(idioma, funcionalidad, esperado):
+    assert mensaje(Decision(funcionalidad, ""), idioma) == esperado
+
+
+def test_cada_idioma_tiene_todas_las_funcionalidades():
+    for textos in MENSAJES.values():
+        assert set(textos["que_quiere"]) == set(FUNCIONALIDADES)
+        assert set(textos["confirmacion"]) == set(FUNCIONALIDADES)

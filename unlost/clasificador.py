@@ -21,6 +21,58 @@ class Decision:
     candidatas: tuple = ()     # si es duda, las dos funcionalidades entre las que pregunta
 
 
+# Lo que dice Unlost en esta historia. Son textos fijos y no los redacta el
+# LLM, para que la respuesta no se invente nada y se pueda comprobar en un test.
+MENSAJES = {
+    "es": {
+        "ninguna": (
+            "Eso no lo sé hacer. Puedo decirte qué puedes comer de una carta, "
+            "si te están timando con un precio o un cambio de moneda, "
+            "y qué te falta en la maleta."
+        ),
+        "duda": "No estoy seguro de lo que me pides. ¿Quieres saber {} o {}?",
+        "que_quiere": {
+            "carta": "qué puedes comer",
+            "timo": "si el precio es justo",
+            "maleta": "qué te falta en la maleta",
+        },
+        "confirmacion": {
+            "carta": "Vale, miro la carta.",
+            "timo": "Vale, miro si el precio es justo.",
+            "maleta": "Vale, miro qué llevas en la maleta.",
+        },
+    },
+    "en": {
+        "ninguna": (
+            "I can't do that. I can tell you what you can eat from a menu, "
+            "whether a price or an exchange rate is a rip-off, "
+            "and what's missing from your suitcase."
+        ),
+        "duda": "I'm not sure what you're asking. Do you want to know {} or {}?",
+        "que_quiere": {
+            "carta": "what you can eat",
+            "timo": "whether the price is fair",
+            "maleta": "what's missing from your suitcase",
+        },
+        "confirmacion": {
+            "carta": "OK, let me check the menu.",
+            "timo": "OK, let me check whether the price is fair.",
+            "maleta": "OK, let me check what's in your suitcase.",
+        },
+    },
+}
+
+
+def mensaje(decision: "Decision", idioma: str) -> str:
+    textos = MENSAJES[idioma]
+    if decision.eleccion == "ninguna":
+        return textos["ninguna"]
+    if decision.eleccion == "duda":
+        a, b = decision.candidatas
+        return textos["duda"].format(textos["que_quiere"][a], textos["que_quiere"][b])
+    return textos["confirmacion"][decision.eleccion]
+
+
 def _dos_funcionalidades_mas_probables(seguridades: dict) -> tuple:
     ordenadas = sorted(FUNCIONALIDADES, key=lambda f: seguridades.get(f, 0.0), reverse=True)
     return tuple(ordenadas[:2])
