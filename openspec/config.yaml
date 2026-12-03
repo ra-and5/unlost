@@ -21,6 +21,8 @@ context: |
   - Python 3 en Google Colab con GPU. Todos los modelos corren en local
     (Whisper, YOLO, CLIP, OCR, traducción, un LLM pequeño). Una API externa
     solo como complemento opcional, nunca como única vía.
+  - La voz de salida es gTTS, como en el notebook de la asignatura. El
+    profesor la da por válida aunque necesite internet.
   - El código vive en el paquete unlost/ en archivos .py, con tests de pytest
     en tests/. El notebook de entrega lo genera un script a partir de esos
     archivos y no se edita a mano.

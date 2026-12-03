@@ -1,0 +1,50 @@
+# Spec Delta
+
+## Purpose
+
+Decide, a partir de la frase del viajero y en cualquier forma o idioma en que lo pida, qué funcionalidad de Unlost toca, y reconoce cuándo no es ninguna o cuándo no está seguro en vez de adivinar.
+
+## ADDED Requirements
+
+### Requirement: Elegir la funcionalidad por la frase
+El sistema SHALL elegir una de estas salidas a partir de la frase transcrita: carta, timo, maleta, ninguna o duda. Un modelo de lenguaje SHALL dar la seguridad de cada opción (carta, timo, maleta, ninguna) y el código MUST tomar la decisión final con un umbral. La elección MUST NOT depender de palabras clave exactas ni de la imagen.
+
+#### Scenario: 1. Carta
+- **GIVEN** que tengo una carta delante
+- **WHEN** digo «¿qué puedo comer aquí?»
+- **THEN** Unlost elige carta
+
+#### Scenario: 2. Timo
+- **GIVEN** que tengo delante una casa de cambio, un ticket o una factura
+- **WHEN** digo «¿me están timando?» o «¿estoy pagando de más?»
+- **THEN** Unlost elige timo
+
+#### Scenario: 3. Maleta
+- **GIVEN** que tengo todas mis cosas encima de la cama
+- **WHEN** digo «preparar la mochila» o «preparar la maleta»
+- **THEN** Unlost elige maleta
+
+#### Scenario: 4. Otro idioma
+- **GIVEN** que mi perfil está en inglés y tengo una carta delante
+- **WHEN** digo «what can I eat here?»
+- **THEN** Unlost elige carta
+
+### Requirement: Decir que no sabe hacerlo
+Cuando la opción más segura sea ninguna y supere el umbral, el sistema SHALL no elegir ninguna funcionalidad, decir en el idioma del perfil que eso no lo sabe hacer y recordar las tres cosas que sí hace.
+
+#### Scenario: 5. Petición que no es de Unlost
+- **GIVEN** que pido algo que Unlost no hace
+- **WHEN** digo «¿qué tiempo hace mañana?»
+- **THEN** Unlost no elige ninguna funcionalidad, dice que eso no lo sabe hacer y recuerda las tres cosas que sí hace
+
+### Requirement: Preguntar cuando duda
+Cuando ninguna opción supere el umbral, o las dos más seguras estén demasiado cerca, el sistema SHALL no elegir ninguna funcionalidad, decir que no está seguro y preguntar, en el idioma del perfil, entre las dos funcionalidades más probables.
+
+#### Scenario: 6. Frase ambigua
+- **GIVEN** que la frase vale para dos cosas
+- **WHEN** digo «¿esto está bien?» delante de una carta para turistas
+- **THEN** Unlost no adivina: dice que no está seguro y pregunta si quiero saber qué puedo comer o si el precio es justo
+
+#### Scenario: Respuesta del modelo fuera de las opciones
+- **WHEN** el modelo de lenguaje devuelve algo que no es carta, timo, maleta ni ninguna
+- **THEN** Unlost lo trata como duda y no elige ninguna funcionalidad
