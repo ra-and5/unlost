@@ -248,14 +248,16 @@ Para ser conscientes de dónde estamos de verdad.
 |---|---|
 | La base | Bien. Preguntó **cómo decide el LLM y dónde está el prompt**: hay que saber explicar `clasificador.py` sin mirar, porque en la defensa van a ir por ahí |
 | F1 · La carta | Muy bien. OCR + traducción + afinidad con el perfil, y el mismo LLM puede hacer la afinidad |
-| F2 · ¿Me timan? | **Se parece mucho a la carta** (las dos son leer texto y razonar con el LLM). La cambiaría. **Sustituida el 03/12 por «¿Qué estoy viendo?»** (abajo) |
+| F2 · ¿Me timan? | **Se parece mucho a la carta** (las dos son leer texto y razonar con el LLM). La cambiaría. **Se cae. La nueva, por decidir** (abajo, la candidata) |
 | F3 · La maleta | Vale si usamos **un detector específico** (el YOLO normal no reconoce un cargador), no el que nos dan |
 | Ideas suyas | Algo con **aviones o aeropuertos**, un **álbum de fotos del viaje** en un mapa (falta el modelo de IA) o sacarle partido a **CLIP**, que casi nadie usa. Modelos en Hugging Face y texto con spaCy |
 | Vídeo | Las notas más altas serán de quien tenga vídeo |
 | Código | El generado con IA se nota: comprobaciones de sobra y archivos larguísimos. **Lo justo**, ordenado y que sepamos llegar rápido a cada cosa. Al final, una versión limpia |
 | Pareja | Cada uno una funcionalidad en paralelo, y los dos entendiéndolo todo |
 
-### La F2 nueva: «¿Qué estoy viendo?» (Nikolas, plazo 07/12)
+### La F2 nueva, por decidir. Candidata: «¿Qué estoy viendo?»
+
+Todavía no está elegida: seguimos buscando la mejor opción. Cada uno trabaja su funcionalidad en su rama y al final los dos lo entendemos todo. La candidata más fuerte es esta:
 
 Delante de un monumento preguntas «¿qué es esto?». El LLM que ya tenemos saca una lista de sitios del **destino del perfil** (Roma: Coliseo, Fontana di Trevi, Panteón…), **CLIP** compara la foto con cada uno, el código elige el mejor si pasa un umbral (si no, «no lo reconozco») y te lo cuenta en tu idioma. Con vídeo, lo mismo fotograma a fotograma.
 
