@@ -7,7 +7,7 @@
 ## 2. Perfil del viajero
 
 - [x] 2.1 `unlost/perfil.py`: dataclass `Perfil` con los ocho campos y validación de equipaje (cabina o facturada) e idioma (`es` o `en`). Hecho cuando `tests/test_perfil.py` pasa con los escenarios «Perfil completo», «Equipaje no válido» e «Idioma no admitido».
-- [ ] 2.2 Añadir los dos perfiles inventados de la demo (supuesto 7 del design). Hecho cuando el test «Dos perfiles distintos» pasa: idioma, moneda, alergias y dieta distintos.
+- [x] 2.2 Añadir los dos perfiles inventados de la demo (supuesto 7 del design). Hecho cuando el test «Dos perfiles distintos» pasa: idioma, moneda, alergias y dieta distintos.
 
 ## 3. Registro
 

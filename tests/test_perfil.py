@@ -1,6 +1,6 @@
 import pytest
 
-from unlost.perfil import Perfil
+from unlost.perfil import PERFILES_DEMO, Perfil
 
 
 def datos(**cambios):
@@ -38,3 +38,12 @@ def test_equipaje_no_valido():
 def test_idioma_no_admitido():
     with pytest.raises(ValueError, match="idioma.*es, en"):
         Perfil(**datos(idioma="fr"))
+
+
+def test_dos_perfiles_distintos():
+    assert len(PERFILES_DEMO) == 2
+    lucia, tom = PERFILES_DEMO.values()
+    assert lucia.idioma != tom.idioma
+    assert lucia.moneda != tom.moneda
+    assert lucia.alergias != tom.alergias
+    assert lucia.dieta != tom.dieta

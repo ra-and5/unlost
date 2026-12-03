@@ -28,3 +28,29 @@ class Perfil:
             raise ValueError(
                 f"equipaje «{self.equipaje}» no válido, tiene que ser {' o '.join(EQUIPAJES)}"
             )
+
+
+# Dos viajeros inventados y muy distintos para la demo. Con la misma carta o
+# la misma maleta tienen que salir respuestas distintas.
+PERFILES_DEMO = {
+    "lucia": Perfil(
+        idioma="es",
+        moneda="EUR",
+        alergias=["gluten"],
+        dieta="vegetariana",
+        presupuesto_plato=15.0,
+        destino="Roma",
+        dias=4,
+        equipaje="cabina",
+    ),
+    "tom": Perfil(
+        idioma="en",
+        moneda="GBP",
+        alergias=["frutos secos"],
+        dieta=None,
+        presupuesto_plato=25.0,
+        destino="Lisboa",
+        dias=10,
+        equipaje="facturada",
+    ),
+}
