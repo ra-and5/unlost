@@ -129,6 +129,8 @@ Tiene 9 criterios de aceptación (están en `openspec/changes/base-unlost/specs/
 
 Todo eso lo hace una sola función, `atender(audio, perfil)`, en `asistente.py`.
 
+![Cómo funciona la base de Unlost](diagrama-base.png)
+
 ### `perfil.py`, quién es el viajero
 
 Ocho campos, y cada uno está porque alguna pieza lo lee.
@@ -181,7 +183,7 @@ En la defensa se dice en una frase, «no le pedimos que conteste, miramos qué p
 
 | Regla | Qué pasa | Ejemplo |
 |---|---|---|
-| La primera no llega a **0,7** (umbral) | **Duda**. No se fía y pregunta | carta 55 %, timo 40 % («¿Merece la pena comer aquí?») |
+| La primera no llega a **0,7** (umbral) | **Duda**. No se fía y pregunta | ninguna 59 %, timo 40 % («¿Está bien el precio que me cobra por este plato?», prueba a ciegas) |
 | Si no | Elige la primera, que puede ser **carta, timo, maleta o ninguna** | carta 90 % |
 
 **Por qué el umbral es 0,7.** Se ajustó con datos en Colab. Empezó en 0,5, y en la prueba a ciegas «¿Eres del Barça o del Madrid?» salió carta con 0,504, cuando el acierto más flojo dio 0,81. Con 0,7 pasan todos los aciertos y se frena ese caso. Antes había también un margen, lo mínimo que la primera tenía que sacarle a la segunda, pero con un umbral de 0,7 no decidía nada (los porcentajes suman 1) y se quitó.
@@ -235,10 +237,20 @@ Para ser conscientes de dónde estamos de verdad.
 | | Estado |
 |---|---|
 | Lógica de la base (perfil, decisión, mensajes, registro, notebook) | ✅ Hecha y con tests |
-| **Whisper, Qwen y gTTS de verdad** | 🟡 **Probados una vez en Colab el 03/12, 8 de 9 bien.** Falló el criterio 6 porque la frase no era ambigua sin la foto, y se cambió por «¿Merece la pena comer aquí?». Falta repetir la prueba con esa frase y con la prueba a ciegas |
+| **Whisper, Qwen y gTTS de verdad** | ✅ **Probados en Colab el 03/12, en tres vueltas** (abajo). Queda abierto el criterio 6 |
 | Audios de la demo | ✅ Grabados, los 9 de los criterios y 5 libres para la prueba a ciegas |
 | Usar la imagen | ❌ La base elige solo por la frase. La imagen llega con F1 |
 | **F1, F2 y F3** | ❌ **Sin empezar.** Son lo que más puntúa |
+
+### Lo que hemos probado en Colab (03/12)
+
+| Vuelta | Resultado |
+|---|---|
+| 1 · Los 9 audios de los criterios | 8 de 9. Falló el criterio 6 de entonces, «¿Esto está bien?»: sin la foto no es ambigua y salió ninguna (89 %). Se cambió la frase |
+| 2 · **Prueba a ciegas**, 5 frases que solo conocía Rares | 4 de 5. Entiende jerga: «¿Qué se puede morfar acá?» → carta (90 %) y «Me están choriendo» (así lo oyó Whisper) → timo (81 %). «¿Eres del Barça o del Madrid?» salió carta con 50,4 % |
+| 3 · Todo, con el umbral en 0,7 y la pregunta de duda nueva | **12 de 14.** El Barça ya no actúa, pregunta. La duda entre timo y ninguna pregunta solo «¿Quieres que mire si el precio es justo?» |
+
+**Abierto:** el criterio 6 nuevo, «¿Merece la pena comer aquí?», sale timo (95 %) y esperábamos duda. El modelo lo lee como «¿vale lo que cuesta?», que no es descabellado. De momento se deja así. Si se retoma, la frase de `libre_5` dudó sola en la prueba a ciegas y podría ser el criterio 6.
 
 Quedan 13 días hasta la entrega y las tres funcionalidades están por hacer. La base es lo que permite hacerlas rápido, pero no cuenta como una de las tres.
 
@@ -368,9 +380,9 @@ Cada funcionalidad sigue el mismo ciclo que la base.
 | Días | Qué |
 |---|---|
 | 03/12 (hoy) | Estudiar la base, hablar con el profesor, grabar los audios |
-| 04/12 | Repetir la prueba en Colab con el umbral 0,7 y archivar la base |
+| 04/12 | Archivar la base (la prueba con el umbral 0,7 ya está hecha) |
 | 04/12 a 07/12 | **F1 · La carta sin sustos** |
-| 08/12 a 10/12 | **F2 · ¿Me están timando?** El 10/12 (S3), enseñar F1 y F2 |
+| 08/12 a 10/12 | **F2 · ¿Me están timando?**, de Nikolas (si el 07/12 no tiene la historia y la rama empezadas, la hace Rares). El 10/12 (S3), enseñar F1 y F2 |
 | 11/12 a 13/12 | **F3 · Haz la maleta** |
 | 14/12 a 15/12 | Notebook final ejecutado en Colab con todas las salidas, README, ensayar la defensa |
 | 16/12 | **Entregar** en Moodle antes de las 23:59 |
