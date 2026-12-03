@@ -26,7 +26,7 @@
 ## 6. Asistente
 
 - [x] 6.1 `unlost/asistente.py`: `atender(audio, perfil, transcribir=..., puntuar=..., hablar=..., ruta_registro=...)` que transcribe en el idioma del perfil, decide, elige el mensaje, lo dice con voz y registra. Hecho cuando `tests/test_asistente.py` pasa con un test por criterio: 1–4 (elige carta, timo, maleta y carta en inglés), 5 (ninguna con su mensaje), 6 (duda con su pregunta), 7 (el transcriptor recibe `es`), 8 (la línea del registro tiene oído, elección, seguridades, modelos y motivo) y 9 (la voz recibe `es` y el texto de la respuesta).
-- [ ] 6.2 Si `hablar` falla (sin internet), `atender` devuelve el texto sin audio y lo apunta en el registro. Hecho cuando un test con un `hablar` que lanza una excepción pasa y el registro lo refleja.
+- [x] 6.2 Si `hablar` falla (sin internet), `atender` devuelve el texto sin audio y lo apunta en el registro. Hecho cuando un test con un `hablar` que lanza una excepción pasa y el registro lo refleja.
 
 ## 7. Notebook de entrega
 

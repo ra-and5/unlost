@@ -32,7 +32,14 @@ def atender(
     seguridades = puntuar(oido)
     decision = decidir(seguridades)
     texto = mensaje(decision, perfil.idioma)
-    ruta_audio = hablar(texto, perfil.idioma)
+    # gTTS necesita internet. Si falla, Unlost devuelve el texto igualmente y
+    # apunta por qué no hubo voz, en vez de perder la respuesta entera.
+    error_voz = None
+    try:
+        ruta_audio = hablar(texto, perfil.idioma)
+    except Exception as error:
+        ruta_audio = None
+        error_voz = f"{type(error).__name__}: {error}"
 
     registrar(
         {
@@ -49,6 +56,7 @@ def atender(
             },
             "motivo": decision.motivo,
             "respuesta": texto,
+            "error_voz": error_voz,
         },
         ruta_registro,
     )

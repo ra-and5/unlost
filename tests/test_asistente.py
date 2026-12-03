@@ -119,3 +119,30 @@ def test_criterio_9_contesta_en_voz_alta_en_espanol(tmp_path):
     respuesta, modelos = pedir("¿qué puedo comer aquí?", "carta", LUCIA, tmp_path)
     assert modelos.dicho == ("Vale, miro la carta.", "es")
     assert respuesta.audio == "respuesta.mp3"
+
+
+def test_sin_internet_devuelve_el_texto_y_lo_registra(tmp_path):
+    def hablar_sin_internet(texto, idioma):
+        raise ConnectionError("no hay conexión con Google")
+
+    modelos = Modelos("¿qué puedo comer aquí?", SEGURIDADES["carta"])
+    respuesta = atender(
+        "pregunta.wav",
+        LUCIA,
+        transcribir=modelos.transcribir,
+        puntuar=modelos.puntuar,
+        hablar=hablar_sin_internet,
+        ruta_registro=str(tmp_path / "registro.jsonl"),
+    )
+    assert respuesta.texto == "Vale, miro la carta."
+    assert respuesta.audio is None
+
+    entrada = json.loads((tmp_path / "registro.jsonl").read_text(encoding="utf-8"))
+    assert entrada["respuesta"] == "Vale, miro la carta."
+    assert entrada["error_voz"] == "ConnectionError: no hay conexión con Google"
+
+
+def test_con_voz_el_registro_no_tiene_error(tmp_path):
+    pedir("¿qué puedo comer aquí?", "carta", LUCIA, tmp_path)
+    entrada = json.loads((tmp_path / "registro.jsonl").read_text(encoding="utf-8"))
+    assert entrada["error_voz"] is None
