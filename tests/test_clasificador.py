@@ -59,10 +59,19 @@ def test_justo_en_el_umbral_se_fia():
     assert decision.eleccion == "carta"
 
 
-def test_duda_con_ninguna_primera_pregunta_entre_funcionalidades():
-    decision = decidir({"carta": 0.10, "timo": 0.35, "maleta": 0.10, "ninguna": 0.45})
+# libre_5 en Colab, «Está bien el precio que me cobra por este plato».
+LIBRE_5 = {"ninguna": 0.59, "timo": 0.40, "maleta": 0.01, "carta": 0.00}
+
+
+def test_duda_con_ninguna_entre_las_dos_primeras_pregunta_solo_por_la_otra():
+    decision = decidir(LIBRE_5)
     assert decision.eleccion == "duda"
-    assert decision.candidatas == ("timo", "carta")
+    assert decision.candidatas == ("timo",)
+
+
+def test_duda_con_ninguna_segunda_pregunta_solo_por_la_primera():
+    decision = decidir({"carta": 0.50, "ninguna": 0.45, "timo": 0.04, "maleta": 0.01})
+    assert decision.candidatas == ("carta",)
 
 
 def test_etiqueta_desconocida_es_duda():
@@ -103,6 +112,25 @@ def test_mensaje_de_ninguna_recuerda_las_tres_cosas(idioma, esperado):
 def test_mensaje_de_duda_pregunta_entre_las_dos(idioma, esperado):
     # Criterio 6
     assert mensaje(Decision("duda", "", ("carta", "timo")), idioma) == esperado
+
+
+@pytest.mark.parametrize(
+    "idioma, esperado",
+    [
+        ("es", "No estoy seguro de lo que me pides. ¿Quieres que mire si el precio es justo?"),
+        ("en", "I'm not sure what you're asking. Do you want me to check whether the price is fair?"),
+    ],
+)
+def test_mensaje_de_duda_con_ninguna_no_ofrece_una_tercera(idioma, esperado):
+    texto = mensaje(decidir(LIBRE_5), idioma)
+    assert texto == esperado
+    assert "maleta" not in texto and "suitcase" not in texto
+
+
+@pytest.mark.parametrize("funcionalidad", FUNCIONALIDADES)
+def test_cada_funcionalidad_tiene_su_pregunta_de_una_sola_opcion(funcionalidad):
+    for idioma in MENSAJES:
+        assert mensaje(Decision("duda", "", (funcionalidad,)), idioma).endswith("?")
 
 
 @pytest.mark.parametrize(

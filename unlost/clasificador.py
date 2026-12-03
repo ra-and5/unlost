@@ -84,7 +84,7 @@ UMBRAL = 0.7
 class Decision:
     eleccion: str              # carta, timo, maleta, ninguna o duda
     motivo: str                # por qué, en una frase, para el registro
-    candidatas: tuple = ()     # si es duda, las dos funcionalidades entre las que pregunta
+    candidatas: tuple = ()     # si es duda, las funcionalidades por las que pregunta (una o dos)
 
 
 # Lo que dice Unlost en esta historia. Son textos fijos y no los redacta el
@@ -97,6 +97,7 @@ MENSAJES = {
             "y qué te falta en la maleta."
         ),
         "duda": "No estoy seguro de lo que me pides. ¿Quieres saber {} o {}?",
+        "duda_una": "No estoy seguro de lo que me pides. ¿Quieres que mire {}?",
         "que_quiere": {
             "carta": "qué puedes comer",
             "timo": "si el precio es justo",
@@ -115,6 +116,7 @@ MENSAJES = {
             "and what's missing from your suitcase."
         ),
         "duda": "I'm not sure what you're asking. Do you want to know {} or {}?",
+        "duda_una": "I'm not sure what you're asking. Do you want me to check {}?",
         "que_quiere": {
             "carta": "what you can eat",
             "timo": "whether the price is fair",
@@ -134,18 +136,22 @@ def mensaje(decision: "Decision", idioma: str) -> str:
     if decision.eleccion == "ninguna":
         return textos["ninguna"]
     if decision.eleccion == "duda":
-        a, b = decision.candidatas
-        return textos["duda"].format(textos["que_quiere"][a], textos["que_quiere"][b])
+        que_quiere = [textos["que_quiere"][c] for c in decision.candidatas]
+        if len(que_quiere) == 1:
+            return textos["duda_una"].format(*que_quiere)
+        return textos["duda"].format(*que_quiere)
     return textos["confirmacion"][decision.eleccion]
 
 
-def _dos_funcionalidades_mas_probables(seguridades: dict) -> tuple:
-    ordenadas = sorted(FUNCIONALIDADES, key=lambda f: seguridades.get(f, 0.0), reverse=True)
-    return tuple(ordenadas[:2])
+def _por_que_preguntar(seguridades: dict) -> tuple:
+    """Las dos opciones más probables, sin «ninguna». Si «ninguna» es una de
+    las dos, solo queda la otra, y no se ofrece una tercera que casi no puntúa."""
+    ordenadas = sorted(OPCIONES, key=lambda o: seguridades.get(o, 0.0), reverse=True)
+    return tuple(o for o in ordenadas[:2] if o != "ninguna")
 
 
 def decidir(seguridades: dict) -> Decision:
-    candidatas = _dos_funcionalidades_mas_probables(seguridades)
+    candidatas = _por_que_preguntar(seguridades)
 
     desconocidas = set(seguridades) - set(OPCIONES)
     if desconocidas:

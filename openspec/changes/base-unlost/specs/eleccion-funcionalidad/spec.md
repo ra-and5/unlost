@@ -38,12 +38,16 @@ Cuando la opción más segura sea ninguna y llegue al umbral, el sistema SHALL n
 - **THEN** Unlost no elige ninguna funcionalidad, dice que eso no lo sabe hacer y recuerda las tres cosas que sí hace
 
 ### Requirement: Preguntar cuando duda
-Cuando la opción más segura no llegue al umbral, el sistema SHALL no elegir ninguna funcionalidad, decir que no está seguro y preguntar, en el idioma del perfil, entre las dos funcionalidades más probables.
+Cuando la opción más segura no llegue al umbral, el sistema SHALL no elegir ninguna funcionalidad, decir que no está seguro y preguntar, en el idioma del perfil, entre las dos opciones más probables. Si una de esas dos es ninguna, MUST preguntar solo por la otra funcionalidad, sin ofrecer una tercera.
 
 #### Scenario: 6. Frase ambigua
 - **GIVEN** que la frase vale para dos cosas
 - **WHEN** digo «¿Merece la pena comer aquí?» delante de una carta para turistas
 - **THEN** Unlost no adivina: dice que no está seguro y pregunta si quiero saber qué puedo comer o si el precio es justo
+
+#### Scenario: Duda entre una funcionalidad y ninguna
+- **WHEN** digo «¿Está bien el precio que me cobran por este plato?» y las dos opciones más probables son ninguna y timo
+- **THEN** Unlost pregunta solo «¿Quieres que mire si el precio es justo?» y no ofrece la maleta
 
 #### Scenario: Frase que no es para Unlost con seguridad baja
 - **WHEN** digo algo que no tiene que ver con Unlost, como «¿Eres del Barça o del Madrid?», y la opción más segura no llega al umbral

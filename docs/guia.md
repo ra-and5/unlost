@@ -191,7 +191,8 @@ En la defensa se dice en una frase, «no le pedimos que conteste, miramos qué p
 | Caso | Lo que dice (Lucía) |
 |---|---|
 | Ninguna | «Eso no lo sé hacer. Puedo decirte qué puedes comer de una carta, si te están timando con un precio o un cambio de moneda, y qué te falta en la maleta.» |
-| Duda | «No estoy seguro de lo que me pides. ¿Quieres saber qué puedes comer o si el precio es justo?» |
+| Duda entre dos funcionalidades | «No estoy seguro de lo que me pides. ¿Quieres saber qué puedes comer o si el precio es justo?» |
+| Duda entre una funcionalidad y «ninguna» | «No estoy seguro de lo que me pides. ¿Quieres que mire si el precio es justo?» Solo ofrece la que tiene sentido, no una tercera que casi no puntúa |
 | Carta, timo o maleta | Una confirmación corta («Vale, miro la carta.»). **Es provisional** hasta que existan F1, F2 y F3 |
 
 ### `registro.py`, dejar rastro de todo

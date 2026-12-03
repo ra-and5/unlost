@@ -46,7 +46,7 @@ Un LLM pequeño en local (Qwen2.5-1.5B-Instruct con `transformers`) recibe una p
 ### 3. El código decide con un umbral
 
 `decidir(seguridades)` es una función pura:
-1. Se ordenan las opciones por seguridad. Si la primera no llega al **umbral** (0,7), sale **duda**, y la pregunta es entre las dos funcionalidades más probables (sin contar «ninguna»).
+1. Se ordenan las opciones por seguridad. Si la primera no llega al **umbral** (0,7), sale **duda**, y la pregunta es entre las dos opciones más probables. Si una de las dos es «ninguna», pregunta solo por la otra («¿Quieres que mire si el precio es justo?»). Antes se saltaba «ninguna» y cogía la tercera, y en la prueba a ciegas ofreció la maleta con 0,01.
 2. Si no, y la primera es «ninguna», sale **ninguna**.
 3. Si no, sale la primera: carta, timo o maleta.
 
@@ -92,7 +92,7 @@ Lo que Unlost dice en esta historia (no sé hacerlo y las tres cosas que sí hac
 
 1. El LLM es **Qwen2.5-1.5B-Instruct**; Whisper, **`small`**. Se pueden cambiar sin tocar las specs.
 2. **Umbral 0,7**, ajustado en Colab el 03/12 (empezó en 0,5 con un margen de 0,2, que se quitó).
-3. En la duda Unlost pregunta entre **las dos funcionalidades más probables**, no siempre entre carta y timo.
+3. En la duda Unlost pregunta entre **las dos opciones más probables**, no siempre entre carta y timo, y **solo por una** si la otra es «ninguna».
 4. Mientras F1–F3 no existan, cuando elige una funcionalidad Unlost contesta con una **confirmación corta** («Vale, miro la carta») en el idioma del perfil.
 5. Los idiomas admitidos en esta historia son **español e inglés**; añadir otro es añadir sus mensajes.
 6. `atender` recibe **solo el audio y el perfil**; la imagen se añade con la primera funcionalidad que la use.
