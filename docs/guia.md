@@ -242,6 +242,19 @@ Para ser conscientes de dónde estamos de verdad.
 | Usar la imagen | ❌ La base elige solo por la frase. La imagen llega con F1 |
 | **F1, F2 y F3** | ❌ **Sin empezar.** Son lo que más puntúa |
 
+### Lo que dijo el profesor en la S2 (03/12)
+
+| Parte | Lo que dijo |
+|---|---|
+| La base | Bien. Preguntó **cómo decide el LLM y dónde está el prompt**: hay que saber explicar `clasificador.py` sin mirar, porque en la defensa van a ir por ahí |
+| F1 · La carta | Muy bien. OCR + traducción + afinidad con el perfil, y el mismo LLM puede hacer la afinidad |
+| F2 · ¿Me timan? | **Se parece mucho a la carta** (las dos son leer texto y razonar con el LLM). La cambiaría. **Está en el aire** |
+| F3 · La maleta | Vale si usamos **un detector específico** (el YOLO normal no reconoce un cargador), no el que nos dan |
+| Ideas suyas | Algo con **aviones o aeropuertos**, un **álbum de fotos del viaje** en un mapa (falta el modelo de IA) o sacarle partido a **CLIP**, que casi nadie usa. Modelos en Hugging Face y texto con spaCy |
+| Vídeo | Las notas más altas serán de quien tenga vídeo |
+| Código | El generado con IA se nota: comprobaciones de sobra y archivos larguísimos. **Lo justo**, ordenado y que sepamos llegar rápido a cada cosa. Al final, una versión limpia |
+| Pareja | Cada uno una funcionalidad en paralelo, y los dos entendiéndolo todo |
+
 ### Lo que hemos probado en Colab (03/12)
 
 | Vuelta | Resultado |
