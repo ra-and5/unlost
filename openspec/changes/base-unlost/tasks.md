@@ -15,8 +15,8 @@
 
 ## 4. Elección de la funcionalidad
 
-- [x] 4.1 `unlost/clasificador.py`: `decidir(seguridades)` con umbral y margen, que devuelve elección y motivo. Hecho cuando `tests/test_clasificador.py` pasa con seguridades fijas para carta, timo, maleta, ninguna, duda por umbral, duda por margen (criterio 6) y una etiqueta desconocida que sale como duda.
-- [x] 4.2 Mensajes fijos en `es` y `en`: no sé hacerlo con las tres cosas que sí hago (criterio 5), la pregunta de la duda entre las dos funcionalidades más probables (criterio 6) y la confirmación corta de cada funcionalidad. Hecho cuando los tests comprueban el texto de cada mensaje en los dos idiomas.
+- [x] 4.1 `unlost/clasificador.py`: `decidir(seguridades)` con un umbral (0,7, ajustado en Colab), que devuelve elección y motivo. Hecho cuando `tests/test_clasificador.py` pasa con seguridades fijas para carta, timo, maleta, ninguna, duda por umbral (criterio 6 y los casos reales de libre_4 y libre_2) y una etiqueta desconocida que sale como duda.
+- [x] 4.2 Mensajes fijos en `es` y `en`: no sé hacerlo con las tres cosas que sí hago (criterio 5), la pregunta de la duda entre las dos opciones más probables, o solo por una si la otra es ninguna (criterio 6 y libre_5) y la confirmación corta de cada funcionalidad. Hecho cuando los tests comprueban el texto de cada mensaje en los dos idiomas.
 - [x] 4.3 `puntuar_opciones(frase)` con el LLM real (import dentro de la función, modelo cargado una sola vez, softmax sobre las cuatro opciones). Hecho cuando los tests siguen en verde sin `transformers` instalado y un test con un modelo de mentira comprueba que las seguridades suman 1.
 
 ## 5. Voz
@@ -39,7 +39,7 @@
 ## 8. Comprobaciones a mano (las marca el autor)
 
 - [ ] 8.1 Grabar los audios de los criterios 1–7 y guardarlos en `ejemplos/`, con los nombres que dice `ejemplos.json`.
-- [ ] 8.2 Ejecutar `entrega/unlost.ipynb` entero en Colab con GPU y comprobar con los modelos reales que los criterios 1–7 y 9 eligen y responden como dice la spec; ajustar umbral y margen si hace falta.
+- [ ] 8.2 Ejecutar `entrega/unlost.ipynb` entero en Colab con GPU y comprobar con los modelos reales que los criterios 1–7 y 9 eligen y responden como dice la spec; ajustar el umbral si hace falta.
 - [ ] 8.3 Escuchar las respuestas de gTTS en español y en inglés y comprobar que se entienden.
 
 ## Workflow follow-up
