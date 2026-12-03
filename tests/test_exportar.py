@@ -2,7 +2,7 @@ import json
 import sys
 import types
 
-from exportar_notebook import EJEMPLOS, ORDEN, RAIZ, VER_EJEMPLO, exportar, sin_imports_internos
+from exportar_notebook import EJEMPLOS, LIBRES, ORDEN, RAIZ, VER_EJEMPLO, exportar, sin_imports_internos
 from unlost.clasificador import OPCIONES
 from unlost.perfil import PERFILES_DEMO
 
@@ -73,8 +73,20 @@ def test_cada_ejemplo_tiene_perfil_y_eleccion_validos():
         assert ejemplo["audio"].startswith("ejemplos/")
 
 
+def celdas_de_seccion(notebook, titulo):
+    """Celdas de código entre el título de sección dado y el siguiente título ## ."""
+    dentro, codigos = False, []
+    for celda in notebook["cells"]:
+        texto = "".join(celda["source"])
+        if celda["cell_type"] == "markdown" and texto.startswith("## "):
+            dentro = texto.startswith(titulo)
+        elif dentro and celda["cell_type"] == "code":
+            codigos.append(texto)
+    return codigos
+
+
 def test_hay_una_celda_de_demo_por_ejemplo(tmp_path):
-    demos = [c for c in celdas_de_codigo(leer_notebook(tmp_path)) if c.startswith("ver_ejemplo(")]
+    demos = [c for c in celdas_de_seccion(leer_notebook(tmp_path), "## Demo") if c.startswith("ver_ejemplo(")]
     assert len(demos) == len(ejemplos())
     for celda, ejemplo in zip(demos, ejemplos()):
         assert repr(ejemplo["audio"]) in celda
@@ -113,3 +125,24 @@ def test_ver_ejemplo_enseña_la_respuesta_y_su_linea_de_registro(tmp_path, monke
 def test_todos_los_audios_de_la_demo_existen():
     for ejemplo in ejemplos():
         assert (RAIZ / ejemplo["audio"]).is_file(), ejemplo["audio"]
+
+
+def libres():
+    return json.loads((RAIZ / LIBRES).read_text(encoding="utf-8"))
+
+
+def test_los_libres_no_dan_la_frase_y_son_validos():
+    for libre in libres():
+        assert "frase" not in libre
+        assert libre["perfil"] in PERFILES_DEMO
+        assert libre["esperado"] in OPCIONES + ("duda",)
+        assert (RAIZ / LIBRES.parent / libre["audio"]).is_file(), libre["audio"]
+
+
+def test_hay_una_celda_por_audio_libre_en_la_prueba_a_ciegas(tmp_path):
+    celdas = celdas_de_seccion(leer_notebook(tmp_path), "## Prueba a ciegas")
+    assert len(celdas) == len(libres())
+    for celda, libre in zip(celdas, libres()):
+        assert celda == (
+            f"ver_ejemplo('ejemplos/{libre['audio']}', {libre['perfil']!r}, esperado={libre['esperado']!r})"
+        )

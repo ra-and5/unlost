@@ -23,3 +23,10 @@ Las celdas de la demo SHALL ejecutar cada ejemplo guardado en el repositorio con
 #### Scenario: Ejemplo de la demo
 - **WHEN** se ejecuta en Colab la celda de un ejemplo
 - **THEN** se ve lo que oyó Unlost, lo que eligió, se escucha la respuesta y debajo aparece su línea de registro.jsonl
+
+### Requirement: Prueba a ciegas
+Después de la demo, el notebook SHALL tener una sección «Prueba a ciegas» con una celda por cada audio de `ejemplos/libres.json`. Esos audios MUST NOT tener su frase escrita en el repositorio, para que lo que dicen solo lo sepa Whisper.
+
+#### Scenario: Audio libre
+- **WHEN** se ejecuta en Colab la celda de un audio libre
+- **THEN** se ve lo que oyó Unlost, lo que eligió junto a la elección esperada, se escucha la respuesta y debajo aparece su línea de registro.jsonl

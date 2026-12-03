@@ -21,6 +21,7 @@ ORDEN = ["perfil", "registro", "voz", "clasificador", "asistente"]
 INSTALACION = "!pip install -q openai-whisper gTTS"
 
 EJEMPLOS = Path("ejemplos") / "ejemplos.json"
+LIBRES = Path("ejemplos") / "libres.json"  # sin frase, el audio va sin la carpeta delante
 
 # Función de la demo. Reproduce la pregunta, llama a atender, enseña lo que
 # decidió, reproduce la respuesta y debajo su línea de registro.jsonl.
@@ -99,6 +100,21 @@ def construir_notebook(raiz: Path = RAIZ) -> dict:
             celda_codigo(
                 f"ver_ejemplo({ejemplo['audio']!r}, {ejemplo['perfil']!r}, esperado={ejemplo['esperado']!r})"
             )
+        )
+
+    celdas.append(
+        celda_markdown(
+            "## Prueba a ciegas\n\n"
+            "Audios grabados sin frase escrita en ningún sitio. Lo que dice cada uno solo lo sabe "
+            "Whisper, así que aquí se ve si Unlost acierta con frases que no se usaron al programarlo."
+        )
+    )
+    libres = json.loads((raiz / LIBRES).read_text(encoding="utf-8"))
+    for numero, libre in enumerate(libres, start=1):
+        audio = (LIBRES.parent / libre["audio"]).as_posix()
+        celdas.append(celda_markdown(f"### Libre {numero} · {NOMBRES[libre['perfil']]}"))
+        celdas.append(
+            celda_codigo(f"ver_ejemplo({audio!r}, {libre['perfil']!r}, esperado={libre['esperado']!r})")
         )
 
     return {

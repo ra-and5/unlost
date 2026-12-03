@@ -1,0 +1,27 @@
+[
+  {
+    "audio": "libre_1.wav",
+    "perfil": "lucia",
+    "esperado": "carta"
+  },
+  {
+    "audio": "libre_2.wav",
+    "perfil": "lucia",
+    "esperado": "timo"
+  },
+  {
+    "audio": "libre_3.wav",
+    "perfil": "tom",
+    "esperado": "maleta"
+  },
+  {
+    "audio": "libre_4.wav",
+    "perfil": "lucia",
+    "esperado": "ninguna"
+  },
+  {
+    "audio": "libre_5.wav",
+    "perfil": "lucia",
+    "esperado": "duda"
+  }
+]

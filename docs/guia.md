@@ -220,6 +220,8 @@ Si gTTS falla (por ejemplo, sin internet), Unlost devuelve igualmente la respues
 
 Genera `entrega/unlost.ipynb` con este orden. Una celda que instala Whisper y gTTS, después cada archivo de `unlost/` con su título, y al final la demo. La demo tiene una celda por ejemplo de `ejemplos/ejemplos.json`, que reproduce tu pregunta, enseña qué oyó y qué eligió («se esperaba carta»), reproduce la respuesta y debajo su línea de registro.
 
+Después viene la **prueba a ciegas**, cinco audios de `ejemplos/libres.json` que no tienen la frase escrita en ningún sitio. Solo se sabe qué perfil habla y qué debería elegir Unlost, así que se comprueba si acierta con frases que no se usaron al programarlo.
+
 ### Los tests
 
 Hay 55, uno o varios por cada escenario de las specs. En `tests/test_asistente.py` hay un test por cada criterio de la historia (del 1 al 9), con Lucía y Tom.
