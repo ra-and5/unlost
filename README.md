@@ -8,15 +8,16 @@ Práctica del bloque 3 de Interacción Persona-Máquina (Grado en Ingeniería en
 
 ## Por qué lo hicimos
 
-Cuando viajas a un país cuyo idioma no conoces, lo difícil no es traducir. Lo difícil es saber si puedes comer ese plato con tu alergia, si el cambio de moneda que te ofrecen es un timo o si llevas en la maleta todo lo que necesitas. Las herramientas que ya existen traducen o reconocen objetos, pero no saben quién eres. Unlost conoce tu perfil y responde pensando en ti.
+Cuando viajas a un país cuyo idioma no conoces, lo difícil no es traducir. Lo difícil es saber, por ejemplo, si puedes comer ese plato con tu alergia. Las herramientas que ya existen traducen o reconocen objetos, pero no saben quién eres. Unlost conoce tu perfil y responde pensando en ti.
 
 ## Qué hace
 
 | Funcionalidad | Qué le preguntas | Qué te responde |
 |---|---|---|
 | **La carta sin sustos** | "¿Qué puedo pedir?", mirando una carta en cualquier idioma | Cada plato recuadrado en verde, amarillo o rojo según tus alergias y tu dieta, con el precio en tu moneda |
-| **¿Me están timando?** | "¿Cambio aquí?", mirando una casa de cambio o un precio | Lo que recibes de verdad, la trampa marcada en rojo y un aviso por voz |
+| **Tu maleta en la cinta** | "¿Ya sale la mía?", mirando la cinta de equipajes | Tu maleta recuadrada en el vídeo en cuanto aparece, y un aviso por voz |
 | **Haz la maleta** | "¿Me falta algo?", con tus cosas encima de la cama | Lo que ya tienes en verde, lo que no puede ir en cabina en rojo y lo que te falta según el viaje |
+| **Álbum del viaje** | "Hazme el diario", con las fotos del viaje | Cada foto con su etiqueta (museo, playa, comida) y el diario del viaje montado |
 
 ## Cómo trabajamos
 
@@ -39,7 +40,7 @@ Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](doc
 | Reglas del proyecto y flujo de trabajo | ✅ |
 | Base (perfil, elegir funcionalidad, voz, registro y notebook de entrega) | ✅ Hecha, con tests y probada en Colab |
 | F1 · La carta sin sustos | Pendiente |
-| Otras tres funcionalidades | Por elegir (ver `docs/guia.md`, «Dónde estamos») |
+| Tu maleta en la cinta, haz la maleta y álbum del viaje | Pendientes |
 
 ## Autores
 

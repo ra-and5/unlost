@@ -1,6 +1,6 @@
 # Guía de Unlost
 
-Para Rares y Nikolas. Qué hay hecho, por qué está así, cómo estudiarlo y cómo seguir. Escrita el 03/12/2026. La base está terminada y se probó una vez en Colab con los modelos de verdad, con 8 de 9 ejemplos bien. El que falló, el del criterio 6, se cambió después.
+Para Rares y Nikolas. Qué hay hecho, por qué está así, cómo estudiarlo y cómo seguir. Escrita el 03/12/2026 y puesta al día el 04/12. La base está terminada y se probó en Colab con los modelos de verdad en tres vueltas, con 12 de 14 ejemplos bien al final (§6).
 
 ## Índice
 
@@ -10,7 +10,7 @@ Para Rares y Nikolas. Qué hay hecho, por qué está así, cómo estudiarlo y c�
 4. [Qué hay en el repo](#4-qué-hay-en-el-repo)
 5. [Cómo funciona la base, pieza a pieza](#5-cómo-funciona-la-base-pieza-a-pieza)
 6. [Lo que no está hecho ni probado](#6-lo-que-no-está-hecho-ni-probado)
-7. [Cómo estudiarlo (hoy, antes de hablar con el profesor)](#7-cómo-estudiarlo-hoy-antes-de-hablar-con-el-profesor)
+7. [Cómo estudiarlo (antes de la defensa)](#7-cómo-estudiarlo-antes-de-la-defensa)
 8. [Cómo seguir, paso a paso](#8-cómo-seguir-paso-a-paso)
 9. [Glosario](#9-glosario)
 
@@ -20,15 +20,16 @@ Para Rares y Nikolas. Qué hay hecho, por qué está así, cómo estudiarlo y c�
 
 Unlost es un asistente de viaje para gafas de realidad aumentada. Las gafas le pasan **una imagen** (lo que ves) y **un audio** (lo que pides), y Unlost contesta **por voz** y con **la imagen marcada**. Conoce tu **perfil** (idioma, moneda, alergias, dieta, presupuesto, viaje) y adapta cada respuesta a ti.
 
-Tendrá tres funcionalidades.
+Tendrá **cuatro funcionalidades, dos cada uno** (elegidas el 04/12):
 
-| | Funcionalidad | Ejemplo |
+| Funcionalidad | Ejemplo | Modelo principal |
 |---|---|---|
-| F1 | **La carta sin sustos** | Miras una carta en otro idioma y te marca cada plato en verde, amarillo o rojo según tus alergias, tu dieta y tu presupuesto |
-| F2 | **¿Me están timando?** | Miras una casa de cambio o un ticket y te dice lo que pagas de verdad y dónde está la trampa |
-| F3 | **Haz la maleta** | Miras tus cosas encima de la cama y te dice qué falta y qué no puede ir en cabina |
+| **La carta sin sustos** | Miras una carta en otro idioma y te marca cada plato en verde, amarillo o rojo según tus alergias, tu dieta y tu presupuesto | OCR + traducción + LLM |
+| **Tu maleta en la cinta** | En la cinta de equipajes, te avisa cuando sale tu maleta. Con **vídeo** | OWL + CLIP |
+| **Haz la maleta** | Miras tus cosas encima de la cama y te dice qué falta y qué no puede ir en cabina | OWL (detector de vocabulario abierto) |
+| **Álbum del viaje** | Etiqueta cada foto del viaje (museo, playa, comida) y monta el diario | CLIP (+ spaCy) |
 
-**Ninguna de las tres está hecha todavía.** Lo que hay es **la base** que las tres necesitan.
+**Ninguna está hecha todavía.** Lo que hay es **la base** que todas necesitan.
 
 ---
 
@@ -36,7 +37,7 @@ Tendrá tres funcionalidades.
 
 | Qué | Detalle |
 |---|---|
-| Entrega | Un único notebook `.ipynb`, con las salidas ya generadas, el **16/12 a las 23:59** en Moodle |
+| Entrega | Un **comprimido** con el notebook `.ipynb` (con las salidas ya generadas), los **ejemplos de entrada y salida** con los que se ha validado y el **seguimiento final**, el **16/12 a las 23:59** en Moodle |
 | Defensa | Oral e individual, seguramente el 17/12 (por confirmar). Cada uno tiene que poder explicar **todo** |
 | Nota | 60 % implementación y seguimiento, 40 % defensa, con mínimo un 50 % en cada parte |
 | Lo que puntúa | **La lógica del medio**, es decir, qué decide el sistema con lo que oye y ve. Oír (Whisper) y hablar (gTTS) son lo básico |
@@ -226,7 +227,7 @@ Después viene la **prueba a ciegas**, cinco audios de `ejemplos/libres.json` qu
 
 ### Los tests
 
-Hay 55, uno o varios por cada escenario de las specs. En `tests/test_asistente.py` hay un test por cada criterio de la historia (del 1 al 9), con Lucía y Tom.
+Hay 70, uno o varios por cada escenario de las specs. En `tests/test_asistente.py` hay un test por cada criterio de la historia (del 1 al 9), con Lucía y Tom.
 
 ---
 
@@ -264,8 +265,8 @@ Para ser conscientes de dónde estamos de verdad.
 | Cuántas | **Cuatro, dos cada uno** («serían dos y dos», S2) |
 | F1 · La carta sin sustos | ✅ Fija. Al profesor le gusta |
 | ¿Me están timando? | ❌ **Se cae**: es leer texto y razonar con el LLM, igual que la carta |
-| Las otras tres | 🟡 **Por elegir** entre las candidatas de abajo |
-| Reparto | 🟡 **Sin hacer.** Cada uno trabajará sus dos funcionalidades en su propia rama, y al final los dos lo entendemos todo |
+| Las otras tres | ✅ **Elegidas el 04/12: tu maleta en la cinta, haz la maleta y álbum del viaje.** Fuera «¿qué estoy viendo?» y el control de seguridad |
+| Reparto | ✅ **Rares: la carta y el álbum. Nikolas: haz la maleta y una segunda por cerrar.** Cada uno, sus dos funcionalidades en su propia rama, y al final los dos lo entendemos todo |
 
 **La regla del profesor para elegir:** vale cualquiera, siempre que no repita lo que ya hace otra funcionalidad y tenga **su propio modelo de IA como pieza principal**. Si se puede hacer solo con metadatos o reglas, es ingeniería, no IA.
 
@@ -283,7 +284,7 @@ En la conversación de la S2 hablamos los tres y no siempre queda claro quién d
 
 #### Siguiente paso, los dos
 
-1. **Elegir las tres que faltan y repartirlas.** Se puede preguntar al profesor en tutoría esta semana.
+1. ✅ Elegidas y repartidas (04/12): **Rares, la carta y el álbum. Nikolas, haz la maleta y una segunda por cerrar** (¿la cinta?). Cada uno decide y hace las suyas. Ojo: la cinta y la maleta usan las dos OWL, así que la maleta destaca por su lógica (lista según el perfil y el viaje, y lo que no va en cabina), y el álbum tiene que llevar CLIP como pieza principal, no metadatos.
 2. **Un cambio común en la base, antes de las ramas:** el clasificador todavía tiene `carta`, `timo` y `maleta`. Hay que poner las cuatro funcionalidades elegidas, con su descripción, sus mensajes y sus audios de ejemplo. Lo hace uno de los dos en `main`, y después cada uno abre su rama desde ahí.
 3. **Cada funcionalidad, su rama** (`f1-carta`, …), con su historia, su `propose` de OpenSpec y su PR, que revisa el otro.
 4. **Código corto y claro.** El profesor avisó de que el código hecho con IA se nota por las comprobaciones de sobra y los archivos larguísimos.
@@ -368,16 +369,15 @@ Preguntas que puede hacer el profesor, y la idea de la respuesta.
 
 ### Paso 6 · Lleva las dudas al profesor (10 min)
 
-Lo que conviene preguntarle hoy.
+Lo que conviene preguntarle en la S3 (10/12) o en una tutoría. La maleta y gTTS ya están contestados (§6).
 
-1. ¿Le parece bien la **F3 · Haz la maleta**? ¿Le vale OWLv2 o Grounding DINO para lo que YOLO no reconoce?
+1. ¿Hay **nota mínima por bloque** para que cuente la media?
 2. ¿Le vale que el asistente **elija la funcionalidad por la frase** con un LLM pequeño y un umbral? ¿Le parece bien **Qwen2.5-1.5B**?
 3. ¿**Cuántos ejemplos** de entrada y salida quiere por funcionalidad?
 4. ¿La «**memoria**» del enunciado es el notebook o un documento aparte?
 5. ¿La defensa es el **jueves 17/12**?
-6. En la F2, ¿vale una **tabla fija** de referencia de precios o cambios?
-7. ¿Qué espera del **vídeo** para el extra, fotograma a fotograma o seguimiento de objetos?
-8. ¿Cuánto pesa el bloque 3 en el **2.º parcial** y qué tipo de preguntas habrá?
+6. ¿Qué espera del **vídeo** para el extra, fotograma a fotograma o seguimiento de objetos?
+7. ¿Cuánto pesa el bloque 3 en el **2.º parcial** y qué tipo de preguntas habrá?
 
 Lo que diga se apunta en el diario el mismo día.
 
@@ -388,7 +388,7 @@ Lo que diga se apunta en el diario el mismo día.
 ### Ahora · Cerrar la base
 
 - ✅ Audios grabados (8.1) y probados en Colab en tres vueltas (8.2). Están en `ejemplos/` y sus frases, en `ejemplos/ejemplos.json`.
-- Falta escuchar las respuestas en español y en inglés (8.3) y **archivar** el cambio de OpenSpec. Al archivar, las specs pasan a `openspec/specs/`, que es la guía de estudio de lo que Unlost ya hace.
+- ✅ Respuestas de gTTS escuchadas (8.3). Falta **archivar** el cambio de OpenSpec. Al archivar, las specs pasan a `openspec/specs/`, que es la guía de estudio de lo que Unlost ya hace.
 - Para probar en Colab: abrir `entrega/unlost.ipynb`, poner la GPU T4, **Ejecutar todo** y subir los `.wav` de `ejemplos/` cuando los pida. Si algo falla, se arregla en el `.py`, con su test, y se vuelve a generar el notebook. **Nunca** se arregla en Colab.
 
 ### Después · Una funcionalidad cada vez
@@ -408,9 +408,9 @@ Cada funcionalidad sigue el mismo ciclo que la base.
 | 03/12 | ✅ Base enseñada al profesor (S2). Seguimientos S1 y S2 enviados |
 | 04/12 a 05/12 | Elegir y repartir las cuatro funcionalidades (tutoría si hace falta) y el cambio común del clasificador |
 | 05/12 a 09/12 | Cada uno, su **primera** funcionalidad en su rama |
-| 10/12 (S3) | Enseñar lo que haya al otro profesor |
+| 10/12 (S3) | Enseñar lo que haya al otro profesor y subir el **seguimiento S3** |
 | 10/12 a 13/12 | Cada uno, su **segunda** funcionalidad, y el vídeo |
-| 14/12 a 15/12 | Notebook final ejecutado en Colab, código limpio y corto, ensayar la defensa |
+| 14/12 a 15/12 | Notebook final ejecutado en Colab, código limpio y corto, **montar el comprimido** (notebook, ejemplos de entrada y salida y seguimiento final), ensayar la defensa |
 | 16/12 | **Entregar** en Moodle antes de las 23:59 |
 
 ### Reglas que no se saltan

@@ -11,11 +11,13 @@ context: |
     imagen marcada y una respuesta por voz.
   - Conoce el perfil del viajero (alergias, dieta, presupuesto, moneda, idioma)
     y adapta cada respuesta a él.
-  - Tres funcionalidades. F1 la carta sin sustos, F2 ¿me están timando?,
-    F3 haz la maleta.
+  - Cuatro funcionalidades, dos por persona. La carta sin sustos, tu
+    maleta en la cinta (con vídeo), haz la maleta y álbum del viaje
+    (elegidas el 04/12). ¿Me están timando? se descartó el 03/12.
   - Práctica de Interacción Persona-Máquina (Universidad de Alicante). Se
-    entrega un único notebook .ipynb el 16/12/2026 con las salidas ya
-    generadas, y se defiende de forma oral.
+    entrega el 16/12/2026 un comprimido con el notebook .ipynb (con las
+    salidas ya generadas), los ejemplos de entrada y salida y el
+    seguimiento final, y se defiende de forma oral.
 
   Stack y límites
   - Python 3 en Google Colab con GPU. Todos los modelos corren en local
