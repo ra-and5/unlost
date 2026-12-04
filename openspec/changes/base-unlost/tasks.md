@@ -38,9 +38,9 @@
 
 ## 8. Comprobaciones a mano (las marca el autor)
 
-- [ ] 8.1 Grabar los audios de los criterios 1–7 y guardarlos en `ejemplos/`, con los nombres que dice `ejemplos.json`.
-- [ ] 8.2 Ejecutar `entrega/unlost.ipynb` entero en Colab con GPU y comprobar con los modelos reales que los criterios 1–7 y 9 eligen y responden como dice la spec; ajustar el umbral si hace falta.
-- [ ] 8.3 Escuchar las respuestas de gTTS en español y en inglés y comprobar que se entienden.
+- [x] 8.1 Grabar los audios de los criterios 1–7 y guardarlos en `ejemplos/`, con los nombres que dice `ejemplos.json`.
+- [x] 8.2 Ejecutar `entrega/unlost.ipynb` entero en Colab con GPU y comprobar con los modelos reales que los criterios 1–7 y 9 eligen y responden como dice la spec; ajustar el umbral si hace falta.
+- [x] 8.3 Escuchar las respuestas de gTTS en español y en inglés y comprobar que se entienden.
 
 ## Workflow follow-up
 
