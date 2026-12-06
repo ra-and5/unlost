@@ -1,0 +1,43 @@
+# Design
+
+## Context
+
+La base está archivada (`openspec/specs/`) y probada en Colab con carta, timo y maleta. Ver proposal.md, «Why». El clasificador puntúa cada opción con las log-probabilidades del LLM sobre la palabra de la opción, así que el nombre de cada opción es también lo que el LLM tiene que «decir».
+
+## Goals / Non-Goals
+
+**Goals:**
+- Que las dos ramas (`f1-carta` y las de Nikolas) partan de una base con las cuatro opciones, la imagen ya recibida y las salidas sin pisarse.
+- Cambiar lo justo. Misma lógica de umbral y de duda, mismos tests con otros nombres.
+
+**Non-Goals:**
+- Tocar el umbral, el modelo o la forma de puntuar.
+- Leer la imagen o el vídeo.
+
+## Decisions
+
+1. **Opciones `carta`, `cinta`, `preparar` y `album`.** Una palabra corta y distinta por opción, porque el LLM puntúa esa palabra. `preparar` en vez de `maleta`, para que la palabra «maleta» de la frase no empuje hacia una de las dos. `album` sin tilde, como identificador. Descartado `hacer_maleta` (vuelve a llevar «maleta» y son más tokens).
+2. **La pregunta al LLM separa cinta y preparar por la situación.** Cinta: está en el aeropuerto esperando su equipaje y quiere saber si ya sale. Preparar: está haciendo la maleta o la mochila antes del viaje y quiere saber qué le falta o qué no puede llevar. Descartado separar por palabras clave (no generaliza).
+3. **`atender(audio, perfil, imagen=None, ...)`.** Un solo argumento con la ruta de una foto o de un vídeo. La base no lo abre, solo lo apunta en el registro. Cada funcionalidad decide cómo leerlo. Descartados un argumento para foto y otro para vídeo (la base no necesita saber cuál es) y pasar la imagen ya cargada (obliga a la base a elegir una librería).
+4. **Salidas en `salidas/<nombre del audio>.mp3`.** `atender` calcula la ruta a partir del audio de entrada y se la pasa a `hablar`. La carpeta se crea si no existe y va al `.gitignore`, porque se genera en Colab. La imagen marcada de cada funcionalidad seguirá la misma regla (`salidas/<nombre>.jpg`). Descartado un contador o la fecha en el nombre (no se sabe qué salida es de qué ejemplo).
+5. **El registro guarda `imagen` y `audio_respuesta`.** Así cada línea dice de qué foto salió y dónde está su respuesta.
+6. **`ejemplos.json` admite un campo `imagen` opcional.** Los ejemplos de la base no lo llevan. Cada funcionalidad añadirá los suyos con su foto o su vídeo.
+
+## Risks / Trade-offs
+
+- [El LLM confunde cinta y preparar con frases que hablan de la maleta] → es el criterio 6. Si duda, pregunta. Se comprueba en Colab con los audios nuevos.
+- [Las cinco opciones reparten la probabilidad y los aciertos bajan del umbral 0,7] → se mira en la prueba de Colab. Si pasa, se ajusta el umbral en otro cambio, con los datos.
+- [Los audios del timo dejan de tener sentido] → `c2_*` se quitan de la demo. «Me están choriendo» (libre_2) se queda en la prueba a ciegas esperando ninguna.
+
+## Migration Plan
+
+Se hace en `main`, con los tests en verde en cada commit. Después se regenera el notebook y cada uno abre su rama desde `main`.
+
+## Supuestos (validados por el autor el 06/12)
+
+1. Las frases de los criterios nuevos son «¿ya sale mi maleta?» (2, cinta), «hazme el diario del viaje» (10, álbum) y «mira mi maleta» (6, duda entre cinta y preparar). Salen del README, cambiadas para que se entiendan sin la foto.
+2. El criterio 3 se queda con «preparar la mochila» y «preparar la maleta», y el 7 («¿Me falta algo para el viaje a Roma?») pasa a esperar `preparar`.
+3. Los audios `c2_me_estan_timando.wav` y `c2_pagando_de_mas.wav` se borran del repo. Los vuelve a grabar el autor como `c2_ya_sale_mi_maleta.wav`, `c6_mira_mi_maleta.wav` y `c10_diario_del_viaje.wav`. `c6_merece_la_pena.wav` se borra.
+4. libre_2 («Me están choriendo») pasa a esperar `ninguna` y libre_3 pasa de `maleta` a `preparar`.
+5. El álbum es el criterio 10, para no renumerar los criterios 7, 8 y 9 de la base.
+6. La segunda funcionalidad de Nikolas es la cinta. Si al final no lo es, solo cambia la opción `cinta` y sus frases.
