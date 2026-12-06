@@ -25,6 +25,7 @@
 - [x] 5.2 libre_5 («¿Está bien el precio que me cobra por este plato?») pasa a esperar `carta`, porque el timo ya no existe. Hecho cuando `tests/test_exportar.py` pasa con la lista nueva y el notebook está regenerado.
 - [x] 5.3 `PREGUNTA` de `unlost/clasificador.py` con ejemplos resueltos (few-shot) de las cinco opciones, con frases distintas de las de `ejemplos.json` y de la prueba a ciegas, que marquen la frontera entre cinta y preparar y entre ninguna y carta (decisión 8 del design). Hecho cuando `tests/test_clasificador.py` pasa con las cinco opciones cubiertas, cada ejemplo resuelto en la pregunta, las dos fronteras y ninguna frase de la demo ni de la prueba a ciegas.
 - [x] 5.4 Corregir en `docs/guia.md` (apartado `clasificador.py`, «Por qué solo el primer token») lo que dio la segunda vuelta en Colab. Sumar los tokens o puntuar solo el primero dio las mismas seguridades, así que la suma no castigaba a las largas. El primer token se mantiene porque es más simple (una sola pasada del modelo). Hecho cuando la guía lo cuenta así y no queda la explicación del castigo.
+- [x] 5.5 Corregir la misma explicación del castigo en el docstring de `logprobs_primer_token` (sale en el notebook), en la decisión 7 del design y en el test de `preparar` de `tests/test_clasificador.py`. Hecho cuando `grep -n "castig" unlost/ tests/` no devuelve nada, la decisión 7 cuenta la hipótesis y lo que la desmintió, los tests siguen en verde y el notebook está regenerado.
 
 ## Workflow follow-up
 

@@ -65,9 +65,9 @@ def _cargar_llm():
 
 def logprobs_primer_token(logp, tokenizador) -> dict:
     """Log-probabilidad del primer token de cada opción, sacada del vector logp
-    que da el LLM para el token siguiente. Solo el primero, porque al sumar los
-    de toda la palabra salían castigadas las opciones de más tokens (preparar
-    tiene tres y album uno). Para eso los primeros tokens tienen que ser distintos."""
+    que da el LLM para el token siguiente. Solo el primero porque en Colab dio
+    lo mismo que sumar los de toda la palabra y basta una pasada del modelo.
+    Para eso los primeros tokens tienen que ser distintos."""
     primeros = {o: tokenizador.encode(o, add_special_tokens=False)[0] for o in OPCIONES}
     if len(set(primeros.values())) < len(OPCIONES):
         raise ValueError(f"dos opciones empiezan por el mismo token y no se distinguen: {primeros}")

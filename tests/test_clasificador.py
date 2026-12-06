@@ -247,9 +247,8 @@ def test_solo_cuenta_el_primer_token_de_cada_opcion():
     assert puntos == {"carta": -1.0, "cinta": -2.0, "preparar": -3.0, "album": -4.0, "ninguna": -5.0}
 
 
-def test_una_opcion_larga_no_sale_castigada():
-    # Con la suma, preparar (tres tokens) perdía frente a carta aunque el LLM
-    # empezara a escribirla con más seguridad. Es el fallo de Colab del 06/12.
+def test_preparar_gana_si_el_llm_la_empieza_con_mas_seguridad():
+    # preparar tiene tres tokens y carta dos, pero solo cuenta cómo empieza cada una.
     logp = [-50.0] * 70000
     logp[1726] = -0.2   # pre
     logp[11452] = -1.8  # cart
