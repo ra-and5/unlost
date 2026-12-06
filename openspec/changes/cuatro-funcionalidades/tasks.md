@@ -17,7 +17,7 @@
 ## 4. Comprobación a mano (la marca el autor)
 
 - [x] 4.1 Grabar `c2_ya_sale_mi_maleta.wav`, `c6_mira_mi_maleta.wav` y `c10_diario_del_viaje.wav` en `ejemplos/`.
-- [ ] 4.2 Ejecutar el notebook en Colab y comprobar que los criterios 1 a 10 y la prueba a ciegas dan lo esperado, y que cada respuesta queda en `salidas/`.
+- [x] 4.2 Ejecutar el notebook en Colab y comprobar que los criterios 1 a 10 y la prueba a ciegas dan lo esperado, y que cada respuesta queda en `salidas/`.
 
 ## 5. Arreglos tras la prueba en Colab (06/12)
 

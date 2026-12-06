@@ -27,9 +27,10 @@ La base está archivada (`openspec/specs/`) y probada en Colab con carta, timo y
 
 ## Risks / Trade-offs
 
-- [El LLM confunde cinta y preparar con frases que hablan de la maleta] → es el criterio 6. Si duda, pregunta. Se comprueba en Colab con los audios nuevos.
+- [El LLM confunde cinta y preparar con frases que hablan de la maleta] → es el criterio 6. **Límite conocido, aceptado por el autor tras la tercera vuelta en Colab.** «Mira mi maleta» da cinta con 1,00 en vez de duda. Un LLM pequeño puede equivocarse con mucha seguridad, y por eso Unlost tiene umbral, duda y registro. El umbral solo frena los errores con poca seguridad, así que este pasa, pero queda en el registro con sus números. Se arreglaría mirando la foto, que distingue el aeropuerto de la cama, y eso va en las ramas de cada funcionalidad. Posible causa, sin comprobar, el ejemplo resuelto «I'm at baggage claim, can you spot my bag?», que pide mirar una maleta y es cinta. No se prueba Qwen2.5-3B ni se tocan los ejemplos para que pase c6, porque sería ajustar la pregunta al caso que se evalúa.
 - [Las cinco opciones reparten la probabilidad y los aciertos bajan del umbral 0,7] → se mira en la prueba de Colab. Si pasa, se ajusta el umbral en otro cambio, con los datos.
 - [El primer token de cinta es `c`, una sola letra muy corriente, y puede llevarse probabilidad de otras palabras que empiezan igual] → se mira en la segunda prueba de Colab, sobre todo con «Mira mi maleta» y las frases de preparar.
+- [Las frases que no son para Unlost no llegan a ninguna] → en la tercera vuelta, libre_2 («Me están choriendo») dio carta 0,52, cinta 0,36 y ninguna 0,00, y libre_4 («¿Eres del Barça o del Madrid?») dio preparar 0,62 y ninguna 0,04. Las dos salen duda en vez de ninguna. No actúa por su cuenta, pregunta, que es el fallo seguro. Se deja así.
 - [Los audios del timo dejan de tener sentido] → `c2_*` se quitan de la demo. «Me están choriendo» (libre_2) se queda en la prueba a ciegas esperando ninguna.
 
 ## Migration Plan

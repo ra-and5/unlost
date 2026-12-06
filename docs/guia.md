@@ -1,6 +1,6 @@
 # Guía de Unlost
 
-Para Rares y Nikolas. Qué hay hecho, por qué está así, cómo estudiarlo y cómo seguir. Escrita el 03/12/2026 y puesta al día el 06/12. La base está terminada y se probó en Colab con los modelos de verdad en tres vueltas, con 12 de 14 ejemplos bien al final (§6). El 06/12 se le hizo el cambio común, con las cuatro funcionalidades en el clasificador, la imagen de las gafas en `atender` y las respuestas en `salidas/`.
+Para Rares y Nikolas. Qué hay hecho, por qué está así, cómo estudiarlo y cómo seguir. Escrita el 03/12/2026 y puesta al día el 07/12. La base está terminada y se probó en Colab con los modelos de verdad en tres vueltas, con 12 de 14 ejemplos bien al final (§6). El 06/12 se le hizo el cambio común, con las cuatro funcionalidades en el clasificador, la imagen de las gafas en `atender` y las respuestas en `salidas/`.
 
 ## Índice
 
@@ -247,7 +247,7 @@ Para ser conscientes de dónde estamos de verdad.
 | Lógica de la base (perfil, decisión, mensajes, registro, notebook) | ✅ Hecha y con tests |
 | **Whisper, Qwen y gTTS de verdad** | ✅ **Probados en Colab el 03/12, en tres vueltas** (abajo). Queda abierto el criterio 6 |
 | Audios de la demo | ✅ Grabados, los 9 de los criterios (con los tres nuevos del 06/12) y 5 libres para la prueba a ciegas |
-| Cambio común (06/12) | ✅ Hecho con tests. **Falta probarlo en Colab** con los audios nuevos, sobre todo la duda entre cinta y preparar |
+| Cambio común (06/12) | ✅ Hecho con tests y probado en Colab en tres vueltas. Al final, 8 de 9 criterios y 3 de 5 a ciegas. **c6 queda como límite conocido** (abajo) |
 | Usar la imagen | ❌ `atender` la recibe y la apunta en el registro, pero la base elige solo por la frase. Cada funcionalidad la lee en su rama |
 | **Las cuatro funcionalidades** | ❌ **Sin empezar.** Ya están en el clasificador. Son lo que más puntúa |
 
@@ -309,6 +309,18 @@ Con las opciones de entonces (carta, timo y maleta). Con el cambio común hay qu
 | 3 · Todo, con el umbral en 0,7 y la pregunta de duda nueva | **12 de 14.** El Barça ya no actúa, pregunta. La duda entre timo y ninguna pregunta solo «¿Quieres que mire si el precio es justo?» |
 
 **Cerrado con el cambio común:** el criterio 6 de entonces, «¿Merece la pena comer aquí?», salía timo (95 %) y esperábamos duda. Sin el timo ya no tenía sentido, y el criterio 6 pasa a ser «Mira mi maleta», que duda entre la cinta y preparar.
+
+### Lo que hemos probado en Colab con el cambio común
+
+| Vuelta | Resultado |
+|---|---|
+| 1 · Las cuatro opciones nuevas, sumando los tokens de cada opción | **6 de 9** criterios y **1 de 5** a ciegas. Tira a carta y cinta y deja abajo a preparar y ninguna. «Preparar la maleta» da carta 0,61, y «Mira mi maleta» y «Do I have everything in my suitcase?» dan cinta 0,99 |
+| 2 · Solo el primer token de cada opción | Las mismas seguridades que sumando. La suma no era el problema (§5, «Por qué solo el primer token») |
+| 3 · Con diez ejemplos resueltos en la pregunta (few-shot) | **8 de 9** criterios y **3 de 5** a ciegas. Aciertan c1, c2, c3 (preparar 1,00), c4, c5, c7, c10, libre_1, libre_3 (preparar 0,999) y libre_5 (carta 0,87). Cada ejemplo deja su respuesta en `salidas/` y ninguno tiene error de voz |
+
+**Límite conocido, c6.** «Mira mi maleta» da cinta con 1,00 en vez de duda. Lo damos por bueno así. Un LLM pequeño puede equivocarse con mucha seguridad, y para eso Unlost tiene umbral, duda y registro. El umbral solo frena los errores con poca seguridad, así que este pasa, pero queda apuntado con sus números. Se arreglaría mirando la foto (en el aeropuerto o encima de la cama), y eso va en las ramas. Una posible causa, que no hemos comprobado, es el ejemplo resuelto «I'm at baggage claim, can you spot my bag?», que también pide mirar una maleta y es cinta. No probamos Qwen2.5-3B ni cambiamos los ejemplos para que pase c6, porque sería ajustar la pregunta a lo que se evalúa.
+
+**Las frases que no son para Unlost dudan.** libre_2 («Me están choriendo») da carta 0,52 y cinta 0,36, y libre_4 («¿Eres del Barça o del Madrid?») da preparar 0,62. Las dos esperaban ninguna y salen duda. Unlost no hace nada por su cuenta, pregunta, que es el fallo seguro.
 
 Quedan 13 días hasta la entrega y las cuatro funcionalidades están por hacer. La base es lo que permite hacerlas rápido, pero no cuenta como ninguna de ellas.
 
