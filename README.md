@@ -41,7 +41,7 @@ Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](doc
 |---|---|
 | Reglas del proyecto y flujo de trabajo | ✅ |
 | Base (perfil, elegir funcionalidad, voz, registro y notebook de entrega) | ✅ Hecha, con tests y probada en Colab |
-| Cambio común (el clasificador elige entre `carta`, `cinta`, `preparar` y `album`, `atender` recibe la imagen de las gafas y cada respuesta queda en `salidas/`) | ✅ Hecho con tests y probado en Colab, con 8 de 9 criterios y 3 de 5 a ciegas. «Mira mi maleta» sale cinta en vez de duda y queda como límite conocido |
+| Cambio común (el clasificador elige entre `carta`, `cinta`, `preparar` y `album`, `atender` recibe la imagen de las gafas y cada respuesta queda en `salidas/`) | ✅ Hecho con tests, probado en Colab y archivado, con 8 de 9 criterios y 3 de 5 a ciegas. «Mira mi maleta» sale cinta en vez de duda y queda como límite conocido |
 | La carta sin sustos | Pendiente |
 | Tu maleta en la cinta, haz la maleta y álbum del viaje | Pendientes |
 

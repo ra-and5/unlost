@@ -106,7 +106,7 @@ unlost/
 ├── openspec/
 │   ├── config.yaml             contexto y reglas del proyecto
 │   ├── specs/                  lo que Unlost ya hace, una carpeta por capacidad
-│   └── changes/                lo que se está construyendo, ahora cuatro-funcionalidades
+│   └── changes/                lo que se está construyendo, y en archive/ lo ya terminado
 ├── docs/guia.md                esta guía
 ├── requirements-dev.txt        lo que hace falta en el portátil (solo pytest)
 └── pytest.ini                  configuración de los tests
@@ -120,7 +120,7 @@ unlost/
 
 > Como viajero, quiero que Unlost entienda qué le pido para no tener que buscar cada función ni hablarle con palabras exactas.
 
-Tiene 10 criterios de aceptación (están en `openspec/specs/`, y los que cambió el cambio común, en `openspec/changes/cuatro-funcionalidades/specs/`). En resumen, que Unlost elija bien entre la carta, la cinta, preparar la maleta y el álbum, también en inglés, que diga «eso no lo sé hacer» cuando no toca, que pregunte cuando la frase vale para dos cosas, que oiga y hable en tu idioma y que deje registro de todo.
+Tiene 10 criterios de aceptación (están en `openspec/specs/`). En resumen, que Unlost elija bien entre la carta, la cinta, preparar la maleta y el álbum, también en inglés, que diga «eso no lo sé hacer» cuando no toca, que pregunte cuando la frase vale para dos cosas, que oiga y hable en tu idioma y que deje registro de todo.
 
 ### El recorrido de una petición
 
@@ -293,8 +293,8 @@ En la conversación de la S2 hablamos los tres y no siempre queda claro quién d
 #### Siguiente paso, los dos
 
 1. ✅ Elegidas y repartidas (04/12): **Rares, la carta y el álbum. Nikolas, haz la maleta y una segunda por cerrar** (¿la cinta?). Cada uno decide y hace las suyas. Ojo: la cinta y la maleta usan las dos OWL, así que la maleta destaca por su lógica (lista según el perfil y el viaje, y lo que no va en cabina), y el álbum tiene que llevar CLIP como pieza principal, no metadatos.
-2. ✅ **El cambio común en la base, antes de las ramas** (06/12, `openspec/changes/cuatro-funcionalidades/`). El clasificador elige entre `carta`, `cinta`, `preparar` y `album`, `atender` recibe la imagen y cada respuesta queda en `salidas/`. Falta probarlo en Colab y archivarlo.
-3. **Abrir las ramas desde `main`** cuando el cambio común esté archivado, `f1-carta` y las de Nikolas.
+2. ✅ **El cambio común en la base, antes de las ramas** (06/12, archivado el 07/12 en `openspec/changes/archive/2026-12-07-cuatro-funcionalidades/`). El clasificador elige entre `carta`, `cinta`, `preparar` y `album`, `atender` recibe la imagen y cada respuesta queda en `salidas/`. Probado en Colab, con c6 como límite conocido.
+3. **Abrir las ramas desde `main`.** ✅ `f1-carta` (07/12). Faltan las de Nikolas.
 4. **Cada funcionalidad, su rama** (`f1-carta`, …), con su historia, su `propose` de OpenSpec y su PR, que revisa el otro.
 5. **Código corto y claro.** El profesor avisó de que el código hecho con IA se nota por las comprobaciones de sobra y los archivos larguísimos.
 
@@ -409,12 +409,11 @@ Lo que diga se apunta en el diario el mismo día.
 
 ## 8. Cómo seguir, paso a paso
 
-### Ahora · Cerrar el cambio común y abrir las ramas
+### Hecho · Cerrar el cambio común y abrir las ramas
 
 - ✅ La base, probada en Colab y archivada en `openspec/specs/`, que es la guía de estudio de lo que Unlost ya hace.
-- ✅ El cambio común (`cuatro-funcionalidades`), hecho con tests y con los tres audios nuevos grabados.
-- **Probarlo en Colab** (4.2), mirando que los criterios 1 a 10 y la prueba a ciegas den lo esperado y que cada respuesta quede en `salidas/`. Después, **archivarlo**.
-- **Abrir las ramas desde `main`**, `f1-carta` y las de Nikolas.
+- ✅ El cambio común (`cuatro-funcionalidades`), hecho con tests, probado en Colab en tres vueltas y archivado el 07/12. Sus specs ya están en `openspec/specs/`.
+- ✅ `f1-carta` abierta desde `main` el 07/12. Nikolas abre las suyas desde `main` igual.
 - Para probar en Colab: abrir `entrega/unlost.ipynb`, poner la GPU T4, **Ejecutar todo** y subir los `.wav` de `ejemplos/` cuando los pida. Si algo falla, se arregla en el `.py`, con su test, y se vuelve a generar el notebook. **Nunca** se arregla en Colab.
 
 ### Después · Una funcionalidad cada vez
