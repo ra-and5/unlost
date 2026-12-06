@@ -7,6 +7,7 @@ from unlost.clasificador import (
     PREGUNTA,
     Decision,
     decidir,
+    logprobs_primer_token,
     mensaje,
     puntuar_opciones,
 )
@@ -206,3 +207,53 @@ def test_las_seguridades_respetan_el_orden_del_llm():
 def test_log_probabilidades_muy_negativas_no_desbordan():
     seguridades = puntuar_opciones("x", logprobs=lambda f: {o: -1000.0 for o in OPCIONES})
     assert seguridades == pytest.approx({o: 1 / len(OPCIONES) for o in OPCIONES})
+
+
+# Tokens de cada opción con el tokenizador de Qwen2.5-1.5B-Instruct, sacados el
+# 06/12. Tienen de uno a tres tokens y cada una empieza por uno distinto.
+TOKENS_QWEN = {
+    "carta": [11452, 64],          # cart · a
+    "cinta": [66, 33469],          # c · inta
+    "preparar": [1726, 1732, 277], # pre · par · ar
+    "album": [21011],              # album
+    "ninguna": [1229, 8565],       # ning · una
+}
+
+
+class TokenizadorDeMentira:
+    def __init__(self, tokens):
+        self.tokens = tokens
+
+    def encode(self, texto, add_special_tokens=True):
+        assert add_special_tokens is False
+        return self.tokens[texto]
+
+
+def test_solo_cuenta_el_primer_token_de_cada_opcion():
+    # Un vector de log-probabilidades con un valor distinto en cada token que
+    # interesa, y muy bajo en los demás.
+    logp = [-50.0] * 70000
+    for opcion, valor in zip(OPCIONES, (-1.0, -2.0, -3.0, -4.0, -5.0)):
+        logp[TOKENS_QWEN[opcion][0]] = valor
+    for resto in (64, 33469, 1732, 277, 8565):
+        logp[resto] = -0.5  # los tokens que siguen al primero no deben contar
+
+    puntos = logprobs_primer_token(logp, TokenizadorDeMentira(TOKENS_QWEN))
+    assert puntos == {"carta": -1.0, "cinta": -2.0, "preparar": -3.0, "album": -4.0, "ninguna": -5.0}
+
+
+def test_una_opcion_larga_no_sale_castigada():
+    # Con la suma, preparar (tres tokens) perdía frente a carta aunque el LLM
+    # empezara a escribirla con más seguridad. Es el fallo de Colab del 06/12.
+    logp = [-50.0] * 70000
+    logp[1726] = -0.2   # pre
+    logp[11452] = -1.8  # cart
+    puntos = logprobs_primer_token(logp, TokenizadorDeMentira(TOKENS_QWEN))
+    seguridades = puntuar_opciones("preparar la maleta", logprobs=lambda f: puntos)
+    assert decidir(seguridades).eleccion == "preparar"
+
+
+def test_dos_opciones_con_el_mismo_primer_token_no_se_aceptan():
+    tokens = dict(TOKENS_QWEN, cinta=[11452, 999])  # empieza como carta
+    with pytest.raises(ValueError, match="mismo token"):
+        logprobs_primer_token([0.0] * 70000, TokenizadorDeMentira(tokens))

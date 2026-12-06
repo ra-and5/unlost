@@ -11,7 +11,7 @@ La base está archivada (`openspec/specs/`) y probada en Colab con carta, timo y
 - Cambiar lo justo. Misma lógica de umbral y de duda, mismos tests con otros nombres.
 
 **Non-Goals:**
-- Tocar el umbral, el modelo o la forma de puntuar.
+- Tocar el umbral o el modelo. La forma de puntuar sí cambió después de la prueba en Colab (decisión 7).
 - Leer la imagen o el vídeo.
 
 ## Decisions
@@ -22,11 +22,13 @@ La base está archivada (`openspec/specs/`) y probada en Colab con carta, timo y
 4. **Salidas en `salidas/<nombre del audio>.mp3`.** `atender` calcula la ruta a partir del audio de entrada y se la pasa a `hablar`. La carpeta se crea si no existe y va al `.gitignore`, porque se genera en Colab. La imagen marcada de cada funcionalidad seguirá la misma regla (`salidas/<nombre>.jpg`). Descartado un contador o la fecha en el nombre (no se sabe qué salida es de qué ejemplo).
 5. **El registro guarda `imagen` y `audio_respuesta`.** Así cada línea dice de qué foto salió y dónde está su respuesta.
 6. **`ejemplos.json` admite un campo `imagen` opcional.** Los ejemplos de la base no lo llevan. Cada funcionalidad añadirá los suyos con su foto o su vídeo.
+7. **Puntuar solo el primer token de cada opción (06/12, tras la prueba en Colab).** La base sumaba la log-probabilidad de todos los tokens de la opción, y con las opciones nuevas eso castiga a las largas. Con el tokenizador de Qwen2.5-1.5B-Instruct, `album` es un token, `carta`, `cinta` y `ninguna` son dos y `preparar` son tres. En Colab salieron 6 de 9 criterios y 1 de 5 a ciegas, con preparar y ninguna castigadas («Preparar la maleta» dio carta 0,61). Los primeros tokens de las cinco opciones son distintos (`cart`, `c`, `pre`, `album`, `ning`), así que el primero basta para distinguirlas, y el código lo comprueba. De paso hace falta una sola pasada del modelo en vez de una por opción. Descartados la media por token (sigue dependiendo de cómo se parte cada palabra) y cambiar los nombres de las opciones (ya están en los mensajes, los tests y los ejemplos).
 
 ## Risks / Trade-offs
 
 - [El LLM confunde cinta y preparar con frases que hablan de la maleta] → es el criterio 6. Si duda, pregunta. Se comprueba en Colab con los audios nuevos.
 - [Las cinco opciones reparten la probabilidad y los aciertos bajan del umbral 0,7] → se mira en la prueba de Colab. Si pasa, se ajusta el umbral en otro cambio, con los datos.
+- [El primer token de cinta es `c`, una sola letra muy corriente, y puede llevarse probabilidad de otras palabras que empiezan igual] → se mira en la segunda prueba de Colab, sobre todo con «Mira mi maleta» y las frases de preparar.
 - [Los audios del timo dejan de tener sentido] → `c2_*` se quitan de la demo. «Me están choriendo» (libre_2) se queda en la prueba a ciegas esperando ninguna.
 
 ## Migration Plan

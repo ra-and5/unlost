@@ -165,7 +165,9 @@ Para la demo hay **dos viajeros inventados**, a propósito muy distintos. Con la
 
 Esto es **la lógica del medio** de la base. Va en dos pasos, y la idea clave es que **el LLM interpreta y el código decide**.
 
-**Paso 1, el LLM puntúa.** A un LLM pequeño (**Qwen2.5-1.5B-Instruct**) se le hace una pregunta cerrada, «¿qué pide el viajero? carta, cinta, preparar, album o ninguna», con la frase del viajero. **No le dejamos escribir la respuesta.** Miramos cuánto espera el modelo cada una de las cinco palabras como respuesta (eso es la *log-probabilidad*) y lo convertimos en porcentajes que suman 100 % (eso es el *softmax*).
+**Paso 1, el LLM puntúa.** A un LLM pequeño (**Qwen2.5-1.5B-Instruct**) se le hace una pregunta cerrada, «¿qué pide el viajero? carta, cinta, preparar, album o ninguna», con la frase del viajero. **No le dejamos escribir la respuesta.** Miramos cuánto espera el modelo el primer trozo (*token*) de cada una de las cinco palabras como respuesta (eso es la *log-probabilidad*) y lo convertimos en porcentajes que suman 100 % (eso es el *softmax*).
+
+**Por qué solo el primer token.** Al principio sumábamos los de toda la palabra, y en la prueba en Colab del 06/12 eso castigó a las largas. Para Qwen, `album` es un token y `preparar` son tres (`pre`, `par`, `ar`), así que «Preparar la maleta» salía carta. Las cinco opciones empiezan por tokens distintos (`cart`, `c`, `pre`, `album`, `ning`), así que con el primero basta, y el código avisa si un día dos empiezan igual.
 
 ```
 "¿qué puedo comer aquí?"  →  carta 90 %   cinta 3 %   preparar 3 %   album 2 %   ninguna 2 %
@@ -366,7 +368,7 @@ Preguntas que puede hacer el profesor, y la idea de la respuesta.
 |---|---|
 | ¿Dónde está la lógica del medio? | En decidir qué pide el viajero. El LLM da un porcentaje a cada opción y nuestro código decide con un umbral. Si no está claro, pregunta en vez de adivinar |
 | ¿Por qué no palabras clave? | No generalizan a otras formas de pedirlo, a otros idiomas ni a las erratas de Whisper |
-| ¿Cómo sacas la seguridad del LLM? | No le dejo escribir. Miro la probabilidad que da a cada palabra (carta, cinta, preparar, album, ninguna) y las paso a porcentajes con softmax |
+| ¿Cómo sacas la seguridad del LLM? | No le dejo escribir. Miro la probabilidad que da al primer token de cada palabra (carta, cinta, preparar, album, ninguna) y las paso a porcentajes con softmax. Solo el primero, porque sumar todos castigaba a las palabras largas |
 | ¿Cómo distingue la cinta de hacer la maleta? | Por la situación que describe la pregunta al LLM (en el aeropuerto esperando o en casa antes del viaje), no por la palabra «maleta». Si la frase vale para las dos, pregunta |
 | ¿Y si el LLM se equivoca? | Si duda, el umbral lo convierte en una pregunta al viajero. Y todo queda en el registro con sus números |
 | ¿Por qué umbral 0,7? | Lo ajustamos con datos. Con 0,5, «¿Eres del Barça o del Madrid?» salía carta con 0,504, y el acierto más flojo daba 0,81 |

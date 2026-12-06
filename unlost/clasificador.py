@@ -42,9 +42,20 @@ def _cargar_llm():
     return _llm
 
 
+def logprobs_primer_token(logp, tokenizador) -> dict:
+    """Log-probabilidad del primer token de cada opción, sacada del vector logp
+    que da el LLM para el token siguiente. Solo el primero, porque al sumar los
+    de toda la palabra salían castigadas las opciones de más tokens (preparar
+    tiene tres y album uno). Para eso los primeros tokens tienen que ser distintos."""
+    primeros = {o: tokenizador.encode(o, add_special_tokens=False)[0] for o in OPCIONES}
+    if len(set(primeros.values())) < len(OPCIONES):
+        raise ValueError(f"dos opciones empiezan por el mismo token y no se distinguen: {primeros}")
+    return {o: float(logp[i]) for o, i in primeros.items()}
+
+
 def logprobs_llm(frase: str) -> dict:
     """Log-probabilidad que da el LLM a cada opción como respuesta a la pregunta.
-    No genera texto, mira cuánto se espera cada palabra justo después."""
+    No genera texto, mira cuánto espera el primer token de cada opción justo después."""
     import torch
 
     tokenizador, modelo = _cargar_llm()
@@ -53,21 +64,11 @@ def logprobs_llm(frase: str) -> dict:
         {"role": "user", "content": frase},
     ]
     texto = tokenizador.apply_chat_template(conversacion, tokenize=False, add_generation_prompt=True)
-    ids_pregunta = tokenizador(texto, return_tensors="pt").input_ids
-    n = ids_pregunta.shape[1]
-
-    resultado = {}
-    for opcion in OPCIONES:
-        ids_opcion = tokenizador(opcion, add_special_tokens=False, return_tensors="pt").input_ids
-        ids = torch.cat([ids_pregunta, ids_opcion], dim=1).to(modelo.device)
-        with torch.no_grad():
-            logits = modelo(ids).logits[0]
-        # La posición i predice el token i + 1, así que los tokens de la opción
-        # (desde n) los predicen las posiciones desde n - 1.
-        logp = torch.log_softmax(logits[:-1].float(), dim=-1)
-        tokens_opcion = ids[0, n:]
-        resultado[opcion] = logp[n - 1:].gather(1, tokens_opcion.unsqueeze(1)).sum().item()
-    return resultado
+    ids = tokenizador(texto, return_tensors="pt").input_ids.to(modelo.device)
+    with torch.no_grad():
+        logits = modelo(ids).logits[0, -1]  # lo que espera justo después de la pregunta
+    logp = torch.log_softmax(logits.float(), dim=-1)
+    return logprobs_primer_token(logp, tokenizador)
 
 
 def puntuar_opciones(frase: str, logprobs=logprobs_llm) -> dict:
