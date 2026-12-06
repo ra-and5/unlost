@@ -192,8 +192,10 @@ def test_hay_una_celda_por_audio_libre_en_la_prueba_a_ciegas(tmp_path):
 
 
 def test_la_prueba_a_ciegas_usa_las_opciones_nuevas():
-    # Supuesto 4 del design. «Me están choriendo» ya no tiene funcionalidad.
-    assert [l["esperado"] for l in libres()] == ["carta", "ninguna", "preparar", "ninguna", "duda"]
+    # Supuesto 4 del design. «Me están choriendo» ya no tiene funcionalidad, y
+    # libre_5, «¿Está bien el precio que me cobra por este plato?», es de la
+    # carta ahora que no existe el timo.
+    assert [l["esperado"] for l in libres()] == ["carta", "ninguna", "preparar", "ninguna", "carta"]
 
 
 def colab_de_mentira(monkeypatch, subidos):

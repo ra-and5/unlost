@@ -22,7 +22,7 @@
 ## 5. Arreglos tras la prueba en Colab (06/12)
 
 - [x] 5.1 `logprobs_llm` puntúa solo el primer token de cada opción (decisión 7 del design). Hecho cuando `tests/test_clasificador.py` pasa con los tokens reales de Qwen, una opción de tres tokens que ya no sale castigada y un error si dos opciones empiezan por el mismo token.
-- [ ] 5.2 libre_5 («¿Está bien el precio que me cobra por este plato?») pasa a esperar `carta`, porque el timo ya no existe. Hecho cuando `tests/test_exportar.py` pasa con la lista nueva y el notebook está regenerado.
+- [x] 5.2 libre_5 («¿Está bien el precio que me cobra por este plato?») pasa a esperar `carta`, porque el timo ya no existe. Hecho cuando `tests/test_exportar.py` pasa con la lista nueva y el notebook está regenerado.
 
 ## Workflow follow-up
 
