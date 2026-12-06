@@ -7,12 +7,12 @@
   {
     "audio": "libre_2.wav",
     "perfil": "lucia",
-    "esperado": "timo"
+    "esperado": "ninguna"
   },
   {
     "audio": "libre_3.wav",
     "perfil": "tom",
-    "esperado": "maleta"
+    "esperado": "preparar"
   },
   {
     "audio": "libre_4.wav",

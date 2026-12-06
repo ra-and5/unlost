@@ -2,7 +2,7 @@
 
 ## 1. Clasificador
 
-- [ ] 1.1 `unlost/clasificador.py` con las opciones `carta`, `cinta`, `preparar` y `album`, la pregunta al LLM con las cuatro descripciones y los mensajes en `es` y `en` (confirmación, duda y «no lo sé hacer» con las cuatro cosas). Hecho cuando `tests/test_clasificador.py` pasa con las opciones nuevas, la duda entre cinta y preparar (criterio 6) y el texto de cada mensaje en los dos idiomas.
+- [x] 1.1 `unlost/clasificador.py` con las opciones `carta`, `cinta`, `preparar` y `album`, la pregunta al LLM con las cuatro descripciones y los mensajes en `es` y `en` (confirmación, duda y «no lo sé hacer» con las cuatro cosas). Hecho cuando `tests/test_clasificador.py` pasa con las opciones nuevas, la duda entre cinta y preparar (criterio 6) y el texto de cada mensaje en los dos idiomas.
 
 ## 2. Imagen y salidas
 

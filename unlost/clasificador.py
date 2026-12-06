@@ -4,22 +4,26 @@ el código decide con un umbral."""
 import math
 from dataclasses import dataclass
 
-FUNCIONALIDADES = ("carta", "timo", "maleta")
+FUNCIONALIDADES = ("carta", "cinta", "preparar", "album")
 OPCIONES = FUNCIONALIDADES + ("ninguna",)
 
 MODELO_LLM = "Qwen/Qwen2.5-1.5B-Instruct"
 
 # La pregunta cerrada que se le hace al LLM. La frase del viajero va aparte,
-# como mensaje del usuario, y puede venir en cualquier idioma.
+# como mensaje del usuario, y puede venir en cualquier idioma. La cinta y
+# preparar se separan por lo que quiere hacer el viajero (esperar su maleta en
+# el aeropuerto o hacerla antes del viaje), porque las dos hablan de maletas.
 PREGUNTA = (
     "Eres el clasificador de Unlost, un asistente de viaje. "
     "Lee lo que pide el viajero y di qué funcionalidad necesita.\n"
     "- carta: quiere saber qué puede comer o pedir de una carta o un menú.\n"
-    "- timo: quiere saber si le están cobrando de más, si un precio, un ticket, "
-    "una factura o un cambio de moneda es justo.\n"
-    "- maleta: quiere preparar la maleta o la mochila, o saber qué le falta.\n"
+    "- cinta: está en el aeropuerto esperando su equipaje en la cinta y quiere "
+    "saber si ya sale su maleta.\n"
+    "- preparar: está haciendo la maleta o la mochila antes del viaje y quiere "
+    "saber qué le falta o qué no puede llevar.\n"
+    "- album: quiere un diario o un álbum del viaje con sus fotos.\n"
     "- ninguna: pide otra cosa.\n"
-    "Responde solo con una palabra: carta, timo, maleta o ninguna."
+    "Responde solo con una palabra: carta, cinta, preparar, album o ninguna."
 )
 
 _llm = None  # (tokenizador, modelo), se carga la primera vez que hace falta
@@ -67,7 +71,7 @@ def logprobs_llm(frase: str) -> dict:
 
 
 def puntuar_opciones(frase: str, logprobs=logprobs_llm) -> dict:
-    """Seguridad de cada opción, de 0 a 1 y sumando 1 entre las cuatro (softmax)."""
+    """Seguridad de cada opción, de 0 a 1 y sumando 1 entre todas (softmax)."""
     puntos = logprobs(frase)
     maximo = max(puntos.values())  # se resta para que exp no se desborde
     exponenciales = {o: math.exp(p - maximo) for o, p in puntos.items()}
@@ -82,7 +86,7 @@ UMBRAL = 0.7
 
 @dataclass
 class Decision:
-    eleccion: str              # carta, timo, maleta, ninguna o duda
+    eleccion: str              # carta, cinta, preparar, album, ninguna o duda
     motivo: str                # por qué, en una frase, para el registro
     candidatas: tuple = ()     # si es duda, las funcionalidades por las que pregunta (una o dos)
 
@@ -93,39 +97,43 @@ MENSAJES = {
     "es": {
         "ninguna": (
             "Eso no lo sé hacer. Puedo decirte qué puedes comer de una carta, "
-            "si te están timando con un precio o un cambio de moneda, "
-            "y qué te falta en la maleta."
+            "avisarte cuando salga tu maleta en la cinta, "
+            "decirte qué te falta en la maleta y hacerte el diario del viaje."
         ),
-        "duda": "No estoy seguro de lo que me pides. ¿Quieres saber {} o {}?",
-        "duda_una": "No estoy seguro de lo que me pides. ¿Quieres que mire {}?",
+        "duda": "No estoy seguro de lo que me pides. ¿Quieres que {} o que {}?",
+        "duda_una": "No estoy seguro de lo que me pides. ¿Quieres que {}?",
         "que_quiere": {
-            "carta": "qué puedes comer",
-            "timo": "si el precio es justo",
-            "maleta": "qué te falta en la maleta",
+            "carta": "mire qué puedes comer",
+            "cinta": "mire si ya sale tu maleta",
+            "preparar": "mire qué te falta en la maleta",
+            "album": "haga el diario del viaje",
         },
         "confirmacion": {
             "carta": "Vale, miro la carta.",
-            "timo": "Vale, miro si el precio es justo.",
-            "maleta": "Vale, miro qué llevas en la maleta.",
+            "cinta": "Vale, miro la cinta hasta que salga tu maleta.",
+            "preparar": "Vale, miro qué llevas en la maleta.",
+            "album": "Vale, hago el diario del viaje.",
         },
     },
     "en": {
         "ninguna": (
             "I can't do that. I can tell you what you can eat from a menu, "
-            "whether a price or an exchange rate is a rip-off, "
-            "and what's missing from your suitcase."
+            "let you know when your suitcase comes out on the belt, "
+            "tell you what's missing from your suitcase and make your travel diary."
         ),
-        "duda": "I'm not sure what you're asking. Do you want to know {} or {}?",
-        "duda_una": "I'm not sure what you're asking. Do you want me to check {}?",
+        "duda": "I'm not sure what you're asking. Do you want me to {} or to {}?",
+        "duda_una": "I'm not sure what you're asking. Do you want me to {}?",
         "que_quiere": {
-            "carta": "what you can eat",
-            "timo": "whether the price is fair",
-            "maleta": "what's missing from your suitcase",
+            "carta": "check what you can eat",
+            "cinta": "check whether your suitcase is out yet",
+            "preparar": "check what's missing from your suitcase",
+            "album": "make your travel diary",
         },
         "confirmacion": {
             "carta": "OK, let me check the menu.",
-            "timo": "OK, let me check whether the price is fair.",
-            "maleta": "OK, let me check what's in your suitcase.",
+            "cinta": "OK, let me watch the belt until your suitcase comes out.",
+            "preparar": "OK, let me check what's in your suitcase.",
+            "album": "OK, let me make your travel diary.",
         },
     },
 }

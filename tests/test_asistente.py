@@ -11,11 +11,12 @@ LUCIA = PERFILES_DEMO["lucia"]  # español
 TOM = PERFILES_DEMO["tom"]      # inglés
 
 SEGURIDADES = {
-    "carta": {"carta": 0.90, "timo": 0.05, "maleta": 0.03, "ninguna": 0.02},
-    "timo": {"carta": 0.05, "timo": 0.85, "maleta": 0.05, "ninguna": 0.05},
-    "maleta": {"carta": 0.02, "timo": 0.03, "maleta": 0.92, "ninguna": 0.03},
-    "ninguna": {"carta": 0.05, "timo": 0.05, "maleta": 0.05, "ninguna": 0.85},
-    "duda": {"carta": 0.55, "timo": 0.40, "maleta": 0.03, "ninguna": 0.02},
+    "carta": {"carta": 0.90, "cinta": 0.03, "preparar": 0.03, "album": 0.02, "ninguna": 0.02},
+    "cinta": {"carta": 0.02, "cinta": 0.85, "preparar": 0.08, "album": 0.02, "ninguna": 0.03},
+    "preparar": {"carta": 0.02, "cinta": 0.03, "preparar": 0.90, "album": 0.02, "ninguna": 0.03},
+    "album": {"carta": 0.02, "cinta": 0.02, "preparar": 0.02, "album": 0.89, "ninguna": 0.05},
+    "ninguna": {"carta": 0.04, "cinta": 0.04, "preparar": 0.04, "album": 0.03, "ninguna": 0.85},
+    "duda": {"carta": 0.02, "cinta": 0.48, "preparar": 0.45, "album": 0.02, "ninguna": 0.03},
 }
 
 
@@ -58,16 +59,16 @@ def test_criterio_1_carta(tmp_path):
     assert respuesta.eleccion == "carta"
 
 
-@pytest.mark.parametrize("frase", ["¿me están timando?", "¿estoy pagando de más?"])
-def test_criterio_2_timo(frase, tmp_path):
-    respuesta, _ = pedir(frase, "timo", LUCIA, tmp_path)
-    assert respuesta.eleccion == "timo"
+def test_criterio_2_cinta(tmp_path):
+    respuesta, _ = pedir("¿ya sale mi maleta?", "cinta", LUCIA, tmp_path)
+    assert respuesta.eleccion == "cinta"
+    assert respuesta.texto == "Vale, miro la cinta hasta que salga tu maleta."
 
 
 @pytest.mark.parametrize("frase", ["preparar la mochila", "preparar la maleta"])
-def test_criterio_3_maleta(frase, tmp_path):
-    respuesta, _ = pedir(frase, "maleta", LUCIA, tmp_path)
-    assert respuesta.eleccion == "maleta"
+def test_criterio_3_preparar(frase, tmp_path):
+    respuesta, _ = pedir(frase, "preparar", LUCIA, tmp_path)
+    assert respuesta.eleccion == "preparar"
 
 
 def test_criterio_4_carta_en_ingles(tmp_path):
@@ -81,16 +82,16 @@ def test_criterio_5_ninguna(tmp_path):
     respuesta, _ = pedir("¿qué tiempo hace mañana?", "ninguna", LUCIA, tmp_path)
     assert respuesta.eleccion == "ninguna"
     assert respuesta.texto.startswith("Eso no lo sé hacer.")
-    for cosa in ("carta", "timando", "maleta"):
+    for cosa in ("carta", "cinta", "maleta", "diario"):
         assert cosa in respuesta.texto
 
 
 def test_criterio_6_duda(tmp_path):
-    respuesta, _ = pedir("¿Merece la pena comer aquí?", "duda", LUCIA, tmp_path)
+    respuesta, _ = pedir("mira mi maleta", "duda", LUCIA, tmp_path)
     assert respuesta.eleccion == "duda"
     assert respuesta.texto == (
         "No estoy seguro de lo que me pides. "
-        "¿Quieres saber qué puedes comer o si el precio es justo?"
+        "¿Quieres que mire si ya sale tu maleta o que mire qué te falta en la maleta?"
     )
 
 
