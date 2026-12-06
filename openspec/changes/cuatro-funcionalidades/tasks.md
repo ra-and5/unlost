@@ -7,7 +7,7 @@
 ## 2. Imagen y salidas
 
 - [x] 2.1 `atender` recibe `imagen=None`, guarda la respuesta hablada en `salidas/<nombre del audio>.mp3` y apunta `imagen` y `audio_respuesta` en el registro. `salidas/` va al `.gitignore`. Hecho cuando `tests/test_asistente.py` pasa con un test por criterio (1 a 10, con el 2 y el 3 nuevos), uno de «Dos peticiones no se pisan» y uno que comprueba que la imagen llega al registro.
-- [ ] 2.2 Comentarios de `perfil.py` y `asistente.py` con el nombre de cada funcionalidad en vez de F1, F2 y F3. Hecho cuando `grep -rn "timo\|F2\|F3" unlost/` no devuelve nada y los tests siguen en verde.
+- [x] 2.2 Comentarios de `perfil.py` y `asistente.py` con el nombre de cada funcionalidad en vez de F1, F2 y F3. Hecho cuando `grep -rn "timo\|F2\|F3" unlost/` no devuelve nada y los tests siguen en verde.
 
 ## 3. Ejemplos y notebook
 

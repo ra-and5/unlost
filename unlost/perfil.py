@@ -11,13 +11,13 @@ EQUIPAJES = ("cabina", "facturada")
 @dataclass
 class Perfil:
     idioma: str                # Whisper y la voz de salida
-    moneda: str                # F1 y F2, código ISO como "EUR"
-    alergias: list[str]        # F1
-    dieta: str | None          # F1, por ejemplo "vegetariana", o None
-    presupuesto_plato: float   # F1, en la moneda del perfil
-    destino: str               # F3
-    dias: int                  # F3
-    equipaje: str              # F3, "cabina" o "facturada"
+    moneda: str                # la carta, código ISO como "EUR"
+    alergias: list[str]        # la carta
+    dieta: str | None          # la carta, por ejemplo "vegetariana", o None
+    presupuesto_plato: float   # la carta, en la moneda del perfil
+    destino: str               # haz la maleta
+    dias: int                  # haz la maleta
+    equipaje: str              # haz la maleta, "cabina" o "facturada"
 
     def __post_init__(self):
         if self.idioma not in IDIOMAS:
