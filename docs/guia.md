@@ -134,8 +134,6 @@ Todo eso lo hace una sola función, `atender(audio, perfil, imagen=None)`, en `a
 
 ![Cómo funciona la base de Unlost](diagrama-base.png)
 
-*Diagrama del 03/12, con las opciones de entonces. Desde el cambio común del 06/12, el LLM puntúa carta, cinta, preparar, album y ninguna, y las funcionalidades son las cuatro de §6.*
-
 ### `perfil.py`, quién es el viajero
 
 Ocho campos, y cada uno está porque alguna pieza lo lee.
