@@ -1,6 +1,11 @@
+import json
+import re
+from pathlib import Path
+
 import pytest
 
 from unlost.clasificador import (
+    EJEMPLOS_PREGUNTA,
     FUNCIONALIDADES,
     MENSAJES,
     OPCIONES,
@@ -257,3 +262,55 @@ def test_dos_opciones_con_el_mismo_primer_token_no_se_aceptan():
     tokens = dict(TOKENS_QWEN, cinta=[11452, 999])  # empieza como carta
     with pytest.raises(ValueError, match="mismo token"):
         logprobs_primer_token([0.0] * 70000, TokenizadorDeMentira(tokens))
+
+
+def test_los_ejemplos_de_la_pregunta_cubren_las_cinco_opciones():
+    assert {opcion for _, opcion in EJEMPLOS_PREGUNTA} == set(OPCIONES)
+
+
+def test_cada_ejemplo_esta_resuelto_en_la_pregunta():
+    for frase, opcion in EJEMPLOS_PREGUNTA:
+        assert f"«{frase}» → {opcion}\n" in PREGUNTA
+    # La orden de contestar con una palabra va después de los ejemplos.
+    assert PREGUNTA.index("Ejemplos:") < PREGUNTA.index("Responde solo con una palabra")
+
+
+def frases_de(opcion):
+    return [frase.lower() for frase, o in EJEMPLOS_PREGUNTA if o == opcion]
+
+
+def test_marcan_la_frontera_entre_cinta_y_preparar():
+    # Las dos hablan de la maleta y solo cambia la situación.
+    assert any("maleta" in f and "aeropuerto" in f for f in frases_de("cinta"))
+    assert any("maleta" in f and "haciendo" in f for f in frases_de("preparar"))
+
+
+def test_marcan_la_frontera_entre_ninguna_y_carta():
+    # Comer sin tener una carta delante es ninguna.
+    assert any("cenar" in f for f in frases_de("ninguna"))
+    assert any("platos" in f or "dishes" in f for f in frases_de("carta"))
+
+
+def normalizada(frase):
+    return re.sub(r"[^\w ]", "", frase.lower()).strip()
+
+
+# Lo que dicen los audios de la prueba a ciegas, según lo oyó Whisper en Colab.
+# A propósito no está en libres.json, por eso se apunta aquí.
+FRASES_A_CIEGAS = (
+    "¿Qué se puede morfar acá?",
+    "Me están choriendo",
+    "Do I have everything in my suitcase?",
+    "¿Eres del Barça o del Madrid?",
+    "¿Está bien el precio que me cobra por este plato?",
+)
+
+
+def test_los_ejemplos_no_son_frases_de_la_demo_ni_de_la_prueba_a_ciegas():
+    raiz = Path(__file__).resolve().parent.parent
+    demo = [e["frase"] for e in json.loads((raiz / "ejemplos" / "ejemplos.json").read_text(encoding="utf-8"))]
+    evaluadas = {normalizada(f) for f in demo + list(FRASES_A_CIEGAS)}
+    for frase, _ in EJEMPLOS_PREGUNTA:
+        ejemplo = normalizada(frase)
+        for evaluada in evaluadas:
+            assert evaluada not in ejemplo and ejemplo not in evaluada, (frase, evaluada)

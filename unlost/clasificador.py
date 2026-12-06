@@ -9,6 +9,25 @@ OPCIONES = FUNCIONALIDADES + ("ninguna",)
 
 MODELO_LLM = "Qwen/Qwen2.5-1.5B-Instruct"
 
+# Ejemplos resueltos que van en la pregunta (few-shot). Marcan las dos
+# fronteras que más fallaban en Colab. Cinta y preparar hablan las dos de
+# maletas y se separan por la situación (esperarla en el aeropuerto o hacerla
+# antes del viaje). Ninguna y carta hablan las dos de comer y se separan por si
+# el viajero tiene una carta delante. Son frases distintas de las de la demo y
+# de la prueba a ciegas, para no darle al LLM la respuesta de lo que se evalúa.
+EJEMPLOS_PREGUNTA = (
+    ("¿Cuál de estos platos no lleva lactosa?", "carta"),
+    ("Which of these dishes is vegetarian?", "carta"),
+    ("Estoy en el aeropuerto y todavía no veo mi maleta", "cinta"),
+    ("I'm at baggage claim, can you spot my bag?", "cinta"),
+    ("Estoy haciendo la maleta para Londres, ¿se me olvida algo?", "preparar"),
+    ("Can I take this lighter in my carry-on?", "preparar"),
+    ("Junta las fotos de Lisboa en un resumen del viaje", "album"),
+    ("Turn my holiday pictures into a travel journal", "album"),
+    ("¿Dónde puedo cenar cerca del hotel?", "ninguna"),
+    ("What time does the museum close?", "ninguna"),
+)
+
 # La pregunta cerrada que se le hace al LLM. La frase del viajero va aparte,
 # como mensaje del usuario, y puede venir en cualquier idioma. La cinta y
 # preparar se separan por lo que quiere hacer el viajero (esperar su maleta en
@@ -23,7 +42,9 @@ PREGUNTA = (
     "saber qué le falta o qué no puede llevar.\n"
     "- album: quiere un diario o un álbum del viaje con sus fotos.\n"
     "- ninguna: pide otra cosa.\n"
-    "Responde solo con una palabra: carta, cinta, preparar, album o ninguna."
+    "Ejemplos:\n"
+    + "".join(f"«{frase}» → {opcion}\n" for frase, opcion in EJEMPLOS_PREGUNTA)
+    + "Responde solo con una palabra: carta, cinta, preparar, album o ninguna."
 )
 
 _llm = None  # (tokenizador, modelo), se carga la primera vez que hace falta

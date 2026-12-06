@@ -169,6 +169,8 @@ Esto es **la lógica del medio** de la base. Va en dos pasos, y la idea clave es
 
 **Por qué solo el primer token.** Al principio sumábamos los de toda la palabra, y en la prueba en Colab del 06/12 eso castigó a las largas. Para Qwen, `album` es un token y `preparar` son tres (`pre`, `par`, `ar`), así que «Preparar la maleta» salía carta. Las cinco opciones empiezan por tokens distintos (`cart`, `c`, `pre`, `album`, `ning`), así que con el primero basta, y el código avisa si un día dos empiezan igual.
 
+**Ejemplos resueltos (few-shot).** La pregunta lleva diez frases ya resueltas, dos por opción (una en español y otra en inglés), que están en `EJEMPLOS_PREGUNTA`. Enseñan al modelo las dos fronteras que más fallaban. «Estoy en el aeropuerto y todavía no veo mi maleta» es cinta y «Estoy haciendo la maleta para Londres, ¿se me olvida algo?» es preparar, aunque las dos hablen de la maleta. «¿Dónde puedo cenar cerca del hotel?» es ninguna y «¿Cuál de estos platos no lleva lactosa?» es carta, aunque las dos hablen de comer. Ninguna es una frase de la demo ni de la prueba a ciegas, y un test lo comprueba, porque si no le estaríamos dando al modelo la respuesta de lo que evaluamos.
+
 ```
 "¿qué puedo comer aquí?"  →  carta 90 %   cinta 3 %   preparar 3 %   album 2 %   ninguna 2 %
 ```

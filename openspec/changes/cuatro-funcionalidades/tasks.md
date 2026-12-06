@@ -23,6 +23,8 @@
 
 - [x] 5.1 `logprobs_llm` puntúa solo el primer token de cada opción (decisión 7 del design). Hecho cuando `tests/test_clasificador.py` pasa con los tokens reales de Qwen, una opción de tres tokens que ya no sale castigada y un error si dos opciones empiezan por el mismo token.
 - [x] 5.2 libre_5 («¿Está bien el precio que me cobra por este plato?») pasa a esperar `carta`, porque el timo ya no existe. Hecho cuando `tests/test_exportar.py` pasa con la lista nueva y el notebook está regenerado.
+- [x] 5.3 `PREGUNTA` de `unlost/clasificador.py` con ejemplos resueltos (few-shot) de las cinco opciones, con frases distintas de las de `ejemplos.json` y de la prueba a ciegas, que marquen la frontera entre cinta y preparar y entre ninguna y carta (decisión 8 del design). Hecho cuando `tests/test_clasificador.py` pasa con las cinco opciones cubiertas, cada ejemplo resuelto en la pregunta, las dos fronteras y ninguna frase de la demo ni de la prueba a ciegas.
+- [ ] 5.4 Corregir en `docs/guia.md` (apartado `clasificador.py`, «Por qué solo el primer token») lo que dio la segunda vuelta en Colab. Sumar los tokens o puntuar solo el primero dio las mismas seguridades, así que la suma no castigaba a las largas. El primer token se mantiene porque es más simple (una sola pasada del modelo). Hecho cuando la guía lo cuenta así y no queda la explicación del castigo.
 
 ## Workflow follow-up
 
