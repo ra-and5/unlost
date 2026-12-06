@@ -1,6 +1,6 @@
 # Guía de Unlost
 
-Para Rares y Nikolas. Qué hay hecho, por qué está así, cómo estudiarlo y cómo seguir. Escrita el 03/12/2026 y puesta al día el 04/12. La base está terminada y se probó en Colab con los modelos de verdad en tres vueltas, con 12 de 14 ejemplos bien al final (§6).
+Para Rares y Nikolas. Qué hay hecho, por qué está así, cómo estudiarlo y cómo seguir. Escrita el 03/12/2026 y puesta al día el 06/12. La base está terminada y se probó en Colab con los modelos de verdad en tres vueltas, con 12 de 14 ejemplos bien al final (§6). El 06/12 se le hizo el cambio común, con las cuatro funcionalidades en el clasificador, la imagen de las gafas en `atender` y las respuestas en `salidas/`.
 
 ## Índice
 
@@ -102,9 +102,11 @@ unlost/
 ├── scripts/exportar_notebook.py  genera el notebook de entrega
 ├── ejemplos/                   los audios de la demo, ejemplos.json (con su frase) y libres.json (prueba a ciegas)
 ├── entrega/unlost.ipynb        el notebook que se entrega (generado, sin salidas todavía)
+├── salidas/                    la respuesta hablada de cada petición, con el nombre de su audio (se genera, no se sube)
 ├── openspec/
 │   ├── config.yaml             contexto y reglas del proyecto
-│   └── changes/base-unlost/    la propuesta de la base (proposal, specs, design, tasks)
+│   ├── specs/                  lo que Unlost ya hace, una carpeta por capacidad
+│   └── changes/                lo que se está construyendo, ahora cuatro-funcionalidades
 ├── docs/guia.md                esta guía
 ├── requirements-dev.txt        lo que hace falta en el portátil (solo pytest)
 └── pytest.ini                  configuración de los tests
@@ -118,19 +120,21 @@ unlost/
 
 > Como viajero, quiero que Unlost entienda qué le pido para no tener que buscar cada función ni hablarle con palabras exactas.
 
-Tiene 9 criterios de aceptación (están en `openspec/changes/base-unlost/specs/`). En resumen, que Unlost elija bien entre carta, timo y maleta, también en inglés, que diga «eso no lo sé hacer» cuando no toca, que pregunte cuando la frase vale para dos cosas, que oiga y hable en tu idioma y que deje registro de todo.
+Tiene 10 criterios de aceptación (están en `openspec/specs/`, y los que cambió el cambio común, en `openspec/changes/cuatro-funcionalidades/specs/`). En resumen, que Unlost elija bien entre la carta, la cinta, preparar la maleta y el álbum, también en inglés, que diga «eso no lo sé hacer» cuando no toca, que pregunte cuando la frase vale para dos cosas, que oiga y hable en tu idioma y que deje registro de todo.
 
 ### El recorrido de una petición
 
 ```
  audio de Lucía ─► transcribir ─► puntuar ─► decidir ─► mensaje ─► hablar ─► registrar
  "¿qué puedo       (Whisper,      (el LLM    (umbral)   (frase     (gTTS,    (una línea en
-  comer aquí?"      en español)    da %)                 fija)      español)  registro.jsonl)
+  comer aquí?"      en español)    da %)                 fija)      salidas/)  registro.jsonl)
 ```
 
-Todo eso lo hace una sola función, `atender(audio, perfil)`, en `asistente.py`.
+Todo eso lo hace una sola función, `atender(audio, perfil, imagen=None)`, en `asistente.py`. `imagen` es la ruta de lo que ven las gafas, una foto o un vídeo. La base todavía no la abre, solo la apunta en el registro, y cada funcionalidad decide cómo leerla en su rama.
 
 ![Cómo funciona la base de Unlost](diagrama-base.png)
+
+*Diagrama del 03/12, con las opciones de entonces. Desde el cambio común del 06/12, el LLM puntúa carta, cinta, preparar, album y ninguna, y las funcionalidades son las cuatro de §6.*
 
 ### `perfil.py`, quién es el viajero
 
@@ -139,9 +143,8 @@ Ocho campos, y cada uno está porque alguna pieza lo lee.
 | Campo | Lo usa |
 |---|---|
 | `idioma` | Whisper (para oír) y gTTS (para hablar) |
-| `moneda` | F1 y F2 |
-| `alergias`, `dieta`, `presupuesto_plato` | F1 |
-| `destino`, `dias`, `equipaje` | F3 |
+| `moneda`, `alergias`, `dieta`, `presupuesto_plato` | La carta |
+| `destino`, `dias`, `equipaje` | Haz la maleta |
 
 Si el idioma no es `es` o `en`, o el equipaje no es `cabina` o `facturada`, el perfil se rechaza con un error que dice qué está mal.
 
@@ -158,17 +161,19 @@ Para la demo hay **dos viajeros inventados**, a propósito muy distintos. Con la
 ### `voz.py`, oír y hablar
 
 - `transcribir(audio, idioma)` usa **Whisper `small`** y le dice el idioma del perfil. **Por qué.** El 02/12, con el notebook del profesor, Whisper sin idioma transcribió una frase en español como si fuera hebreo. Y el modelo `base` escribió «¿Qué hayan la imagen?», así que usamos uno un poco mayor.
-- `hablar(texto, idioma)` usa **gTTS** en el idioma del perfil y guarda `respuesta.mp3`. El notebook del profesor lo tenía en italiano.
+- `hablar(texto, idioma, ruta)` usa **gTTS** en el idioma del perfil. El notebook del profesor lo tenía en italiano. `atender` le pasa la ruta `salidas/<nombre del audio>.mp3`, así que `c1_que_puedo_comer.wav` deja su respuesta en `salidas/c1_que_puedo_comer.mp3`. **Por qué.** Antes todas se guardaban en `respuesta.mp3` y cada petición pisaba la anterior, y para el comprimido de la entrega hace falta la salida de cada ejemplo. La imagen marcada de cada funcionalidad seguirá la misma regla (`salidas/<nombre>.jpg`).
 
 ### `clasificador.py`, decidir qué pide (lo más importante)
 
 Esto es **la lógica del medio** de la base. Va en dos pasos, y la idea clave es que **el LLM interpreta y el código decide**.
 
-**Paso 1, el LLM puntúa.** A un LLM pequeño (**Qwen2.5-1.5B-Instruct**) se le hace una pregunta cerrada, «¿qué pide el viajero? carta, timo, maleta o ninguna», con la frase del viajero. **No le dejamos escribir la respuesta.** Miramos cuánto espera el modelo cada una de las cuatro palabras como respuesta (eso es la *log-probabilidad*) y lo convertimos en porcentajes que suman 100 % (eso es el *softmax*).
+**Paso 1, el LLM puntúa.** A un LLM pequeño (**Qwen2.5-1.5B-Instruct**) se le hace una pregunta cerrada, «¿qué pide el viajero? carta, cinta, preparar, album o ninguna», con la frase del viajero. **No le dejamos escribir la respuesta.** Miramos cuánto espera el modelo cada una de las cinco palabras como respuesta (eso es la *log-probabilidad*) y lo convertimos en porcentajes que suman 100 % (eso es el *softmax*).
 
 ```
-"¿qué puedo comer aquí?"  →  carta 90 %   timo 5 %   maleta 3 %   ninguna 2 %
+"¿qué puedo comer aquí?"  →  carta 90 %   cinta 3 %   preparar 3 %   album 2 %   ninguna 2 %
 ```
+
+**Por qué esas palabras.** El LLM puntúa la palabra de cada opción, así que cada una es corta y distinta. La de hacer la maleta es `preparar` y no `maleta`, para que la palabra «maleta» de la frase no empuje hacia ella cuando en realidad hablas de la cinta. Y la pregunta separa las dos por la situación, no por la palabra. La cinta es estar en el aeropuerto esperando el equipaje, y preparar es hacer la maleta antes del viaje. Por eso «mira mi maleta» (criterio 6) tiene que dudar entre las dos.
 
 En la defensa se dice en una frase, «no le pedimos que conteste, miramos qué palabra cree el modelo que va detrás».
 
@@ -184,8 +189,8 @@ En la defensa se dice en una frase, «no le pedimos que conteste, miramos qué p
 
 | Regla | Qué pasa | Ejemplo |
 |---|---|---|
-| La primera no llega a **0,7** (umbral) | **Duda**. No se fía y pregunta | ninguna 59 %, timo 40 % («¿Está bien el precio que me cobra por este plato?», prueba a ciegas) |
-| Si no | Elige la primera, que puede ser **carta, timo, maleta o ninguna** | carta 90 % |
+| La primera no llega a **0,7** (umbral) | **Duda**. No se fía y pregunta | ninguna 59 %, album 40 % |
+| Si no | Elige la primera, que puede ser **carta, cinta, preparar, album o ninguna** | carta 90 % |
 
 **Por qué el umbral es 0,7.** Se ajustó con datos en Colab. Empezó en 0,5, y en la prueba a ciegas «¿Eres del Barça o del Madrid?» salió carta con 0,504, cuando el acierto más flojo dio 0,81. Con 0,7 pasan todos los aciertos y se frena ese caso. Antes había también un margen, lo mínimo que la primera tenía que sacarle a la segunda, pero con un umbral de 0,7 no decidía nada (los porcentajes suman 1) y se quitó.
 
@@ -193,41 +198,41 @@ En la defensa se dice en una frase, «no le pedimos que conteste, miramos qué p
 
 | Caso | Lo que dice (Lucía) |
 |---|---|
-| Ninguna | «Eso no lo sé hacer. Puedo decirte qué puedes comer de una carta, si te están timando con un precio o un cambio de moneda, y qué te falta en la maleta.» |
-| Duda entre dos funcionalidades | «No estoy seguro de lo que me pides. ¿Quieres saber qué puedes comer o si el precio es justo?» |
-| Duda entre una funcionalidad y «ninguna» | «No estoy seguro de lo que me pides. ¿Quieres que mire si el precio es justo?» Solo ofrece la que tiene sentido, no una tercera que casi no puntúa |
-| Carta, timo o maleta | Una confirmación corta («Vale, miro la carta.»). **Es provisional** hasta que existan F1, F2 y F3 |
+| Ninguna | «Eso no lo sé hacer. Puedo decirte qué puedes comer de una carta, avisarte cuando salga tu maleta en la cinta, decirte qué te falta en la maleta y hacerte el diario del viaje.» |
+| Duda entre dos funcionalidades | «No estoy seguro de lo que me pides. ¿Quieres que mire si ya sale tu maleta o que mire qué te falta en la maleta?» |
+| Duda entre una funcionalidad y «ninguna» | «No estoy seguro de lo que me pides. ¿Quieres que haga el diario del viaje?» Solo ofrece la que tiene sentido, no una tercera que casi no puntúa |
+| Carta, cinta, preparar o álbum | Una confirmación corta («Vale, miro la carta.»). **Es provisional** hasta que cada funcionalidad exista en su rama |
 
 ### `registro.py`, dejar rastro de todo
 
 Cada petición añade una línea a `registro.jsonl`.
 
 ```json
-{"fecha": "2026-12-03T18:20:05", "audio": "ejemplos/c5_que_tiempo_hace.wav",
+{"fecha": "2026-12-06T18:20:05", "audio": "ejemplos/c5_que_tiempo_hace.wav", "imagen": null,
  "oido": "¿Qué tiempo hace mañana?", "idioma": "es", "eleccion": "ninguna",
- "seguridades": {"carta": 0.05, "timo": 0.05, "maleta": 0.05, "ninguna": 0.85},
+ "seguridades": {"carta": 0.04, "cinta": 0.04, "preparar": 0.04, "album": 0.03, "ninguna": 0.85},
  "modelos": {"transcripcion": "whisper-small", "clasificacion": "Qwen/Qwen2.5-1.5B-Instruct", "voz": "gTTS"},
  "motivo": "ninguna con 0.85, por encima del umbral 0.7",
- "respuesta": "Eso no lo sé hacer. ...", "error_voz": null}
+ "respuesta": "Eso no lo sé hacer. ...", "audio_respuesta": "salidas/c5_que_tiempo_hace.mp3", "error_voz": null}
 ```
 
 **Por qué.** En la defensa se puede enseñar **por qué** Unlost eligió lo que eligió, con números. Y los tests pueden leerlo para comprobar que todo pasó como debía.
 
-Si gTTS falla (por ejemplo, sin internet), Unlost devuelve igualmente la respuesta escrita y apunta el error en `error_voz`.
+Si gTTS falla (por ejemplo, sin internet), Unlost devuelve igualmente la respuesta escrita, deja `audio_respuesta` vacío y apunta el error en `error_voz`.
 
 ### `asistente.py`, juntarlo todo
 
-`atender(audio, perfil)` encadena las piezas y devuelve lo que oyó, lo que eligió, el texto y el audio de la respuesta. Recibe los modelos como argumentos (por defecto, los de verdad) para que los tests puedan pasarle los de mentira.
+`atender(audio, perfil, imagen=None)` encadena las piezas y devuelve lo que oyó, lo que eligió, el texto y la ruta del audio de la respuesta en `salidas/`. Recibe los modelos como argumentos (por defecto, los de verdad) para que los tests puedan pasarle los de mentira.
 
 ### `scripts/exportar_notebook.py`, el notebook de entrega
 
-Genera `entrega/unlost.ipynb` con este orden. Una celda que instala Whisper y gTTS, después cada archivo de `unlost/` con su título, y al final la demo. La demo tiene una celda por ejemplo de `ejemplos/ejemplos.json`, que reproduce tu pregunta, enseña qué oyó y qué eligió («se esperaba carta»), reproduce la respuesta y debajo su línea de registro.
+Genera `entrega/unlost.ipynb` con este orden. Una celda que instala Whisper y gTTS, después cada archivo de `unlost/` con su título, y al final la demo. La demo tiene una celda por ejemplo de `ejemplos/ejemplos.json`, que reproduce tu pregunta, enseña qué oyó y qué eligió («se esperaba carta»), reproduce la respuesta y debajo su línea de registro. Si el ejemplo lleva un campo `imagen` (una foto o un vídeo), la celda se la pasa a `atender`. Los de la base no lo llevan, y cada funcionalidad añadirá los suyos.
 
 Después viene la **prueba a ciegas**, cinco audios de `ejemplos/libres.json` que no tienen la frase escrita en ningún sitio. Solo se sabe qué perfil habla y qué debería elegir Unlost, así que se comprueba si acierta con frases que no se usaron al programarlo.
 
 ### Los tests
 
-Hay 70, uno o varios por cada escenario de las specs. En `tests/test_asistente.py` hay un test por cada criterio de la historia (del 1 al 9), con Lucía y Tom.
+Hay 85, uno o varios por cada escenario de las specs. En `tests/test_asistente.py` hay un test por cada criterio de la historia (del 1 al 10), con Lucía y Tom, más uno de que dos peticiones no se pisan en `salidas/` y otro de que la imagen llega al registro.
 
 ---
 
@@ -239,9 +244,10 @@ Para ser conscientes de dónde estamos de verdad.
 |---|---|
 | Lógica de la base (perfil, decisión, mensajes, registro, notebook) | ✅ Hecha y con tests |
 | **Whisper, Qwen y gTTS de verdad** | ✅ **Probados en Colab el 03/12, en tres vueltas** (abajo). Queda abierto el criterio 6 |
-| Audios de la demo | ✅ Grabados, los 9 de los criterios y 5 libres para la prueba a ciegas |
-| Usar la imagen | ❌ La base elige solo por la frase. La imagen llega con F1 |
-| **Las cuatro funcionalidades** | ❌ **Sin empezar.** Solo la carta está fija; las otras tres, por elegir (abajo). Son lo que más puntúa |
+| Audios de la demo | ✅ Grabados, los 9 de los criterios (con los tres nuevos del 06/12) y 5 libres para la prueba a ciegas |
+| Cambio común (06/12) | ✅ Hecho con tests. **Falta probarlo en Colab** con los audios nuevos, sobre todo la duda entre cinta y preparar |
+| Usar la imagen | ❌ `atender` la recibe y la apunta en el registro, pero la base elige solo por la frase. Cada funcionalidad la lee en su rama |
+| **Las cuatro funcionalidades** | ❌ **Sin empezar.** Ya están en el clasificador. Son lo que más puntúa |
 
 ### Lo que dijo el profesor en la S2 (03/12)
 
@@ -285,11 +291,14 @@ En la conversación de la S2 hablamos los tres y no siempre queda claro quién d
 #### Siguiente paso, los dos
 
 1. ✅ Elegidas y repartidas (04/12): **Rares, la carta y el álbum. Nikolas, haz la maleta y una segunda por cerrar** (¿la cinta?). Cada uno decide y hace las suyas. Ojo: la cinta y la maleta usan las dos OWL, así que la maleta destaca por su lógica (lista según el perfil y el viaje, y lo que no va en cabina), y el álbum tiene que llevar CLIP como pieza principal, no metadatos.
-2. **Un cambio común en la base, antes de las ramas:** el clasificador todavía tiene `carta`, `timo` y `maleta`. Hay que poner las cuatro funcionalidades elegidas, con su descripción, sus mensajes y sus audios de ejemplo. Lo hace uno de los dos en `main`, y después cada uno abre su rama desde ahí.
-3. **Cada funcionalidad, su rama** (`f1-carta`, …), con su historia, su `propose` de OpenSpec y su PR, que revisa el otro.
-4. **Código corto y claro.** El profesor avisó de que el código hecho con IA se nota por las comprobaciones de sobra y los archivos larguísimos.
+2. ✅ **El cambio común en la base, antes de las ramas** (06/12, `openspec/changes/cuatro-funcionalidades/`). El clasificador elige entre `carta`, `cinta`, `preparar` y `album`, `atender` recibe la imagen y cada respuesta queda en `salidas/`. Falta probarlo en Colab y archivarlo.
+3. **Abrir las ramas desde `main`** cuando el cambio común esté archivado, `f1-carta` y las de Nikolas.
+4. **Cada funcionalidad, su rama** (`f1-carta`, …), con su historia, su `propose` de OpenSpec y su PR, que revisa el otro.
+5. **Código corto y claro.** El profesor avisó de que el código hecho con IA se nota por las comprobaciones de sobra y los archivos larguísimos.
 
 ### Lo que hemos probado en Colab (03/12)
+
+Con las opciones de entonces (carta, timo y maleta). Con el cambio común hay que volver a probarlo.
 
 | Vuelta | Resultado |
 |---|---|
@@ -297,7 +306,7 @@ En la conversación de la S2 hablamos los tres y no siempre queda claro quién d
 | 2 · **Prueba a ciegas**, 5 frases que solo conocía Rares | 4 de 5. Entiende jerga: «¿Qué se puede morfar acá?» → carta (90 %) y «Me están choriendo» (así lo oyó Whisper) → timo (81 %). «¿Eres del Barça o del Madrid?» salió carta con 50,4 % |
 | 3 · Todo, con el umbral en 0,7 y la pregunta de duda nueva | **12 de 14.** El Barça ya no actúa, pregunta. La duda entre timo y ninguna pregunta solo «¿Quieres que mire si el precio es justo?» |
 
-**Abierto:** el criterio 6 nuevo, «¿Merece la pena comer aquí?», sale timo (95 %) y esperábamos duda. El modelo lo lee como «¿vale lo que cuesta?», que no es descabellado. De momento se deja así. Si se retoma, la frase de `libre_5` dudó sola en la prueba a ciegas y podría ser el criterio 6.
+**Cerrado con el cambio común:** el criterio 6 de entonces, «¿Merece la pena comer aquí?», salía timo (95 %) y esperábamos duda. Sin el timo ya no tenía sentido, y el criterio 6 pasa a ser «Mira mi maleta», que duda entre la cinta y preparar.
 
 Quedan 13 días hasta la entrega y las cuatro funcionalidades están por hacer. La base es lo que permite hacerlas rápido, pero no cuenta como ninguna de ellas.
 
@@ -359,7 +368,8 @@ Preguntas que puede hacer el profesor, y la idea de la respuesta.
 |---|---|
 | ¿Dónde está la lógica del medio? | En decidir qué pide el viajero. El LLM da un porcentaje a cada opción y nuestro código decide con un umbral. Si no está claro, pregunta en vez de adivinar |
 | ¿Por qué no palabras clave? | No generalizan a otras formas de pedirlo, a otros idiomas ni a las erratas de Whisper |
-| ¿Cómo sacas la seguridad del LLM? | No le dejo escribir. Miro la probabilidad que da a cada palabra (carta, timo, maleta, ninguna) y las paso a porcentajes con softmax |
+| ¿Cómo sacas la seguridad del LLM? | No le dejo escribir. Miro la probabilidad que da a cada palabra (carta, cinta, preparar, album, ninguna) y las paso a porcentajes con softmax |
+| ¿Cómo distingue la cinta de hacer la maleta? | Por la situación que describe la pregunta al LLM (en el aeropuerto esperando o en casa antes del viaje), no por la palabra «maleta». Si la frase vale para las dos, pregunta |
 | ¿Y si el LLM se equivoca? | Si duda, el umbral lo convierte en una pregunta al viajero. Y todo queda en el registro con sus números |
 | ¿Por qué umbral 0,7? | Lo ajustamos con datos. Con 0,5, «¿Eres del Barça o del Madrid?» salía carta con 0,504, y el acierto más flojo daba 0,81 |
 | ¿Por qué Whisper con idioma? | Sin idioma transcribió español como hebreo. El idioma sale del perfil |
@@ -385,10 +395,12 @@ Lo que diga se apunta en el diario el mismo día.
 
 ## 8. Cómo seguir, paso a paso
 
-### Ahora · Cerrar la base
+### Ahora · Cerrar el cambio común y abrir las ramas
 
-- ✅ Audios grabados (8.1) y probados en Colab en tres vueltas (8.2). Están en `ejemplos/` y sus frases, en `ejemplos/ejemplos.json`.
-- ✅ Respuestas de gTTS escuchadas (8.3). Falta **archivar** el cambio de OpenSpec. Al archivar, las specs pasan a `openspec/specs/`, que es la guía de estudio de lo que Unlost ya hace.
+- ✅ La base, probada en Colab y archivada en `openspec/specs/`, que es la guía de estudio de lo que Unlost ya hace.
+- ✅ El cambio común (`cuatro-funcionalidades`), hecho con tests y con los tres audios nuevos grabados.
+- **Probarlo en Colab** (4.2), mirando que los criterios 1 a 10 y la prueba a ciegas den lo esperado y que cada respuesta quede en `salidas/`. Después, **archivarlo**.
+- **Abrir las ramas desde `main`**, `f1-carta` y las de Nikolas.
 - Para probar en Colab: abrir `entrega/unlost.ipynb`, poner la GPU T4, **Ejecutar todo** y subir los `.wav` de `ejemplos/` cuando los pida. Si algo falla, se arregla en el `.py`, con su test, y se vuelve a generar el notebook. **Nunca** se arregla en Colab.
 
 ### Después · Una funcionalidad cada vez

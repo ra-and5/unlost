@@ -29,6 +29,8 @@ Cada funcionalidad se escribe primero como una historia con criterios de aceptac
 | `openspec/specs/` | Lo que Unlost ya hace, una carpeta por capacidad |
 | `openspec/changes/` | Lo que se está construyendo, un cambio por carpeta |
 | `unlost/` y `tests/` | El código, un archivo por pieza, y sus tests |
+| `ejemplos/` | Los audios de la demo, con lo que debería elegir Unlost en cada uno |
+| `salidas/` | La respuesta hablada de cada petición, con el nombre de su audio. Se genera al ejecutar y no se sube |
 | `scripts/exportar_notebook.py` | Junta el código en el notebook que se entrega, `entrega/unlost.ipynb` |
 
 Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](docs/guia.md).
@@ -39,7 +41,8 @@ Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](doc
 |---|---|
 | Reglas del proyecto y flujo de trabajo | ✅ |
 | Base (perfil, elegir funcionalidad, voz, registro y notebook de entrega) | ✅ Hecha, con tests y probada en Colab |
-| F1 · La carta sin sustos | Pendiente |
+| Cambio común (el clasificador elige entre `carta`, `cinta`, `preparar` y `album`, `atender` recibe la imagen de las gafas y cada respuesta queda en `salidas/`) | ✅ Hecho con tests. Falta probarlo en Colab y abrir una rama por funcionalidad desde `main` |
+| La carta sin sustos | Pendiente |
 | Tu maleta en la cinta, haz la maleta y álbum del viaje | Pendientes |
 
 ## Autores
