@@ -41,16 +41,17 @@ if not os.path.isdir("ejemplos"):
     print(f"Guardados {len(subidos)} audios en ejemplos/")
 '''
 
-# Función de la demo. Reproduce la pregunta, llama a atender, enseña lo que
-# decidió, reproduce la respuesta y debajo su línea de registro.jsonl.
+# Función de la demo. Reproduce la pregunta, llama a atender (con la foto o el
+# vídeo si el ejemplo lo tiene), enseña lo que decidió, reproduce la respuesta,
+# que queda en salidas/, y debajo su línea de registro.jsonl.
 VER_EJEMPLO = '''import json
 from IPython.display import Audio, display
 
 
-def ver_ejemplo(audio, perfil, esperado):
+def ver_ejemplo(audio, perfil, esperado, imagen=None):
     print("Pregunta")
     display(Audio(audio))
-    respuesta = atender(audio, PERFILES_DEMO[perfil])
+    respuesta = atender(audio, PERFILES_DEMO[perfil], imagen=imagen)
     print(f"Oído: {respuesta.oido}")
     print(f"Elección: {respuesta.eleccion} (se esperaba {esperado})")
     print(f"Respuesta: {respuesta.texto}")
@@ -79,6 +80,12 @@ def celda_codigo(codigo: str) -> dict:
     }
 
 
+def llamada_ver_ejemplo(audio: str, perfil: str, esperado: str, imagen: str | None = None) -> str:
+    """Código de la celda de un ejemplo. La imagen solo se pasa si el ejemplo la tiene."""
+    con_imagen = f", imagen={imagen!r}" if imagen else ""
+    return f"ver_ejemplo({audio!r}, {perfil!r}, esperado={esperado!r}{con_imagen})"
+
+
 def sin_imports_internos(codigo: str) -> str:
     # En el notebook todo vive en el mismo espacio de nombres, así que los
     # imports entre archivos de unlost sobran. Por eso se escriben en una línea.
@@ -105,8 +112,9 @@ def construir_notebook(raiz: Path = RAIZ) -> dict:
     celdas.append(
         celda_markdown(
             "## Demo\n\n"
-            "Un ejemplo por criterio de aceptación de la historia 1. Los audios están en "
-            "`ejemplos/`. Si no están en Colab, la celda siguiente pide subirlos."
+            "Un ejemplo por criterio de aceptación de elegir funcionalidad. Los audios están en "
+            "`ejemplos/`. Si no están en Colab, la celda siguiente pide subirlos. "
+            "Cada respuesta hablada queda en `salidas/` con el nombre de su audio."
         )
     )
     celdas.append(celda_codigo(SUBIR_EJEMPLOS))
@@ -117,7 +125,7 @@ def construir_notebook(raiz: Path = RAIZ) -> dict:
         celdas.append(celda_markdown(f"### Criterio {ejemplo['criterio']} · {quien} dice «{ejemplo['frase']}»"))
         celdas.append(
             celda_codigo(
-                f"ver_ejemplo({ejemplo['audio']!r}, {ejemplo['perfil']!r}, esperado={ejemplo['esperado']!r})"
+                llamada_ver_ejemplo(ejemplo["audio"], ejemplo["perfil"], ejemplo["esperado"], ejemplo.get("imagen"))
             )
         )
 
@@ -132,9 +140,7 @@ def construir_notebook(raiz: Path = RAIZ) -> dict:
     for numero, libre in enumerate(libres, start=1):
         audio = (LIBRES.parent / libre["audio"]).as_posix()
         celdas.append(celda_markdown(f"### Libre {numero} · {NOMBRES[libre['perfil']]}"))
-        celdas.append(
-            celda_codigo(f"ver_ejemplo({audio!r}, {libre['perfil']!r}, esperado={libre['esperado']!r})")
-        )
+        celdas.append(celda_codigo(llamada_ver_ejemplo(audio, libre["perfil"], libre["esperado"])))
 
     return {
         "cells": celdas,

@@ -11,7 +11,7 @@
 
 ## 3. Ejemplos y notebook
 
-- [ ] 3.1 `ejemplos/ejemplos.json` y `ejemplos/libres.json` con los criterios nuevos (supuestos 1 a 4 del design), los audios del timo fuera y `ver_ejemplo` pasando la imagen si el ejemplo la tiene. Hecho cuando `tests/test_exportar.py` pasa y el notebook regenerado tiene una celda por ejemplo nuevo.
+- [x] 3.1 `ejemplos/ejemplos.json` y `ejemplos/libres.json` con los criterios nuevos (supuestos 1 a 4 del design), los audios del timo fuera y `ver_ejemplo` pasando la imagen si el ejemplo la tiene. Hecho cuando `tests/test_exportar.py` pasa y el notebook regenerado tiene una celda por ejemplo nuevo.
 - [ ] 3.2 README y `docs/guia.md` al día (opciones nuevas, `salidas/` y el siguiente paso, abrir las ramas). Hecho cuando no queda ninguna mención a `timo` como opción del clasificador.
 
 ## 4. Comprobación a mano (la marca el autor)

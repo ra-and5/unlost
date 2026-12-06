@@ -11,6 +11,7 @@ from exportar_notebook import (
     SUBIR_EJEMPLOS,
     VER_EJEMPLO,
     exportar,
+    llamada_ver_ejemplo,
     sin_imports_internos,
 )
 from unlost.clasificador import OPCIONES
@@ -72,8 +73,26 @@ def ejemplos():
     return json.loads((RAIZ / EJEMPLOS).read_text(encoding="utf-8"))
 
 
-def test_hay_un_ejemplo_por_criterio_del_1_al_7():
-    assert {e["criterio"] for e in ejemplos()} == set(range(1, 8))
+def test_hay_un_ejemplo_por_criterio_del_1_al_7_y_el_10():
+    # El 8 (registro) y el 9 (voz) se ven en todos los ejemplos.
+    assert {e["criterio"] for e in ejemplos()} == set(range(1, 8)) | {10}
+
+
+def test_cada_funcionalidad_tiene_su_ejemplo():
+    assert {e["esperado"] for e in ejemplos()} >= {"carta", "cinta", "preparar", "album"}
+
+
+def test_ya_no_quedan_ejemplos_del_timo():
+    for ejemplo in ejemplos():
+        assert "timando" not in ejemplo["audio"] and "pagando" not in ejemplo["audio"]
+    audios = {p.name for p in (RAIZ / "ejemplos").glob("*.wav")}
+    assert not audios & {"c2_me_estan_timando.wav", "c2_pagando_de_mas.wav", "c6_merece_la_pena.wav"}
+
+
+def test_criterio_6_duda_entre_cinta_y_preparar():
+    (criterio_6,) = [e for e in ejemplos() if e["criterio"] == 6]
+    assert criterio_6["frase"] == "Mira mi maleta"
+    assert criterio_6["esperado"] == "duda"
 
 
 def test_cada_ejemplo_tiene_perfil_y_eleccion_validos():
@@ -99,8 +118,18 @@ def test_hay_una_celda_de_demo_por_ejemplo(tmp_path):
     demos = [c for c in celdas_de_seccion(leer_notebook(tmp_path), "## Demo") if c.startswith("ver_ejemplo(")]
     assert len(demos) == len(ejemplos())
     for celda, ejemplo in zip(demos, ejemplos()):
-        assert repr(ejemplo["audio"]) in celda
-        assert repr(ejemplo["perfil"]) in celda
+        assert celda == llamada_ver_ejemplo(
+            ejemplo["audio"], ejemplo["perfil"], ejemplo["esperado"], ejemplo.get("imagen")
+        )
+
+
+def test_la_celda_pasa_la_imagen_solo_si_el_ejemplo_la_tiene():
+    assert llamada_ver_ejemplo("ejemplos/c1.wav", "lucia", "carta") == (
+        "ver_ejemplo('ejemplos/c1.wav', 'lucia', esperado='carta')"
+    )
+    assert llamada_ver_ejemplo("ejemplos/c2.wav", "lucia", "cinta", "ejemplos/cinta.mp4") == (
+        "ver_ejemplo('ejemplos/c2.wav', 'lucia', esperado='cinta', imagen='ejemplos/cinta.mp4')"
+    )
 
 
 def test_ver_ejemplo_enseña_la_respuesta_y_su_linea_de_registro(tmp_path, monkeypatch, capsys):
@@ -113,23 +142,27 @@ def test_ver_ejemplo_enseña_la_respuesta_y_su_linea_de_registro(tmp_path, monke
     monkeypatch.setitem(sys.modules, "IPython.display", ipython)
 
     registro = tmp_path / "registro.jsonl"
+    imagenes = []
 
-    def atender_de_mentira(audio, perfil):
+    def atender_de_mentira(audio, perfil, imagen=None):
+        imagenes.append(imagen)
         registro.write_text(json.dumps({"eleccion": "carta", "oido": "¿qué puedo comer aquí?"}) + "\n")
         return types.SimpleNamespace(
             oido="¿qué puedo comer aquí?", eleccion="carta",
-            texto="Vale, miro la carta.", audio="respuesta.mp3",
+            texto="Vale, miro la carta.", audio="salidas/c1.mp3",
         )
 
     espacio = {"atender": atender_de_mentira, "PERFILES_DEMO": PERFILES_DEMO, "RUTA_REGISTRO": str(registro)}
     exec(VER_EJEMPLO, espacio)
     espacio["ver_ejemplo"]("ejemplos/c1.wav", "lucia", esperado="carta")
+    espacio["ver_ejemplo"]("ejemplos/c1.wav", "lucia", esperado="carta", imagen="ejemplos/carta.jpg")
 
     salida = capsys.readouterr().out
     assert "Elección: carta (se esperaba carta)" in salida
     assert "Respuesta: Vale, miro la carta." in salida
     assert '"oido": "¿qué puedo comer aquí?"' in salida
-    assert reproducidos == ["ejemplos/c1.wav", "respuesta.mp3"]
+    assert reproducidos == ["ejemplos/c1.wav", "salidas/c1.mp3"] * 2
+    assert imagenes == [None, "ejemplos/carta.jpg"]
 
 
 def test_todos_los_audios_de_la_demo_existen():
@@ -156,6 +189,11 @@ def test_hay_una_celda_por_audio_libre_en_la_prueba_a_ciegas(tmp_path):
         assert celda == (
             f"ver_ejemplo('ejemplos/{libre['audio']}', {libre['perfil']!r}, esperado={libre['esperado']!r})"
         )
+
+
+def test_la_prueba_a_ciegas_usa_las_opciones_nuevas():
+    # Supuesto 4 del design. «Me están choriendo» ya no tiene funcionalidad.
+    assert [l["esperado"] for l in libres()] == ["carta", "ninguna", "preparar", "ninguna", "duda"]
 
 
 def colab_de_mentira(monkeypatch, subidos):
