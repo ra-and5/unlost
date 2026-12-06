@@ -3,7 +3,6 @@ perfil, porque sin idioma Whisper puede transcribir en otro (pasó en hebreo).""
 
 MODELO_WHISPER = "small"
 MODELO_VOZ = "gTTS"
-RUTA_RESPUESTA = "respuesta.mp3"
 
 _whisper = None  # se carga la primera vez que hace falta
 
@@ -24,7 +23,7 @@ def transcribir(audio: str, idioma: str, modelo=None) -> str:
     return resultado["text"].strip()
 
 
-def hablar(texto: str, idioma: str, ruta: str = RUTA_RESPUESTA, tts=None) -> str:
+def hablar(texto: str, idioma: str, ruta: str, tts=None) -> str:
     """Guarda la respuesta hablada en un mp3 y devuelve su ruta.
     gTTS es un servicio de Google y necesita internet."""
     if tts is None:

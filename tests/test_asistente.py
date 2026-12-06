@@ -1,6 +1,7 @@
-"""Un test por criterio de aceptación de la historia 1, con modelos de mentira."""
+"""Un test por criterio de aceptación de elegir funcionalidad (1 a 10), con modelos de mentira."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -36,22 +37,30 @@ class Modelos:
         assert frase == self.frase
         return self.seguridades
 
-    def hablar(self, texto, idioma):
+    def hablar(self, texto, idioma, ruta):
         self.dicho = (texto, idioma)
-        return "respuesta.mp3"
+        Path(ruta).write_text(texto, encoding="utf-8")
+        return ruta
 
 
-def pedir(frase, caso, perfil, tmp_path):
+def pedir(frase, caso, perfil, tmp_path, audio="ejemplos/pregunta.wav", imagen=None):
     modelos = Modelos(frase, SEGURIDADES[caso])
     respuesta = atender(
-        "pregunta.wav",
+        audio,
         perfil,
+        imagen=imagen,
         transcribir=modelos.transcribir,
         puntuar=modelos.puntuar,
         hablar=modelos.hablar,
         ruta_registro=str(tmp_path / "registro.jsonl"),
+        carpeta_salidas=str(tmp_path / "salidas"),
     )
     return respuesta, modelos
+
+
+def lineas_del_registro(tmp_path):
+    texto = (tmp_path / "registro.jsonl").read_text(encoding="utf-8")
+    return [json.loads(linea) for linea in texto.splitlines()]
 
 
 def test_criterio_1_carta(tmp_path):
@@ -100,12 +109,18 @@ def test_criterio_7_transcribe_en_espanol(tmp_path):
     assert modelos.idioma_transcripcion == "es"
 
 
+def test_me_falta_algo_para_el_viaje_es_preparar(tmp_path):
+    # La frase del ejemplo del criterio 7 en la demo (supuesto 2 del design).
+    respuesta, _ = pedir("¿Me falta algo para el viaje a Roma?", "preparar", LUCIA, tmp_path)
+    assert respuesta.eleccion == "preparar"
+
+
 def test_criterio_8_registro(tmp_path):
     pedir("¿qué tiempo hace mañana?", "ninguna", LUCIA, tmp_path)
-    lineas = (tmp_path / "registro.jsonl").read_text(encoding="utf-8").splitlines()
+    lineas = lineas_del_registro(tmp_path)
     assert len(lineas) == 1
 
-    entrada = json.loads(lineas[0])
+    entrada = lineas[0]
     assert entrada["oido"] == "¿qué tiempo hace mañana?"
     assert entrada["idioma"] == "es"
     assert entrada["eleccion"] == "ninguna"
@@ -113,17 +128,43 @@ def test_criterio_8_registro(tmp_path):
     assert "ninguna" in entrada["motivo"]
     assert set(entrada["modelos"]) == {"transcripcion", "clasificacion", "voz"}
     assert entrada["respuesta"].startswith("Eso no lo sé hacer.")
+    assert entrada["imagen"] is None
+    assert entrada["audio_respuesta"] == str(tmp_path / "salidas" / "pregunta.mp3")
     assert "fecha" in entrada
+
+
+def test_la_imagen_llega_al_registro(tmp_path):
+    pedir("¿ya sale mi maleta?", "cinta", LUCIA, tmp_path, imagen="ejemplos/cinta.mp4")
+    assert lineas_del_registro(tmp_path)[0]["imagen"] == "ejemplos/cinta.mp4"
 
 
 def test_criterio_9_contesta_en_voz_alta_en_espanol(tmp_path):
     respuesta, modelos = pedir("¿qué puedo comer aquí?", "carta", LUCIA, tmp_path)
     assert modelos.dicho == ("Vale, miro la carta.", "es")
-    assert respuesta.audio == "respuesta.mp3"
+    assert respuesta.audio == str(tmp_path / "salidas" / "pregunta.mp3")
+
+
+def test_criterio_10_album(tmp_path):
+    respuesta, _ = pedir("hazme el diario del viaje", "album", LUCIA, tmp_path)
+    assert respuesta.eleccion == "album"
+    assert respuesta.texto == "Vale, hago el diario del viaje."
+
+
+def test_dos_peticiones_no_se_pisan(tmp_path):
+    pedir("¿qué puedo comer aquí?", "carta", LUCIA, tmp_path, audio="ejemplos/c1_que_puedo_comer.wav")
+    pedir("¿qué tiempo hace mañana?", "ninguna", LUCIA, tmp_path, audio="ejemplos/c5_que_tiempo_hace.wav")
+
+    salidas = tmp_path / "salidas"
+    assert (salidas / "c1_que_puedo_comer.mp3").read_text(encoding="utf-8") == "Vale, miro la carta."
+    assert (salidas / "c5_que_tiempo_hace.mp3").read_text(encoding="utf-8").startswith("Eso no lo sé hacer.")
+    assert [e["audio_respuesta"] for e in lineas_del_registro(tmp_path)] == [
+        str(salidas / "c1_que_puedo_comer.mp3"),
+        str(salidas / "c5_que_tiempo_hace.mp3"),
+    ]
 
 
 def test_sin_internet_devuelve_el_texto_y_lo_registra(tmp_path):
-    def hablar_sin_internet(texto, idioma):
+    def hablar_sin_internet(texto, idioma, ruta):
         raise ConnectionError("no hay conexión con Google")
 
     modelos = Modelos("¿qué puedo comer aquí?", SEGURIDADES["carta"])
@@ -134,6 +175,7 @@ def test_sin_internet_devuelve_el_texto_y_lo_registra(tmp_path):
         puntuar=modelos.puntuar,
         hablar=hablar_sin_internet,
         ruta_registro=str(tmp_path / "registro.jsonl"),
+        carpeta_salidas=str(tmp_path / "salidas"),
     )
     assert respuesta.texto == "Vale, miro la carta."
     assert respuesta.audio is None
@@ -141,6 +183,7 @@ def test_sin_internet_devuelve_el_texto_y_lo_registra(tmp_path):
     entrada = json.loads((tmp_path / "registro.jsonl").read_text(encoding="utf-8"))
     assert entrada["respuesta"] == "Vale, miro la carta."
     assert entrada["error_voz"] == "ConnectionError: no hay conexión con Google"
+    assert entrada["audio_respuesta"] is None
 
 
 def test_con_voz_el_registro_no_tiene_error(tmp_path):

@@ -13,7 +13,7 @@ models/
 
 # Lo que genera Unlost al ejecutarse
 registro.jsonl
-respuesta.mp3
+salidas/
 
 # Secretos
 .env
