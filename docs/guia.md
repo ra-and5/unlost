@@ -102,9 +102,9 @@ unlost/
 │   ├── voz.py                  oír (Whisper) y hablar (gTTS)
 │   ├── clasificador.py         decidir qué pide (el LLM puntúa, el código decide)
 │   ├── cambio.py               el cambio de moneda, con Frankfurter y una tabla de reserva
-│   ├── carta.py                el color de cada plato, la pregunta al camarero y la recomendación
-│   ├── frases_carta.py         las frases claras de la carta, leídas con una tabla en seis idiomas
-│   ├── lectura_carta.py        de la foto a los platos (EasyOCR y Qwen) y la leyenda de alérgenos
+│   ├── carta.py                decide: el color, la pregunta al camarero y la voz (con Qwen, solo para lo típico)
+│   ├── frases_carta.py         lo que dice cada plato: tabla de frases en seis idiomas, notas y leyenda de alérgenos
+│   ├── lectura_carta.py        lee la foto: EasyOCR, precios y platos
 │   ├── imagen.py               pintar los recuadros de la foto de salida
 │   └── asistente.py            junta todo en una sola función, atender()
 ├── tests/                      un archivo de tests por archivo de unlost/
@@ -246,7 +246,7 @@ Después viene la **prueba a ciegas**, cinco audios de `ejemplos/libres.json` qu
 
 ### Los tests
 
-Hay 184, uno o varios por cada escenario de las specs. En `tests/test_asistente.py` hay un test por cada criterio de la historia (del 1 al 10), con Lucía y Tom, más uno de que dos peticiones no se pisan en `salidas/` y otro de que la imagen llega al registro. Los de la carta están en `test_cambio.py`, `test_carta.py`, `test_lectura_carta.py`, `test_imagen.py` y al final de `test_asistente.py`, con OCR, LLM y cambio de mentira.
+Hay 272, uno o varios por cada escenario de las specs. En `tests/test_asistente.py` hay un test por cada criterio de la historia (del 1 al 10), con Lucía y Tom, más uno de que dos peticiones no se pisan en `salidas/` y otro de que la imagen llega al registro. Los de la carta están en `test_cambio.py`, `test_carta.py`, `test_lectura_carta.py`, `test_imagen.py` y al final de `test_asistente.py`, con OCR, LLM y cambio de mentira.
 
 ### La carta sin sustos, pieza a pieza (rama `f1-carta`)
 
@@ -258,19 +258,19 @@ Es la Historia 2 del diario, con 10 criterios. Están en `openspec/changes/f1-ca
 
 ```
  foto ─► EasyOCR ─► ¿vale? ─► platos ─► qué dice ─► color ─► foto marcada + recomendación por voz
-          (líneas    (precios  (E, A     la carta    (reglas   (salidas/<audio>_<foto>.jpg)
-          con caja)  y nitidez) o B)     (tabla,     en código)
-                                          leyenda
-                                          y Qwen)
+          (líneas    (precios  (E o B)   la carta    (reglas   (salidas/<audio>_<foto>.jpg)
+          con caja)  y nitidez)          (tabla,     en código)
+                                          notas y
+                                          leyenda)
 ```
 
 **1. ¿La foto vale?** (`lectura_carta.py`). Si el OCR no lee ningún precio (un cartel del metro) o lee con poca confianza (una foto movida), Unlost dice que no ve una carta y pide otra. No se inventa platos.
 
-**2. De líneas a platos.** El OCR da líneas sueltas, y un plato son varias (nombre, descripción y precio). Si la carta numera los platos, se agrupa de un número al siguiente (E, lo que sugirió el profesor). Si no, Qwen dice qué líneas van juntas (A). Si su respuesta no vale (deja fuera una línea con precio, repite una o no es JSON), se agrupa por posición hasta cada precio (B). El registro apunta qué método se usó.
+**2. De líneas a platos.** El OCR da líneas sueltas, y un plato son varias (nombre, descripción y precio). Si la carta numera los platos, se agrupa de un número al siguiente (E, lo que sugirió el profesor). Si no, se agrupa por posición, cada plato hasta su precio (B). El registro apunta qué método se usó. Antes había un camino A en el que Qwen decía qué líneas iban juntas, y se quitó con el recorte del código del 07/12, porque Qwen no sabía leer la carta.
 
-**3. Qué dice la carta de cada plato** (`frases_carta.py`, cambio `f1-frases-carta`). Primero lo lee **el código** con una tabla de frases en seis idiomas (italiano, español, inglés, francés, alemán y portugués). «senza glutine» o «gluten free» dicen que no lleva gluten, «contiene glutine» o nombrar el gluten sin negarlo dicen que sí. Nombrar un fruto seco («pistacchio») es decir que lo lleva. «vegetariano» dice que es vegetariano, y la carne o el pescado que se nombran («carne», «guanciale») que no. Lo negado no cuenta («pasta senza glutine», «senza carne»), y si hay una frase de cada tipo, gana que lo lleva. Las notas que valen para todos los platos («Nessun piatto contiene frutta a guscio, tranne il n. 7») se aplican donde el plato no dice nada, menos a los de la excepción. El idioma de la carta sale de esas mismas frases. **Después, Qwen**, solo para los platos que aún pueden cambiar de color y solo en lo que la tabla no aclara. Tiene que citar las palabras de la carta, la cita tiene que estar tal cual en el plato o en una nota y además nombrar la restricción («glutine», «vegetariano»…). Si no, cuenta como «no dice». **Por qué.** El 07/12 probamos Qwen 1.5B con la carta preparada de tres formas y falló en las tres (está en el notebook y en `docs/decisiones.md`). Encuentra la frase pero no sabe qué significa, y lo que afecta a la salud no puede depender de eso. Con el OCR de verdad y sin LLM, la carta preparada da los 7 colores esperados con Lucía y con Tom.
+**3. Qué dice la carta de cada plato** (`frases_carta.py`, cambio `f1-frases-carta`). Lo lee **solo el código** con una tabla de frases en seis idiomas (italiano, español, inglés, francés, alemán y portugués). «senza glutine» o «gluten free» dicen que no lleva gluten, «contiene glutine» o nombrar el gluten sin negarlo dicen que sí. Nombrar un fruto seco («pistacchio») es decir que lo lleva. «vegetariano» dice que es vegetariano, y la carne o el pescado que se nombran («carne», «guanciale») que no. Lo negado no cuenta («pasta senza glutine», «senza carne»), y si hay una frase de cada tipo, gana que lo lleva. Las notas que valen para todos los platos («Nessun piatto contiene frutta a guscio, tranne il n. 7») se aplican donde el plato no dice nada, menos a los de la excepción. El idioma de la carta sale de esas mismas frases. Lo que no aclaran ni la tabla, ni las notas, ni la leyenda, se queda en «no dice» y sale gris con su pregunta al camarero. **Por qué.** El 07/12 probamos Qwen 1.5B con la carta preparada de tres formas y falló en las tres. En la comparación de modelos de Colab, ni el de 3B ni el de 7B en 4 bits pasaron de 3 de 7 (está en el notebook y en `docs/decisiones.md`). Encuentran la frase pero no saben qué significa, y lo que afecta a la salud no puede depender de eso. Con el OCR de verdad y sin LLM, la carta preparada da los 7 colores esperados con Lucía y con Tom.
 
-**3 bis. La leyenda de alérgenos por números** (cambio `f1-leyenda-alergenos`). Muchas cartas italianas no escriben «senza glutine» en cada plato. Ponen al lado los números de sus alérgenos, «(1, 7, 12)» o «- 3, 7», y al pie la leyenda de los 14 del Reglamento (UE) 1169/2011, «(1) glutine … (8) frutta guscio». Si la foto trae esa leyenda (una línea habla de alérgenos o del 1169), **el código** busca en ella el número de cada alergia del perfil, con una tabla fija de cómo se escribe en seis idiomas. Lee el número de la foto y no supone el orden del reglamento. Después mira la lista de cada plato.
+**3 bis. La leyenda de alérgenos por números** (cambio `f1-leyenda-alergenos`). Muchas cartas italianas no escriben «senza glutine» en cada plato. Ponen al lado los números de sus alérgenos, «(1, 7, 12)» o «- 3, 7», y al pie la leyenda de los 14 del Reglamento (UE) 1169/2011, «(1) glutine … (8) frutta guscio». Si la foto trae esa leyenda (una línea habla de alérgenos o del 1169), **el código** busca en ella el número de cada alergia del perfil, con las palabras que nombran cada alergia en la tabla de frases, que tiene también la forma del reglamento («cereali contenenti glutine»). Lee el número de la foto y no supone el orden del reglamento. Después mira la lista de cada plato.
 
 | El plato | Lo que dice la carta |
 |---|---|
@@ -278,7 +278,7 @@ Es la Historia 2 del diario, con 10 criterios. Están en `openspec/changes/f1-ca
 | Con lista y con el número («(1, 7)») | Lo lleva, no apto |
 | Sin lista, o la carta sin leyenda | Lo de antes, y si nada lo aclara, «no dice» |
 
-Si el LLM cita que un plato lleva algo y la leyenda dice que no, gana que lo lleva, porque la salud va primero. Las líneas de la leyenda se apartan antes de juntar los platos, porque en una carta numerada se pegarían al último y sus números lo dejarían en rojo. Las listas también se quitan del nombre del plato, para que la voz no diga «Tiramisù - 3, 7». El registro apunta la entrada de la leyenda de cada alergia, y la cita del plato es su lista junto a esa entrada, por ejemplo «(1, 7) · (1) glutine». **Por qué sin el LLM.** Es una regla fija que se lee con el código, y así no depende de que Qwen sepa qué es el «1».
+Si una frase dice que un plato lleva algo y la leyenda dice que no, gana que lo lleva, porque la salud va primero. Las líneas de la leyenda se apartan antes de juntar los platos, porque en una carta numerada se pegarían al último y sus números lo dejarían en rojo. Las listas también se quitan del nombre del plato, para que la voz no diga «Tiramisù - 3, 7». El registro apunta la entrada de la leyenda de cada alergia, y la cita del plato es su lista junto a esa entrada, por ejemplo «(1, 7) · (1) glutine». **Por qué sin el LLM.** Es una regla fija que se lee con el código, y así no depende de que Qwen sepa qué es el «1».
 
 **4. El color, con reglas en código.** Primero la salud y después el precio.
 
@@ -293,9 +293,9 @@ La pregunta al camarero sale de frases fijas en seis idiomas (y en inglés para 
 
 **5. El precio en tu moneda** (`cambio.py`). Se pide el cambio del día a **Frankfurter** (tipos del Banco Central Europeo, gratis y sin clave, comprobado el 07/12). Si no responde, se usa una tabla fija con su fecha y Unlost sigue funcionando. El registro apunta si el cambio salió de la web o de la tabla. Se ve como «12 € ≈ 10,01 £». Tom tiene 12 £ por plato, unos 14,40 €, así que con la misma carta que Lucía le salen platos amarillos.
 
-**6. La recomendación por voz** (`carta.py`). De los platos verdes, Qwen dice cuáles son típicos del destino del perfil y da una línea de qué es cada uno. El resto de la frase (vegetariano, sin gluten según la carta, el precio) lo escribe el código. La línea de Qwen solo puede decir qué es el plato y de dónde viene («un plato típico de pasta romana»). Si nombra un ingrediente (o dice «con»), un alérgeno, la dieta o lo que cita la carta, o repite una palabra del nombre del plato («un plato típico de tonnarella» para los tonnarelli), se descarta y el plato se recomienda sin ella. Lo pide también el prompt. Lo de los ingredientes viene de la prueba con Qwen 1.5B del 07/12, que dijo «tonnarellis italianos con queso y pimienta». La voz dice **todos los verdes**, primero los típicos y después los demás del más barato al más caro. Los tres primeros llevan su frase con el porqué y los demás se nombran («También puedes pedir…»). Antes solo se recomendaban los que Qwen daba por típicos, y en Colab la voz se callaba el carciofi. Qwen ordena, pero no decide qué se calla.
+**6. La recomendación por voz** (`carta.py`). La voz dice **todos los verdes**. Qwen solo responde cuáles son típicos del destino del perfil, y esos van primero, con «típico de Roma». Los demás van del más barato al más caro. Los tres primeros llevan su porqué (vegetariano, sin gluten según la carta, el precio) y los demás se nombran («También puedes pedir…»). Todo lo que se dice lo escribe el código, así que la voz nunca nombra un ingrediente (criterio 8). **Por qué así.** Al principio Qwen escribía una línea por plato y el código la filtraba (ingredientes, alérgenos, idioma, nombre repetido). Salieron «tonnarellis italianos con queso y pimienta» y «un plato típico de tonnarella», y en Colab casi todas acababan descartadas y la voz se callaba verdes. Con el recorte del código del 07/12, la frase pasó a escribirla el código.
 
-> «Te recomiendo Cacio e pepe, pasta típica de Roma: es vegetariano y no lleva gluten según la carta, y cuesta 12 €.»
+> «Te recomiendo Cacio e pepe, típico de Roma: es vegetariano y no lleva gluten según la carta, y cuesta 12 €.»
 
 **7. La foto marcada** (`imagen.py`). Un recuadro del color de cada plato con su precio, o con el «?» y la pregunta, en `salidas/<nombre del audio>_<nombre de la foto>.jpg`, para que la misma pregunta con varias cartas no se pise. `imagen.py` no sabe nada de cartas, así que lo pueden usar las demás funcionalidades.
 
@@ -511,6 +511,7 @@ Cada funcionalidad sigue el mismo ciclo que la base.
 - Cada tarea, su test y su commit. Nada se marca como hecho sin un test que pase o una salida que lo demuestre.
 - El notebook no se edita a mano.
 - Las cuentas y las reglas las hace el código. El LLM interpreta y explica, pero no decide solo.
+- El código, lo más corto y simple posible, para poder defenderlo y encontrar cada cosa rápido. El profesor avisó el 07/12 de que el código largo generado por IA se nota.
 - Si falta un dato o la confianza es baja, Unlost lo dice en vez de inventar.
 - Lo mínimo que cumpla los criterios. Nada que no pida la historia.
 
