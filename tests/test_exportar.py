@@ -5,6 +5,8 @@ from pathlib import Path
 
 from exportar_notebook import (
     CARTA,
+    COMPARACION_EN_LA_ENTREGA,
+    construir_comparacion,
     COMPARAR_MODELOS,
     INSTALAR_4_BITS,
     INTENTO_QWEN,
@@ -378,11 +380,21 @@ def test_el_intento_con_qwen_va_antes_de_los_ejemplos_de_la_carta(tmp_path):
         assert fallo in INTENTO_QWEN
 
 
-def test_la_comparacion_de_modelos_va_despues_de_los_ejemplos_con_su_instalacion(tmp_path):
-    codigos = celdas_de_seccion(leer_notebook(tmp_path), "## La carta sin sustos")
-    comparacion = codigos.index(COMPARAR_MODELOS + "\n\ncomparar_modelos()\n")
-    assert codigos[comparacion - 1] == INSTALAR_4_BITS
-    assert codigos[comparacion - 2].startswith("ver_ejemplo('ejemplos/c12_what_can_i_order.wav'")
+def test_la_comparacion_de_modelos_no_va_en_el_cuaderno_de_entrega(tmp_path):
+    entrega = leer_notebook(tmp_path)
+    codigos = celdas_de_codigo(entrega)
+    assert not any("comparar_modelos(" in c or "bitsandbytes" in c for c in codigos)
+    textos = ["".join(c["source"]) for c in entrega["cells"] if c["cell_type"] == "markdown"]
+    assert COMPARACION_EN_LA_ENTREGA in textos
+    assert "cuadernos/comparar_modelos.ipynb" in COMPARACION_EN_LA_ENTREGA
+
+
+def test_el_cuaderno_aparte_lleva_el_codigo_y_la_comparacion(tmp_path):
+    ruta = exportar(tmp_path / "comparar_modelos.ipynb", construir=construir_comparacion)
+    codigos = celdas_de_codigo(json.loads(ruta.read_text(encoding="utf-8")))
+    for nombre in ORDEN:  # todo el código de unlost, para que el cuaderno funcione solo
+        assert sin_imports_internos((RAIZ / "unlost" / f"{nombre}.py").read_text(encoding="utf-8")) in codigos
+    assert codigos[-3:] == [SUBIR_EJEMPLOS, INSTALAR_4_BITS, COMPARAR_MODELOS + "\n\ncomparar_modelos()\n"]
 
 
 def test_comparar_modelos_saca_aciertos_y_tiempo_de_carga(monkeypatch, capsys):

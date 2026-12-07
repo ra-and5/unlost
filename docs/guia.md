@@ -111,6 +111,7 @@ unlost/
 ├── scripts/exportar_notebook.py  genera el notebook de entrega
 ├── ejemplos/                   los audios de la demo, ejemplos.json (con su frase) y libres.json (prueba a ciegas)
 ├── entrega/unlost.ipynb        el notebook que se entrega (generado, sin salidas todavía)
+├── cuadernos/comparar_modelos.ipynb  la comparación de Qwen 1.5B, 3B y 7B con la carta (generado, no se entrega)
 ├── salidas/                    la respuesta hablada de cada petición, con el nombre de su audio (se genera, no se sube)
 ├── openspec/
 │   ├── config.yaml             contexto y reglas del proyecto

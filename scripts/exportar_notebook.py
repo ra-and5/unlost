@@ -14,6 +14,8 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 SALIDA = RAIZ / "entrega" / "unlost.ipynb"
+# La comparación de modelos de la 6.2 va en un cuaderno aparte, que no se entrega.
+SALIDA_COMPARACION = RAIZ / "cuadernos" / "comparar_modelos.ipynb"
 
 # Orden en que se usan las piezas. Cada una solo usa las de antes.
 ORDEN = ["perfil", "registro", "voz", "clasificador", "cambio", "carta", "frases_carta", "lectura_carta", "imagen", "asistente"]
@@ -210,9 +212,17 @@ RESULTADO_COMPARACION = """**Resultado en Colab (T4), 07/12.**
 | Qwen2.5-3B | 3 | 0 | 108 |
 | Qwen2.5-7B en 4 bits | 2 | 0 | 406 |
 
-**Por qué Tom saca 0.** Lo único que dice que los platos del 1 al 6 no llevan frutos secos es la nota del pie, «Nessun piatto contiene frutta a guscio, tranne il n. 7», y en esa ejecución no se le pasaba a Qwen. Ahora se le pasa, pero en la CPU Qwen 1.5B sigue dando 0 de 7. Responde con los nombres de los platos como claves («carciofi», «tonnarelli») en vez de «frutos secos», y todo se queda en «no dice». Al volver a ejecutar la celda, los números de Tom con 3B y 7B pueden cambiar.
+**Por qué Tom saca 0.** Lo único que dice que los platos del 1 al 6 no llevan frutos secos es la nota del pie, «Nessun piatto contiene frutta a guscio, tranne il n. 7», y en esa ejecución no se le pasaba a Qwen. Ahora se le pasa, pero en la CPU Qwen 1.5B sigue dando 0 de 7. Responde con los nombres de los platos como claves («carciofi», «tonnarelli») en vez de «frutos secos», y todo se queda en «no dice». Al volver a ejecutar la comparación, los números de Tom con 3B y 7B pueden cambiar.
 
 **Conclusión.** Un modelo mayor no arregla la lectura. El de 7B tarda casi 60 veces más en cargar que el de 1,5B y acierta menos que el de 3B. Eso justifica la tabla de frases, que con la misma carta acierta los 7 platos con los dos."""
+
+# Lo que queda de la comparación en el cuaderno de entrega: solo el resultado.
+COMPARACION_EN_LA_ENTREGA = (
+    "#### Comparación de modelos\n\n"
+    "La misma carta preparada, solo con el LLM y sin la tabla de frases, con Qwen2.5-1.5B (el de la base), "
+    "Qwen2.5-3B y Qwen2.5-7B en 4 bits. Es solo una comparación, y su código está en "
+    "`cuadernos/comparar_modelos.ipynb`, que no se entrega.\n\n" + RESULTADO_COMPARACION
+)
 
 NOMBRES = {"lucia": "Lucía", "tom": "Tom"}
 
@@ -277,15 +287,7 @@ def celdas_de_la_carta(raiz: Path) -> list[dict]:
         celdas.append(celda_markdown(f"#### {NOMBRES[ejemplo['perfil']]} dice «{ejemplo['frase']}»"))
         celdas.append(celda_codigo(llamada_ver_ejemplo(
             ejemplo["audio"], ejemplo["perfil"], "carta", ejemplo["imagen"], ejemplo["esperado"])))
-    celdas.append(celda_markdown(
-        "#### Comparación de modelos\n\n"
-        "La misma carta preparada, solo con el LLM y sin la tabla de frases, con Qwen2.5-1.5B (el de la base), "
-        "Qwen2.5-3B y Qwen2.5-7B en 4 bits. Sale cuántos platos de 7 acierta cada uno con Lucía y con Tom y "
-        "cuánto tarda en cargar. Es solo una comparación. La base sigue leyendo con la tabla de frases, y "
-        "al acabar vuelve a cargar su modelo.\n\n" + RESULTADO_COMPARACION
-    ))
-    celdas.append(celda_codigo(INSTALAR_4_BITS))
-    celdas.append(celda_codigo(COMPARAR_MODELOS + "\n\ncomparar_modelos()\n"))
+    celdas.append(celda_markdown(COMPARACION_EN_LA_ENTREGA))
 
     celdas.append(celda_markdown(
         "### Pruebas con cartas reales de Roma\n\n"
@@ -294,7 +296,10 @@ def celdas_de_la_carta(raiz: Path) -> list[dict]:
         "esperados. Se ve qué hace Unlost con cartas que no hemos preparado nosotros, con sus "
         "columnas, sus fotos torcidas y sus leyendas de alérgenos.\n\n"
         "**Límite conocido.** En la carta de Mama Eat los platos vegetarianos llevan un icono de hoja, "
-        "y el OCR no lee iconos. Para Lucía la carta no dice que sean vegetarianos y salen grises."
+        "y el OCR no lee iconos. Para Lucía la carta no dice que sean vegetarianos y salen grises.\n\n"
+        "**Límite conocido.** Rione 13 tiene cuatro columnas y la foto está en ángulo, así que el OCR mezcla "
+        "platos de columnas distintas y lee mal los nombres. Su leyenda de alérgenos mide unos 8 píxeles de "
+        "alto y el OCR no la lee ni ampliada, así que los números de los platos no se pueden usar."
     ))
     for real in carta["cartas_reales"]:
         celdas.append(celda_markdown(f"#### {real['restaurante']} · {NOMBRES[real['perfil']]}"))
@@ -317,6 +322,44 @@ def sin_imports_internos(codigo: str) -> str:
     return "".join(l for l in lineas if not l.startswith("from unlost."))
 
 
+def celdas_del_codigo(raiz: Path) -> list[dict]:
+    """La instalación y un título y una celda por archivo de unlost/, en orden."""
+    celdas = [celda_codigo(INSTALACION)]
+    for numero, nombre in enumerate(ORDEN, start=1):
+        codigo = (raiz / "unlost" / f"{nombre}.py").read_text(encoding="utf-8")
+        descripcion = ast.get_docstring(ast.parse(codigo)) or ""
+        celdas.append(celda_markdown(f"## {numero}. `{nombre}.py`\n\n{descripcion}"))
+        celdas.append(celda_codigo(sin_imports_internos(codigo)))
+    return celdas
+
+
+def notebook(celdas: list[dict]) -> dict:
+    return {
+        "cells": celdas,
+        "metadata": {
+            "accelerator": "GPU",
+            "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+            "language_info": {"name": "python"},
+        },
+        "nbformat": 4,
+        "nbformat_minor": 4,
+    }
+
+
+def construir_comparacion(raiz: Path = RAIZ) -> dict:
+    """El cuaderno aparte de la comparación de modelos. No se entrega."""
+    celdas = [celda_markdown(
+        "# Unlost · comparación de modelos\n\n"
+        "No se entrega. Pasa la carta preparada por Qwen2.5-1.5B, Qwen2.5-3B y Qwen2.5-7B en 4 bits, solo con "
+        "el LLM y sin la tabla de frases, y saca cuántos platos de 7 acierta cada uno con Lucía y con Tom y "
+        "cuánto tarda en cargar. Se genera con `scripts/exportar_notebook.py` y hay que ejecutarlo con GPU."
+    )]
+    celdas += celdas_del_codigo(raiz)
+    celdas += [celda_markdown("## Comparación"), celda_codigo(SUBIR_EJEMPLOS), celda_codigo(INSTALAR_4_BITS),
+               celda_codigo(COMPARAR_MODELOS + "\n\ncomparar_modelos()\n")]
+    return notebook(celdas)
+
+
 def construir_notebook(raiz: Path = RAIZ) -> dict:
     celdas = [
         celda_markdown(
@@ -325,13 +368,8 @@ def construir_notebook(raiz: Path = RAIZ) -> dict:
             "Este notebook se genera con `scripts/exportar_notebook.py` a partir del repositorio. "
             "Hay que ejecutarlo con GPU."
         ),
-        celda_codigo(INSTALACION),
     ]
-    for numero, nombre in enumerate(ORDEN, start=1):
-        codigo = (raiz / "unlost" / f"{nombre}.py").read_text(encoding="utf-8")
-        descripcion = ast.get_docstring(ast.parse(codigo)) or ""
-        celdas.append(celda_markdown(f"## {numero}. `{nombre}.py`\n\n{descripcion}"))
-        celdas.append(celda_codigo(sin_imports_internos(codigo)))
+    celdas += celdas_del_codigo(raiz)
 
     celdas.append(
         celda_markdown(
@@ -370,25 +408,16 @@ def construir_notebook(raiz: Path = RAIZ) -> dict:
         celdas.append(celda_markdown(f"### Libre {numero} · {NOMBRES[libre['perfil']]}"))
         celdas.append(celda_codigo(llamada_ver_ejemplo(audio, libre["perfil"], libre["esperado"])))
 
-    return {
-        "cells": celdas,
-        "metadata": {
-            "accelerator": "GPU",
-            "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
-            "language_info": {"name": "python"},
-        },
-        "nbformat": 4,
-        "nbformat_minor": 4,
-    }
+    return notebook(celdas)
 
 
-def exportar(salida: Path = SALIDA, raiz: Path = RAIZ) -> Path:
+def exportar(salida: Path = SALIDA, raiz: Path = RAIZ, construir=construir_notebook) -> Path:
     salida.parent.mkdir(parents=True, exist_ok=True)
-    notebook = construir_notebook(raiz)
-    salida.write_text(json.dumps(notebook, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    salida.write_text(json.dumps(construir(raiz), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return salida
 
 
 if __name__ == "__main__":
     ruta = exportar(Path(sys.argv[1]) if len(sys.argv) > 1 else SALIDA)
     print(f"Notebook escrito en {ruta}")
+    print(f"Comparación de modelos escrita en {exportar(SALIDA_COMPARACION, construir=construir_comparacion)}")
