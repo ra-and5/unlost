@@ -11,6 +11,7 @@ Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `sc
 - [x] 2.1 `unlost/carta.py` con el color de cada plato a partir de lo que la carta dice de cada alérgeno y de la dieta (`sí`, `no` o `no dice`) y del precio convertido, con su motivo (decisión 4, supuestos 5 y 10). Hecho cuando `tests/test_carta.py` pasa con un test por criterio 1, 2, 3 y 4 con Lucía, el 5 con Tom y uno de un plato sin precio.
 - [x] 2.2 La pregunta para el camarero con sus plantillas por idioma y alérgeno o dieta (decisión 7, supuesto 7). Hecho cuando `tests/test_carta.py` pasa con «Questo piatto contiene glutine?» para el criterio 4, una pregunta por cada idioma de las plantillas y la vuelta al inglés para un idioma sin plantilla.
 - [x] 2.3 La recomendación hablada compuesta por el código, con la línea del LLM filtrada (decisión 8, supuestos 6 y 11). Hecho cuando `tests/test_carta.py` pasa con el criterio 7 en español y en inglés, el criterio 8 (una línea que nombra el gluten o un ingrediente se descarta y el plato se recomienda sin ella), el máximo de 3, el caso sin típicos y el caso sin verdes.
+- [x] 2.4 La línea de Qwen no puede nombrar ningún ingrediente, ni en el prompt ni en el filtro (criterio 8). Sale de la prueba con Qwen 1.5B del 07/12, que dijo «tonnarellis italianos con queso y pimienta». Hecho cuando `tests/test_carta.py` pasa con esa línea descartada, una sin «con», una en inglés y «un plato típico de pasta romana» aceptada, y `tests/test_lectura_carta.py` con el prompt que prohíbe los ingredientes.
 
 ## 3. Leer la carta de la foto
 

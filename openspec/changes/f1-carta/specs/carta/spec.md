@@ -65,7 +65,7 @@ El sistema SHALL contestar por voz, en el idioma del perfil, recomendando platos
 
 #### Scenario: 8. La recomendación no habla de ingredientes
 - **WHEN** el modelo de lenguaje describe un plato recomendado
-- **THEN** la línea solo dice qué es y de dónde viene, y si menciona un alérgeno o un ingrediente del perfil se descarta y el plato se recomienda sin ella
+- **THEN** la línea solo dice qué es y de dónde viene («un plato típico de pasta romana»), y si nombra un ingrediente («con queso y pimienta»), un alérgeno o la dieta del perfil, se descarta y el plato se recomienda sin ella
 
 ### Requirement: Foto que no vale
 Si la foto está borrosa o no es una carta, el sistema SHALL decirlo en el idioma del perfil y pedir otra foto, sin pintar ni inventarse ningún plato.

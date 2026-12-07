@@ -154,10 +154,10 @@ def test_criterio_7_recomendacion_en_espanol():
 
 def test_criterio_7_tom_en_ingles_con_el_precio_en_libras():
     platos = [verde("Bacalhau à Brás", 14, TOM, A_LIBRAS)]
-    describir = describe({"Bacalhau à Brás": {"tipico": True, "linea": "a classic Lisbon cod dish"}})
+    describir = describe({"Bacalhau à Brás": {"tipico": True, "linea": "a classic dish from Lisbon"}})
     texto = recomendacion(platos, TOM, A_LIBRAS, "EUR", describir)
     assert texto == (
-        "I recommend Bacalhau à Brás, a classic Lisbon cod dish: "
+        "I recommend Bacalhau à Brás, a classic dish from Lisbon: "
         "it has no nuts according to the menu, and it costs 14 € ≈ 11.68 £."
     )
     assert describir.preguntado == (["Bacalhau à Brás"], "Lisboa", "en")
@@ -176,6 +176,9 @@ def test_solo_se_recomiendan_los_verdes():
     "plato vegetariana de la casa",           # habla de su dieta
     "pasta romana con senza glutine",         # repite lo que la carta cita
     "x" * 101,                                # demasiado larga
+    "tonnarellis italianos con queso y pimienta",  # la que dio Qwen 1.5B el 07/12
+    "pasta romana de queso",                  # nombra un ingrediente sin «con»
+    "a Roman pasta with cheese",              # en inglés
 ])
 def test_criterio_8_la_linea_que_habla_de_ingredientes_se_descarta(linea):
     plato = verde("Cacio e pepe", 12)
@@ -231,3 +234,18 @@ def test_sin_verdes_en_ingles_y_en_plural():
         "There are 2 you can eat but they go over your budget. "
         "There is 1 the menu doesn't make clear, and you can ask the waiter."
     )
+
+
+@pytest.mark.parametrize("linea", ["un plato típico de pasta romana", "pasta típica de Roma", "a classic Roman pasta"])
+def test_criterio_8_la_linea_que_solo_dice_que_es_y_de_donde_viene_vale(linea):
+    texto = recomendacion([verde("Cacio e pepe", 12)], LUCIA, EUROS, "EUR",
+                          describe({"Cacio e pepe": {"tipico": True, "linea": linea}}))
+    assert texto.startswith(f"Te recomiendo Cacio e pepe, {linea}:")
+
+
+def test_el_ingrediente_se_busca_como_palabra_entera_y_sin_tildes():
+    from unlost.carta import nombra_un_ingrediente
+
+    assert nombra_un_ingrediente("plato con jamon")         # el LLM se come la tilde
+    assert not nombra_un_ingrediente("un clásico de Roma")  # «clásico» no es «con»
+    assert not nombra_un_ingrediente("a classic dish from Lisbon")  # «classic» no es «ham»

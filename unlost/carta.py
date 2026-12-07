@@ -2,6 +2,8 @@
 el perfil del viajero. El LLM lee la carta, pero el color lo pone el código, y
 lo que la carta no dice no se adivina."""
 
+import re
+import unicodedata
 from dataclasses import dataclass, field
 
 from unlost.cambio import Cambio, importe, precio_convertido
@@ -186,10 +188,45 @@ def _porque(plato: Plato, perfil: Perfil, cambio: Cambio | None, moneda: str | N
     return texto
 
 
+# La línea del LLM solo dice qué es el plato y de dónde viene («un plato típico
+# de pasta romana»), nunca con qué está hecho (criterio 8). Va en el idioma del
+# perfil, así que bastan español e inglés. «con» y «with» delatan una lista de
+# ingredientes aunque el ingrediente no esté en la tabla.
+INGREDIENTES_LINEA = {
+    "es": ["con", "relleno", "rellena", "queso", "quesos", "pimienta", "tomate", "tomates", "huevo", "huevos",
+           "nata", "crema", "mantequilla", "aceite", "ajo", "cebolla", "harina", "leche", "carne", "pescado",
+           "marisco", "bacalao", "atún", "anchoas", "pollo", "cerdo", "ternera", "cordero", "jamón", "panceta",
+           "guanciale", "beicon", "tocino", "chorizo", "salchicha", "setas", "champiñones", "alcachofa",
+           "alcachofas", "berenjena", "calabacín", "patata", "patatas", "pecorino", "parmesano", "mozzarella",
+           "ricotta", "albahaca", "pistacho", "pistachos", "nueces", "almendras", "avellanas", "chocolate",
+           "azúcar", "salsa", "gambas", "mejillones", "almejas", "trufa", "especias", "hierbas"],
+    "en": ["with", "filled", "stuffed", "topped", "cheese", "pepper", "tomato", "tomatoes", "egg", "eggs",
+           "cream", "butter", "oil", "garlic", "onion", "flour", "milk", "meat", "fish", "seafood", "cod", "tuna",
+           "anchovies", "chicken", "pork", "beef", "lamb", "ham", "bacon", "sausage", "mushroom", "mushrooms",
+           "artichoke", "artichokes", "aubergine", "eggplant", "zucchini", "courgette", "potato", "potatoes",
+           "pecorino", "parmesan", "mozzarella", "ricotta", "basil", "pistachio", "nuts", "almonds", "chocolate",
+           "sugar", "sauce", "prawns", "shrimp", "truffle", "spices", "herbs"],
+}
+
+
+def _plano(texto: str) -> str:
+    """En minúsculas y sin tildes, para comparar palabras."""
+    return "".join(c for c in unicodedata.normalize("NFKD", texto.lower()) if not unicodedata.combining(c))
+
+
+def nombra_un_ingrediente(linea: str) -> bool:
+    palabras = set(re.findall(r"[^\W\d_]+", _plano(linea)))
+    return any(_plano(i) in palabras for lista in INGREDIENTES_LINEA.values() for i in lista)
+
+
 def linea_valida(linea, plato: Plato, perfil: Perfil) -> bool:
-    """La línea del LLM no puede hablar de alérgenos ni de la dieta del perfil
-    ni repetir lo que la carta cita del plato (criterio 8), y tiene que ser corta."""
+    """La línea del LLM solo puede decir qué es el plato y de dónde viene
+    (criterio 8). No puede nombrar ingredientes, ni alérgenos ni la dieta del
+    perfil, ni repetir lo que la carta cita del plato, y tiene que ser corta. Si
+    no vale, el plato se recomienda sin ella."""
     if not isinstance(linea, str) or not linea.strip() or len(linea) > 100:
+        return False
+    if nombra_un_ingrediente(linea):
         return False
     texto = linea.lower()
     prohibidas = set(restricciones(perfil)) | {NOMBRES_EN.get(r, r) for r in restricciones(perfil)}

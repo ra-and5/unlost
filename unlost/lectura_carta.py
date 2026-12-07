@@ -452,8 +452,9 @@ NOMBRE_IDIOMA = {"es": "español", "en": "inglés"}
 def describir_con_qwen(nombres: list[str], destino: str, idioma: str):
     return preguntar_al_llm(
         f"Para cada plato, di si es típico de {destino} y escribe una línea corta en "
-        f"{NOMBRE_IDIOMA.get(idioma, idioma)} que diga qué es y de dónde viene, sin "
-        "ingredientes ni alérgenos. Responde solo con JSON, por ejemplo "
-        '{"Cacio e pepe": {"tipico": true, "linea": "pasta típica de Roma"}}.',
+        f"{NOMBRE_IDIOMA.get(idioma, idioma)} que diga solo qué tipo de plato es y de dónde viene, "
+        "por ejemplo «un plato típico de pasta romana». No nombres ningún ingrediente (ni queso, ni "
+        "pimienta, ni carne, ni ninguno) ni alérgenos, y no uses «con». Responde solo con JSON, por ejemplo "
+        '{"Cacio e pepe": {"tipico": true, "linea": "un plato típico de pasta romana"}}.',
         "\n".join(nombres),
     )

@@ -471,3 +471,13 @@ def test_no_se_pregunta_por_un_plato_ya_en_rojo_ni_por_uno_ya_aclarado():
 def test_si_la_tabla_lo_aclara_todo_no_se_pregunta_al_llm():
     claro = Plato("Cacio", texto="Cacio senza glutine vegetariano", dice={"gluten": APTO, "vegetariana": APTO})
     assert leer_lo_que_dice([claro], [], LUCIA, lambda t, b: pytest.fail("no hacía falta el LLM")) is None
+
+
+def test_el_prompt_de_la_descripcion_prohibe_los_ingredientes(monkeypatch):
+    import unlost.lectura_carta as lectura
+
+    preguntado = {}
+    monkeypatch.setattr(lectura, "preguntar_al_llm", lambda instrucciones, contenido: preguntado.update(i=instrucciones))
+    lectura.describir_con_qwen(["Tonnarelli cacio e pepe"], "Roma", "es")
+    assert "No nombres ningún ingrediente" in preguntado["i"]
+    assert "un plato típico de pasta romana" in preguntado["i"]
