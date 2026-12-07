@@ -217,7 +217,7 @@ def modelos_carta(textos=CARTA_ROMANA, confianza=0.95, cambio_falla=False):
             raise OSError("sin conexión")
         return {"date": "2026-12-04", "rates": {a: 0.83413}}
 
-    return ModelosCarta(leer, lambda textos: pytest.fail("la carta está numerada"), tipicos, pedir_cambio)
+    return ModelosCarta(leer, tipicos, pedir_cambio)
 
 
 @pytest.fixture
@@ -397,7 +397,7 @@ def modelos_de_la_carta_preparada():
     def sin_red(de, a):
         raise OSError("sin red")
 
-    return ModelosCarta(lambda imagen: list(OCR_CARTA_PREPARADA), llm_que_no_responde, llm_que_no_responde, sin_red)
+    return ModelosCarta(lambda imagen: list(OCR_CARTA_PREPARADA), llm_que_no_responde, sin_red)
 
 
 @pytest.mark.parametrize("quien", ["lucia", "tom"])

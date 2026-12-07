@@ -1,6 +1,6 @@
 """Leer la carta de la foto. El OCR da líneas sueltas con su caja, y aquí se
-juntan en platos: por el número del plato si la carta los numera, con el LLM si
-no, y por posición si la respuesta del LLM no vale."""
+juntan en platos: por el número del plato si la carta los numera y, si no, por
+posición, cada plato hasta su precio."""
 
 import json
 import re
@@ -159,33 +159,6 @@ def _hasta_el_salto(grupo: list[Linea]) -> list[Linea]:
     return grupo
 
 
-def con_el_llm(lineas: list[Linea], agrupar) -> list[Plato] | None:
-    """A. El LLM recibe las líneas numeradas y devuelve qué líneas forman cada
-    plato. None si la respuesta no vale: no es una lista de listas de números
-    válidos, repite una línea o deja fuera una línea con precio."""
-    ordenadas = _en_orden(lineas)
-    try:
-        grupos = agrupar([l.texto for l in ordenadas])
-    except Exception:
-        return None
-    if not isinstance(grupos, list) or not grupos:
-        return None
-    vistas = []
-    for grupo in grupos:
-        if not isinstance(grupo, list) or not grupo:
-            return None
-        for i in grupo:
-            if not isinstance(i, int) or isinstance(i, bool) or not 0 <= i < len(ordenadas):
-                return None
-        vistas += grupo
-    if len(vistas) != len(set(vistas)):
-        return None
-    con_precio = {i for i, l in enumerate(ordenadas) if precio_de(l.texto)}
-    if not con_precio <= set(vistas):
-        return None
-    return [_plato([ordenadas[i] for i in sorted(grupo)]) for grupo in grupos]
-
-
 def por_posicion(lineas: list[Linea]) -> list[Plato]:
     """B. De arriba abajo, cada plato acaba en la línea de su precio."""
     platos, grupo = [], []
@@ -197,16 +170,10 @@ def por_posicion(lineas: list[Linea]) -> list[Plato]:
     return platos
 
 
-def agrupar_platos(lineas: list[Linea], agrupar=None) -> tuple[list[Plato], str]:
-    """Los platos de la carta y con qué método se juntaron (E, A o B), para el registro."""
+def agrupar_platos(lineas: list[Linea]) -> tuple[list[Plato], str]:
+    """Los platos de la carta y con qué método se juntaron (E o B), para el registro."""
     platos = por_numeros(lineas)
-    if platos:
-        return platos, "E"
-    if agrupar is not None:
-        platos = con_el_llm(lineas, agrupar)
-        if platos:
-            return platos, "A"
-    return por_posicion(lineas), "B"
+    return (platos, "E") if platos else (por_posicion(lineas), "B")
 
 
 def notas_generales(lineas: list[Linea], platos: list[Plato]) -> list[str]:
@@ -371,16 +338,6 @@ def preguntar_al_llm(instrucciones: str, contenido: str, maximo_tokens: int = 60
     with torch.no_grad():
         salida = modelo.generate(ids, max_new_tokens=maximo_tokens, do_sample=False)
     return json_de(tokenizador.decode(salida[0, ids.shape[1]:], skip_special_tokens=True))
-
-
-def agrupar_con_qwen(textos: list[str]):
-    return preguntar_al_llm(
-        "Te doy las líneas de la carta de un restaurante, numeradas desde 0. Agrupa "
-        "las líneas que forman cada plato (nombre, descripción y precio). Deja fuera "
-        "los títulos y las notas. Responde solo con JSON, una lista de listas de "
-        "números, por ejemplo [[1, 2], [3], [4, 5]].",
-        "\n".join(f"{i}: {t}" for i, t in enumerate(textos)),
-    )
 
 
 def tipicos_con_qwen(nombres: list[str], destino: str) -> list[str]:

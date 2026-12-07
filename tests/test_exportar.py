@@ -431,7 +431,7 @@ def test_comparar_modelos_saca_aciertos_y_tiempo_de_carga(monkeypatch, capsys):
 
     espacio.update({
         "leer_texto": lambda imagen: list(OCR_CARTA_PREPARADA),
-        "agrupar_con_qwen": lambda textos: None, "pedir_a_la_web": sin_red, "_llm": None,
+        "pedir_a_la_web": sin_red, "_llm": None,
         "PERFILES_DEMO": PERFILES_DEMO,
     })
     exec(COMPARAR_MODELOS, espacio)

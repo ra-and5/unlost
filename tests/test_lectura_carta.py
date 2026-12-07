@@ -61,7 +61,7 @@ NUMERADA = lineas(
 
 
 def test_e_por_numeros_cada_plato_de_su_numero_al_siguiente():
-    platos, metodo = agrupar_platos(NUMERADA, agrupar=lambda t: pytest.fail("con números no hace falta el LLM"))
+    platos, metodo = agrupar_platos(NUMERADA)
     assert metodo == "E"
     assert [p.nombre for p in platos] == ["Cacio e pepe", "Carbonara", "Tagliatelle ai funghi"]
     assert [p.precio for p in platos] == [12.0, 13.0, 11.0]
@@ -70,54 +70,15 @@ def test_e_por_numeros_cada_plato_de_su_numero_al_siguiente():
     assert platos[0].caja == (10, 20, 210, 58)
 
 
-SIN_NUMEROS = lineas(
-    "Primi piatti",          # 0, título
-    "Cacio e pepe",          # 1
-    "pecorino 12 €",         # 2
-    "Carbonara 13 €",        # 3
-    "Tagliatelle ai funghi", # 4
-    "11 €",                  # 5
-)
-
-
-def test_a_con_el_llm_cuando_no_hay_numeros():
-    platos, metodo = agrupar_platos(SIN_NUMEROS, agrupar=lambda textos: [[1, 2], [3], [4, 5]])
-    assert metodo == "A"
-    assert [(p.nombre, p.precio) for p in platos] == [("Cacio e pepe", 12.0), ("Carbonara", 13.0), ("Tagliatelle ai funghi", 11.0)]
-
-
-@pytest.mark.parametrize("respuesta", [
-    [[1, 2], [3]],            # deja fuera la línea 5, que tiene precio
-    [[1, 2], [2, 3], [4, 5]], # repite la línea 2
-    [[1, 2], [3], [4, 9]],    # la línea 9 no existe
-    "no es una lista",
-    [[1, 2], [], [3, 4, 5]],  # un plato vacío
-])
-def test_si_la_respuesta_del_llm_no_vale_pasa_a_b(respuesta):
-    platos, metodo = agrupar_platos(SIN_NUMEROS, agrupar=lambda textos: respuesta)
-    assert metodo == "B"
-
-
-def test_si_el_llm_falla_pasa_a_b():
-    def roto(textos):
-        raise ValueError("JSON no válido")
-
-    assert agrupar_platos(SIN_NUMEROS, agrupar=roto)[1] == "B"
+SIN_NUMEROS = lineas("Primi piatti", "Cacio e pepe", "pecorino 12 €", "Carbonara 13 €", "Tagliatelle ai funghi", "11 €")
 
 
 def test_b_por_posicion_cada_plato_acaba_en_su_precio():
     platos, metodo = agrupar_platos(SIN_NUMEROS)
     assert metodo == "B"
-    # El título se queda pegado al primer plato. Por eso B es solo la reserva.
+    # El título se queda pegado al primer plato.
     assert [p.precio for p in platos] == [12.0, 13.0, 11.0]
     assert platos[2].nombre == "Tagliatelle ai funghi"
-
-
-def test_el_llm_recibe_las_lineas_en_orden_de_lectura():
-    desordenadas = list(reversed(SIN_NUMEROS))
-    recibidas = []
-    agrupar_platos(desordenadas, agrupar=lambda textos: recibidas.append(textos) or [[1, 2], [3], [4, 5]])
-    assert recibidas[0][0] == "Primi piatti"
 
 
 def test_numeros_que_no_van_en_orden_no_cuentan_como_carta_numerada():
@@ -158,7 +119,7 @@ def test_lineas_de_easyocr_con_su_caja_y_su_confianza():
 
 
 @pytest.mark.parametrize("texto, esperado", [
-    ("[[1, 2], [3]]", [[1, 2], [3]]),
+    ('["Cacio e pepe"]', ["Cacio e pepe"]),
     ('```json\n{"idioma": "it", "platos": []}\n```', {"idioma": "it", "platos": []}),
     ('Aquí lo tienes: {"Cacio e pepe": {"tipico": true}} Espero que ayude.', {"Cacio e pepe": {"tipico": True}}),
 ])
@@ -166,7 +127,7 @@ def test_json_de_la_respuesta_del_llm(texto, esperado):
     assert json_de(texto) == esperado
 
 
-@pytest.mark.parametrize("texto", ["No sé agrupar esta carta.", "[[1, 2], [3"])
+@pytest.mark.parametrize("texto", ["No sé qué platos son típicos.", '["Cacio e pepe"'])
 def test_respuesta_sin_json_valido_lanza_error(texto):
     with pytest.raises(ValueError):
         json_de(texto)

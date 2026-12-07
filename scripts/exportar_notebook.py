@@ -189,7 +189,7 @@ def leer_con_el_llm(platos, notas, perfil):
 def colores_solo_con_el_llm(lineas, perfil):
     # Como ver_carta, pero sin la tabla de frases, las notas ni la leyenda.
     de_los_platos = [l for l in en_renglones(lineas) if not es_de_la_leyenda(l.texto)]
-    platos, _ = agrupar_platos(de_los_platos, agrupar_con_qwen)
+    platos, _ = agrupar_platos(de_los_platos)
     leer_con_el_llm(platos, notas_generales(de_los_platos, platos), perfil)
     moneda = moneda_de_la_carta(de_los_platos)
     pintar(platos, perfil, cambio(moneda, perfil.moneda, pedir_a_la_web) if moneda else None)

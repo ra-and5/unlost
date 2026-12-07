@@ -24,6 +24,7 @@ El profesor avisó en clase de que el código largo generado por IA se nota y de
 
 - [x] 5.1 La frase de la voz la escribe el código («típico de Roma») y Qwen solo dice qué platos son típicos. Se quitan la línea de Qwen y sus filtros. Hecho cuando `tests/test_carta.py` pasa con los criterios 7 y 8 y con lo que Qwen diga de más fuera de la voz.
 - [x] 5.2 Qwen deja de leer lo que dice cada plato. Lo lee solo el código con la tabla, las notas y la leyenda, y el idioma de la carta sale de las frases. La lectura con Qwen que se midió se queda en `cuadernos/comparar_modelos.ipynb`. Hecho cuando el criterio 8 de `f1-carta` (lo que la carta no dice no se adivina) tiene su test en `tests/test_frases_carta.py`, los colores de la carta preparada salen sin LLM en `tests/test_asistente.py` y la comparación sigue funcionando con modelos de mentira.
+- [x] 5.3 Qwen deja de agrupar las líneas en platos (el camino A y sus validaciones). Quedan el número del plato (E) y la posición (B). Hecho cuando `tests/test_lectura_carta.py` pasa con E, B y los números que no van en orden.
 
 ## 4. Comprobación a mano (la marca el autor)
 

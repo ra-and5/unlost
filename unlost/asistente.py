@@ -10,7 +10,7 @@ from unlost.carta import FRASES, GRIS, pintar, preguntas_camarero, recomendacion
 from unlost.clasificador import MODELO_LLM, decidir, mensaje, puntuar_opciones
 from unlost.frases_carta import idioma_de_las_frases, leer_frases, leer_notas
 from unlost.imagen import Marca, marcar
-from unlost.lectura_carta import agrupar_con_qwen, agrupar_platos, aplicar_leyenda, tipicos_con_qwen, en_renglones, es_de_la_leyenda, leer_texto, leyenda_de_alergenos, moneda_de_la_carta, notas_generales, por_que_no_vale
+from unlost.lectura_carta import agrupar_platos, aplicar_leyenda, tipicos_con_qwen, en_renglones, es_de_la_leyenda, leer_texto, leyenda_de_alergenos, moneda_de_la_carta, notas_generales, por_que_no_vale
 from unlost.perfil import Perfil
 from unlost.registro import RUTA_REGISTRO, registrar
 from unlost.voz import MODELO_VOZ, MODELO_WHISPER, hablar, transcribir
@@ -40,7 +40,6 @@ def ruta_salida(audio: str, extension: str, carpeta: str = CARPETA_SALIDAS, imag
 class ModelosCarta:
     """Los modelos de la carta. Por defecto los de verdad, y en los tests unos de mentira."""
     leer: object = leer_texto
-    agrupar: object = agrupar_con_qwen
     tipicos: object = tipicos_con_qwen
     pedir_cambio: object = pedir_a_la_web
 
@@ -60,7 +59,7 @@ def ver_carta(audio: str, imagen: str, perfil: Perfil, modelos: ModelosCarta, ca
 
     # La leyenda de alérgenos se lee de todas las líneas, pero no es de ningún plato.
     de_los_platos = [l for l in lineas if not es_de_la_leyenda(l.texto)]
-    platos, metodo = agrupar_platos(de_los_platos, modelos.agrupar)
+    platos, metodo = agrupar_platos(de_los_platos)
     notas = notas_generales(de_los_platos, platos)
     # Lo que dice la carta de cada plato lo lee solo el código: las frases claras,
     # las notas para todos y la leyenda de los números. Lo demás, «no dice».
