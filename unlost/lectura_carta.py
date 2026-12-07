@@ -7,6 +7,7 @@ import re
 from dataclasses import dataclass
 
 from unlost.carta import APTO, NO_APTO, NO_DICE, Plato
+from unlost.frases_carta import FRASES_CARTA, entera, sin_acentos
 from unlost.clasificador import cargar_llm
 from unlost.perfil import Perfil
 
@@ -18,13 +19,12 @@ class Linea:
     confianza: float     # de 0 a 1, la que da el OCR
 
 
-MONEDAS = {"€": "EUR", "EUR": "EUR", "£": "GBP", "GBP": "GBP", "$": "USD", "USD": "USD",
-           "¥": "JPY", "JPY": "JPY", "CHF": "CHF",
-           # Escrita con letras, como «16,00 euro» en muchas cartas italianas.
-           "euro": "EUR", "euros": "EUR", "Euro": "EUR", "EURO": "EUR"}
+# El símbolo o el código, también con letras («16,00 euro»), en mayúsculas.
+MONEDAS = {"€": "EUR", "EUR": "EUR", "EURO": "EUR", "EUROS": "EUR", "£": "GBP", "GBP": "GBP",
+           "$": "USD", "USD": "USD", "¥": "JPY", "JPY": "JPY", "CHF": "CHF"}
 _SIMBOLO = "|".join(re.escape(s) for s in sorted(MONEDAS, key=len, reverse=True))
 # Un precio al final de la línea, con el símbolo delante o detrás («12», «12,50 €», «€ 9.5»).
-_PRECIO = re.compile(rf"(?:({_SIMBOLO})\s?)?(\d{{1,5}}(?:[.,]\d{{1,2}})?)\s?({_SIMBOLO})?\s*$")
+_PRECIO = re.compile(rf"(?:({_SIMBOLO})\s?)?(\d{{1,5}}(?:[.,]\d{{1,2}})?)\s?({_SIMBOLO})?\s*$", re.IGNORECASE)
 # El número del plato al principio («3.», «3)», «3 Carbonara» o «3 . Carbonara»,
 # como lo lee a veces el OCR), seguido de una
 # letra, para no confundirlo con una línea que solo tiene el precio («11 €»).
@@ -46,7 +46,7 @@ def precio_de(texto: str) -> tuple[float, str | None] | None:
     if re.search(r"(?:[({\[/]|[\dlI]\s*,)\s*$", texto[:m.start()]):
         return None
     simbolo = m.group(1) or m.group(3)
-    return float(m.group(2).replace(",", ".")), MONEDAS.get(simbolo) if simbolo else None
+    return float(m.group(2).replace(",", ".")), MONEDAS[simbolo.upper()] if simbolo else None
 
 
 
@@ -182,27 +182,8 @@ def notas_generales(lineas: list[Linea], platos: list[Plato]) -> list[str]:
 
 
 # La leyenda numerada de alérgenos del Reglamento (UE) 1169/2011, que muchas
-# cartas ponen al pie («(1) glutine … (8) frutta guscio»). Cómo se escribe cada
-# alergia del perfil en la leyenda. Es vocabulario fijo del reglamento, no
-# palabras de un plato, y se amplía con una fila por alergia.
-PALABRAS_LEYENDA = {
-    "gluten": [
-        "cereali contenenti glutine", "glutine",
-        "cereales que contienen gluten", "cereales con gluten",
-        "cereals containing gluten", "gluten",
-        "céréales contenant du gluten",
-        "glutenhaltiges getreide",
-        "cereais que contêm glúten", "glúten",
-    ],
-    "frutos secos": [
-        "frutta a guscio", "frutta guscio",
-        "frutos de cáscara", "frutos secos",
-        "tree nuts", "nuts",
-        "fruits à coque",
-        "schalenfrüchte",
-        "frutos de casca rija",
-    ],
-}
+# cartas ponen al pie («(1) glutine … (8) frutta guscio»). Cada alergia se
+# busca con las palabras que la nombran en la tabla de frases.
 # Hay leyenda si una línea habla de alérgenos o del reglamento.
 _CABECERA_LEYENDA = re.compile(r"allerg|alérg|alerg|1169", re.IGNORECASE)
 NUMERO_MAXIMO_ALERGENO = 14  # el reglamento numera 14
@@ -216,11 +197,11 @@ def es_de_la_leyenda(texto: str) -> bool:
     return bool(_CABECERA_LEYENDA.search(texto)) or len(_ENTRADA_CUALQUIERA.findall(texto)) >= 2
 
 
-def _entrada_de_leyenda(palabras: list[str]) -> re.Pattern:
+def _entrada_de_leyenda(alergia: str) -> re.Pattern:
     # Un número del 1 al 14, con o sin paréntesis o punto, y justo detrás las
     # palabras, para que «(5) peanuts» no cuente como «nuts».
-    alternativas = "|".join(re.escape(p) for p in sorted(palabras, key=len, reverse=True))
-    return re.compile(rf"(?<!\d)\(?(\d{{1,2}})\)?\s*[.):\-–]?\s*(?:{alternativas})(?!\w)", re.IGNORECASE)
+    nombres = [f for frases in FRASES_CARTA[alergia]["nombres"].values() for f in frases]
+    return re.compile(rf"(?<!\d)\(?(\d{{1,2}})\)?\s*[.):\-–]?\s*{entera(nombres)}")
 
 
 def leyenda_de_alergenos(lineas: list[Linea], perfil: Perfil) -> dict[str, tuple[int, str]]:
@@ -230,13 +211,13 @@ def leyenda_de_alergenos(lineas: list[Linea], perfil: Perfil) -> dict[str, tuple
         return {}
     leyenda = {}
     for alergia in perfil.alergias:
-        if alergia not in PALABRAS_LEYENDA:
+        if "nombres" not in FRASES_CARTA.get(alergia, {}):
             continue
-        patron = _entrada_de_leyenda(PALABRAS_LEYENDA[alergia])
+        patron = _entrada_de_leyenda(alergia)
         for linea in lineas:
-            m = patron.search(linea.texto)
+            m = patron.search(sin_acentos(linea.texto))
             if m and 1 <= int(m.group(1)) <= NUMERO_MAXIMO_ALERGENO:
-                leyenda[alergia] = (int(m.group(1)), m.group(0).strip())
+                leyenda[alergia] = (int(m.group(1)), linea.texto[m.start():m.end()].strip())
                 break
     return leyenda
 

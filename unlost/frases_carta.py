@@ -19,13 +19,13 @@ IDIOMAS_FRASES = ("it", "es", "en", "fr", "de", "pt")  # los de las preguntas al
 # son las palabras que lo dicen («vegetariano», o la carne y el pescado).
 FRASES_CARTA = {
     "gluten": {
-        "nombres": {
-            "it": ["glutine"],
-            "es": ["gluten"],
-            "en": ["gluten"],
-            "fr": ["gluten"],
-            "de": ["gluten"],
-            "pt": ["glúten"],
+        "nombres": {  # con la forma del reglamento, que usan las leyendas de alérgenos
+            "it": ["glutine", "cereali contenenti glutine"],
+            "es": ["gluten", "cereales que contienen gluten", "cereales con gluten"],
+            "en": ["gluten", "cereals containing gluten"],
+            "fr": ["gluten", "céréales contenant du gluten"],
+            "de": ["gluten", "glutenhaltiges getreide"],
+            "pt": ["glúten", "cereais que contêm glúten"],
         },
         "apto": {
             "it": ["adatto ai celiaci", "senza glutine"],
@@ -38,7 +38,7 @@ FRASES_CARTA = {
     },
     "frutos secos": {
         "nombres": {
-            "it": ["frutta a guscio", "frutta secca", "noci", "noce", "mandorle", "mandorla", "nocciole",
+            "it": ["frutta a guscio", "frutta guscio", "frutta secca", "noci", "noce", "mandorle", "mandorla", "nocciole",
                    "nocciola", "pistacchio", "pistacchi", "anacardi"],
             "es": ["frutos secos", "frutos de cáscara", "nueces", "nuez", "almendras", "almendra",
                    "avellanas", "avellana", "pistachos", "pistacho", "anacardos"],
@@ -107,9 +107,11 @@ def sin_acentos(texto: str) -> str:
     return "".join(letras)
 
 
-def _alternativas(frases) -> str:
+def entera(frases) -> str:
+    """El patrón de cualquiera de las frases como palabra entera, sin tildes y
+    la más larga primero («frutta a guscio» antes que «frutta»)."""
     unicas = sorted({sin_acentos(f) for f in frases}, key=len, reverse=True)
-    return "|".join(re.escape(f) for f in unicas)
+    return r"(?<!\w)(?:" + "|".join(re.escape(f) for f in unicas) + r")(?!\w)"
 
 
 def _todas(por_idioma: dict) -> list[str]:
@@ -120,17 +122,13 @@ def _todas(por_idioma: dict) -> list[str]:
 def _patrones(restriccion: str) -> tuple[re.Pattern | None, re.Pattern | None, re.Pattern | None]:
     """Lo que dice apto, lo que dice no apto y lo que niega una palabra de no apto."""
     fila = FRASES_CARTA[restriccion]
-    negacion = _alternativas(_todas(NEGACIONES))
-    malas = _todas(fila.get("nombres", {})) + _todas(fila.get("no apto", {}))
-    buenas = [rf"(?<!\w)(?:{_alternativas(_todas(fila['apto']))})(?!\w)"] if fila.get("apto") else []
+    negacion = entera(_todas(NEGACIONES))
+    malas = entera(_todas(fila.get("nombres", {})) + _todas(fila.get("no apto", {})))
+    buenas = [entera(_todas(fila["apto"]))] if fila.get("apto") else []
     if fila.get("nombres"):
-        nombres = _alternativas(_todas(fila["nombres"]))
-        buenas.append(rf"(?<!\w)(?:{negacion})\s+{_ENTRE}(?:{nombres})(?!\w)")  # «senza glutine»
-        buenas.append(rf"(?<!\w)(?:{nombres})[\s-]?(?:free|frei)(?!\w)")       # «gluten free»
-    apto = re.compile("|".join(buenas)) if buenas else None
-    no_apto = re.compile(rf"(?<!\w)(?:{_alternativas(malas)})(?!\w)") if malas else None
-    negada = re.compile(rf"(?<!\w)(?:{negacion})\s+{_ENTRE}(?:{_alternativas(malas)})(?!\w)") if malas else None
-    return apto, no_apto, negada
+        nombres = entera(_todas(fila["nombres"]))
+        buenas.append(rf"{negacion}\s+{_ENTRE}{nombres}")  # «senza glutine», «sin frutos secos»
+    return re.compile("|".join(buenas)), re.compile(malas), re.compile(rf"{negacion}\s+{_ENTRE}{malas}")
 
 
 def _tapar(texto: str, tramos) -> str:
@@ -174,7 +172,7 @@ def idioma_de_las_frases(textos: list[str]) -> str | None:
     cuentas = {}
     for idioma, frases in por_idioma.items():
         propias = [f for f in frases if not any(f in otras for i, otras in por_idioma.items() if i != idioma)]
-        cuentas[idioma] = sum(len(re.findall(rf"(?<!\w){re.escape(f)}(?!\w)", normal)) for f in propias)
+        cuentas[idioma] = sum(len(re.findall(entera([f]), normal)) for f in propias)
     mejor = max(cuentas.values())
     ganadores = [i for i, n in cuentas.items() if n == mejor]
     return ganadores[0] if mejor > 0 and len(ganadores) == 1 else None
@@ -207,7 +205,7 @@ _NUMERO_DEL_PLATO = re.compile(r"\s*(\d{1,3})(?!\d)")
 
 
 def _contiene(normal: str, frases: list[str]) -> bool:
-    return bool(re.search(rf"(?<!\w)(?:{_alternativas(frases)})(?!\w)", normal))
+    return bool(re.search(entera(frases), normal))
 
 
 def lo_que_dice_la_nota(nota: str, restriccion: str) -> tuple[str, set[int] | None]:
@@ -225,7 +223,7 @@ def lo_que_dice_la_nota(nota: str, restriccion: str) -> tuple[str, set[int] | No
         dice, _ = lo_que_dice(nota, restriccion)
     else:
         return NO_DICE, None
-    excepcion = re.search(rf"(?<!\w)(?:{_alternativas(EXCEPCIONES)})(?!\w)", normal)
+    excepcion = re.search(entera(EXCEPCIONES), normal)
     if dice == NO_DICE or not excepcion:
         return dice, None
     excluidos = {int(n) for n in re.findall(r"\d{1,3}", normal[excepcion.end():])}
