@@ -8,13 +8,14 @@ from unlost.lectura_carta import (
     agrupar_platos,
     json_de,
     leer_lo_que_dice,
+    leyenda_de_alergenos,
     lineas_de_easyocr,
     moneda_de_la_carta,
     notas_generales,
     por_que_no_vale,
     precio_de,
 )
-from unlost.perfil import PERFILES_DEMO
+from unlost.perfil import PERFILES_DEMO, Perfil
 
 
 def lineas(*textos, x=10, alto=20):
@@ -236,3 +237,52 @@ def test_respuesta_sin_json_valido_lanza_error(texto):
 def test_los_modelos_de_verdad_no_hacen_falta_para_importar():
     import sys
     assert "easyocr" not in sys.modules and "torch" not in sys.modules
+
+
+# La leyenda numerada de alérgenos, con líneas sacadas de las cartas reales de la demo.
+
+TOM = PERFILES_DEMO["tom"]
+
+VOGLIA_DI_PIZZA = [
+    "Allergeni",
+    "(1) glutine (2) crostacei (3) uova (4) pesce (5) arachidi (6) soia",
+    "(7) latte (8) frutta guscio (9) sedano (10) senape",
+    "(11) semi di sesamo (12) anidride solforosa (13) lupini (14) molluschi",
+]
+RIONE_13 = [
+    "Allergeni",
+    "sensi del Reg. Ue 1169/11, evidenziate nel menù con la",
+    "1. Cereali contenenti glutine come grano, segale, orzo",
+    "(incluso lattosio); 8. Frutta a guscio come mandorle,",
+]
+
+
+def test_leyenda_de_voglia_di_pizza():
+    assert leyenda_de_alergenos(lineas(*VOGLIA_DI_PIZZA), LUCIA) == {"gluten": (1, "(1) glutine")}
+    assert leyenda_de_alergenos(lineas(*VOGLIA_DI_PIZZA), TOM) == {"frutos secos": (8, "(8) frutta guscio")}
+
+
+def test_leyenda_de_rione_13():
+    assert leyenda_de_alergenos(lineas(*RIONE_13), LUCIA) == {"gluten": (1, "1. Cereali contenenti glutine")}
+    assert leyenda_de_alergenos(lineas(*RIONE_13), TOM) == {"frutos secos": (8, "8. Frutta a guscio")}
+
+
+def test_leyenda_en_ingles_y_peanuts_no_son_nuts():
+    ingles = lineas("Allergens", "(5) peanuts (6) soy", "(1) gluten (8) nuts")
+    assert leyenda_de_alergenos(ingles, TOM) == {"frutos secos": (8, "(8) nuts")}
+    solo_cacahuetes = lineas("Allergens", "(5) peanuts (6) soy")
+    assert leyenda_de_alergenos(solo_cacahuetes, TOM) == {}
+
+
+def test_sin_cabecera_de_alergenos_no_hay_leyenda():
+    # «1. Glutine free pizza» sería el nombre de un plato, no una leyenda.
+    assert leyenda_de_alergenos(lineas("Pizze", "1. Glutine free pizza 9 €"), LUCIA) == {}
+
+
+def test_un_numero_fuera_del_reglamento_no_cuenta():
+    assert leyenda_de_alergenos(lineas("Allergeni", "(21) glutine"), LUCIA) == {}
+
+
+def test_una_alergia_sin_palabras_de_leyenda_no_se_busca():
+    marisco = Perfil("es", "EUR", ["marisco"], None, 20.0, "Roma", 3, "cabina")
+    assert leyenda_de_alergenos(lineas(*VOGLIA_DI_PIZZA), marisco) == {}

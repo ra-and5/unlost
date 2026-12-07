@@ -178,6 +178,58 @@ def leer_lo_que_dice(platos: list[Plato], notas: list[str], perfil: Perfil, extr
     return None
 
 
+# La leyenda numerada de alérgenos del Reglamento (UE) 1169/2011, que muchas
+# cartas ponen al pie («(1) glutine … (8) frutta guscio»). Cómo se escribe cada
+# alergia del perfil en la leyenda. Es vocabulario fijo del reglamento, no
+# palabras de un plato, y se amplía con una fila por alergia.
+PALABRAS_LEYENDA = {
+    "gluten": [
+        "cereali contenenti glutine", "glutine",
+        "cereales que contienen gluten", "cereales con gluten",
+        "cereals containing gluten", "gluten",
+        "céréales contenant du gluten",
+        "glutenhaltiges getreide",
+        "cereais que contêm glúten", "glúten",
+    ],
+    "frutos secos": [
+        "frutta a guscio", "frutta guscio",
+        "frutos de cáscara", "frutos secos",
+        "tree nuts", "nuts",
+        "fruits à coque",
+        "schalenfrüchte",
+        "frutos de casca rija",
+    ],
+}
+# Hay leyenda si una línea habla de alérgenos o del reglamento.
+_CABECERA_LEYENDA = re.compile(r"allerg|alérg|alerg|1169", re.IGNORECASE)
+NUMERO_MAXIMO_ALERGENO = 14  # el reglamento numera 14
+
+
+def _entrada_de_leyenda(palabras: list[str]) -> re.Pattern:
+    # Un número del 1 al 14, con o sin paréntesis o punto, y justo detrás las
+    # palabras, para que «(5) peanuts» no cuente como «nuts».
+    alternativas = "|".join(re.escape(p) for p in sorted(palabras, key=len, reverse=True))
+    return re.compile(rf"(?<!\d)\(?(\d{{1,2}})\)?\s*[.):\-–]?\s*(?:{alternativas})(?!\w)", re.IGNORECASE)
+
+
+def leyenda_de_alergenos(lineas: list[Linea], perfil: Perfil) -> dict[str, tuple[int, str]]:
+    """Para cada alergia del perfil que está en la leyenda de la foto, su número
+    y la entrada tal cual («(1) glutine»). Vacío si la foto no trae leyenda."""
+    if not any(_CABECERA_LEYENDA.search(l.texto) for l in lineas):
+        return {}
+    leyenda = {}
+    for alergia in perfil.alergias:
+        if alergia not in PALABRAS_LEYENDA:
+            continue
+        patron = _entrada_de_leyenda(PALABRAS_LEYENDA[alergia])
+        for linea in lineas:
+            m = patron.search(linea.texto)
+            if m and 1 <= int(m.group(1)) <= NUMERO_MAXIMO_ALERGENO:
+                leyenda[alergia] = (int(m.group(1)), m.group(0).strip())
+                break
+    return leyenda
+
+
 # Los modelos de verdad, que solo corren en Colab. Cada uno detrás de una
 # función pequeña, y con el import dentro para probar lo demás sin instalarlos.
 

@@ -2,7 +2,7 @@
 
 ## 1. Leer la leyenda
 
-- [ ] 1.1 `leyenda_de_alergenos(lineas, perfil)` en `unlost/lectura_carta.py`, con `PALABRAS_LEYENDA` para gluten y frutos secos (decisiones 1 y 2, supuestos 1 y 2). Hecho cuando `tests/test_lectura_carta.py` pasa con las líneas de la leyenda de Voglia di Pizza y de Rione 13, una carta sin cabecera de alérgenos, «(5) peanuts» que no cuenta como frutos secos y un número fuera del 1 al 14.
+- [x] 1.1 `leyenda_de_alergenos(lineas, perfil)` en `unlost/lectura_carta.py`, con `PALABRAS_LEYENDA` para gluten y frutos secos (decisiones 1 y 2, supuestos 1 y 2). Hecho cuando `tests/test_lectura_carta.py` pasa con las líneas de la leyenda de Voglia di Pizza y de Rione 13, una carta sin cabecera de alérgenos, «(5) peanuts» que no cuenta como frutos secos y un número fuera del 1 al 14.
 - [ ] 1.2 `numeros_de_alergenos(texto)` y `aplicar_leyenda(platos, leyenda)` (decisiones 3, 4 y 5, supuestos 3, 4 y 5). Hecho cuando `tests/test_lectura_carta.py` pasa con los criterios 1 a 5, «(2pz)», «- 7,00» y «€14,50» que no son listas, y varias listas en un mismo plato.
 
 ## 2. Asistente y documentación
