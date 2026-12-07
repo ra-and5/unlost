@@ -47,6 +47,7 @@ Detalle en [`design.md`](../openspec/changes/f1-leyenda-alergenos/design.md).
 | 07/12 | El número de cada alergia se lee de la leyenda de la foto, no se supone el orden del reglamento | Algunas cartas lo cambian | | Decisión 1 |
 | 07/12 | Un plato sin números se queda en gris | Puede que el OCR no los haya leído, y adivinar sería verde sin que la carta lo diga | | Decisión 5 |
 | 07/12 | Las líneas de la leyenda se apartan antes de juntar los platos | En una carta numerada se pegaban al último plato y lo dejaban en rojo | Salió en el primer test con una carta entera | Decisión 6 |
+| 07/12 | ❌ 3.1 en Colab con las dos cartas reales que traen leyenda. Se deja como límite de las fotos reales, sin cambiar el código | | Rione 13 no lee la leyenda, sus letras miden unos 8 px. Voglia di Pizza sí lee «(1) glutine» y lo aplica al tiramisù, pero a Lucía le sale gris porque la carta no dice si es vegetariano, y la parmigiana sale como no vegetariana por un «Pollo» de otra línea. La leyenda resuelve el alérgeno, no la dieta, y en una foto real el OCR puede pegar a un plato palabras de otro | Tarea 3.1 |
 
 ## Las frases claras de la carta (`f1-frases-carta`, 07/12)
 

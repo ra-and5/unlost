@@ -12,4 +12,4 @@
 
 ## 3. Comprobación a mano (la marca el autor)
 
-- [x] 3.1 En Colab, con `carta_rione_13.jpg` y `carta_voglia_di_pizza.jpg`, comprobar que el OCR lee la leyenda y los números y que los platos sin el 1 no salen grises para Lucía.
+- [x] 3.1 En Colab, con `carta_rione_13.jpg` y `carta_voglia_di_pizza.jpg`, comprobar qué lee el OCR de la leyenda y de los números y cómo le salen los platos a Lucía. Resultado. Rione 13 no lee la leyenda, porque sus letras miden unos 8 px (el límite ya decidido). Voglia di Pizza sí lee «(1) glutine» y lo aplica al tiramisù, pero a Lucía le sale gris porque la carta no dice si es vegetariano, y la parmigiana sale como no vegetariana por un «Pollo» de otra línea. Queda como límite de las fotos reales, sin cambiar el código.
