@@ -1,0 +1,40 @@
+# Tasks
+
+Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `scripts/exportar_notebook.py` (lo exige `test_no_se_olvida_ningun_archivo_de_unlost`) y regenera el notebook.
+
+## 1. Cambio de moneda
+
+- [ ] 1.1 `unlost/cambio.py` con la conversión por Frankfurter, la tabla `CAMBIO_FIJO` de reserva con su fecha y el origen («web» o «fijo») de cada cambio (decisión 5, supuesto 2). Hecho cuando `tests/test_cambio.py` pasa con un servicio de mentira que responde (criterio 5, «12 € ≈ 10,01 £») y otro que falla o no tiene la moneda (criterio 6, sale «fijo» con su fecha), sin red.
+
+## 2. Reglas de la carta
+
+- [ ] 2.1 `unlost/carta.py` con el color de cada plato a partir de lo que la carta dice de cada alérgeno y de la dieta (`sí`, `no` o `no dice`) y del precio convertido, con su motivo (decisión 4, supuestos 5 y 10). Hecho cuando `tests/test_carta.py` pasa con un test por criterio 1, 2, 3 y 4 con Lucía, el 5 con Tom y uno de un plato sin precio.
+- [ ] 2.2 La pregunta para el camarero con sus plantillas por idioma y alérgeno o dieta (decisión 7, supuesto 7). Hecho cuando `tests/test_carta.py` pasa con «Questo piatto contiene glutine?» para el criterio 4, una pregunta por cada idioma de las plantillas y la vuelta al inglés para un idioma sin plantilla.
+- [ ] 2.3 La recomendación hablada compuesta por el código, con la línea del LLM filtrada (decisión 8, supuestos 6 y 11). Hecho cuando `tests/test_carta.py` pasa con el criterio 7 en español y en inglés, el criterio 8 (una línea que nombra el gluten o un ingrediente se descarta y el plato se recomienda sin ella), el máximo de 3, el caso sin típicos y el caso sin verdes.
+
+## 3. Leer la carta de la foto
+
+- [ ] 3.1 `unlost/lectura_carta.py` con la agrupación de líneas del OCR en platos, por números (E), con el LLM (A) y por posición (B) si la respuesta del LLM no vale, con la caja de cada plato y su precio y moneda (decisiones 2 y 6, supuesto 1). Hecho cuando `tests/test_lectura_carta.py` pasa con líneas de OCR de mentira para los tres caminos, una respuesta del LLM que deja líneas fuera (pasa a B) y el método apuntado.
+- [ ] 3.2 La extracción con el LLM de lo que dice la carta de cada alérgeno y de la dieta, y su idioma, aceptando solo lo que cita tal cual (decisión 3, supuesto 4). Hecho cuando `tests/test_lectura_carta.py` pasa con el criterio 8 (el LLM dice «lleva gluten» sin cita en la carta y sale «no dice»), una cita que sí está, una nota general de la carta y un idioma sin plantilla.
+- [ ] 3.3 La foto que no vale, decidida por el código (decisión 9). Hecho cuando `tests/test_lectura_carta.py` pasa con el criterio 9 para un OCR sin ningún precio y para uno con la confianza media por debajo del umbral, con su motivo.
+- [ ] 3.4 Los modelos de verdad detrás de funciones pequeñas, EasyOCR y la generación con Qwen, con el cargador de Qwen compartido con el clasificador (decisión 12, supuesto 3). Hecho cuando los tests siguen en verde sin EasyOCR ni torch instalados y la celda de instalación del notebook añade `easyocr`.
+
+## 4. Foto marcada y asistente
+
+- [ ] 4.1 `unlost/imagen.py` pinta un recuadro del color de cada plato, el «?» de los grises y el precio convertido, y guarda la foto en `salidas/<nombre del audio>.jpg`. Hecho cuando `tests/test_imagen.py` pasa con una imagen pequeña generada en el test, comprobando el color de un píxel del borde de cada recuadro y la ruta de salida.
+- [ ] 4.2 `atender` llama a `ver_carta` cuando la elección es `carta` y hay imagen, `Respuesta` gana `imagen_respuesta` y el registro gana el bloque `carta` (decisiones 10 y 11, supuesto 8). Hecho cuando `tests/test_asistente.py` pasa con una petición de carta con todos los modelos de mentira (respuesta hablada, foto marcada y criterio 10 con cada plato, su color y su motivo en el registro), la carta sin imagen y los tests de antes sin cambios.
+
+## 5. Demo y documentación
+
+- [ ] 5.1 Los ejemplos de la carta en `ejemplos/ejemplos.json`, con `imagen`, perfil y lo esperado (supuesto 9), y `ver_ejemplo` enseñando la foto marcada. Hecho cuando `tests/test_exportar.py` pasa (los archivos de cada ejemplo existen) y el notebook regenerado tiene una celda por ejemplo de la carta. Se hace después de la 6.1.
+- [ ] 5.2 README y `docs/guia.md` con la carta (qué hace, las piezas nuevas, las reglas del color, el cambio con reserva y lo que no hace). Hecho cuando la guía tiene el apartado de la carta con sus decisiones y el README pone la carta como hecha con tests.
+
+## 6. Comprobación a mano (la marca el autor)
+
+- [ ] 6.1 Hacer las fotos y grabar los audios de la demo de la carta (supuesto 9) y guardarlos en `ejemplos/`.
+- [ ] 6.2 Ejecutar el notebook en Colab y comprobar que los criterios 1 a 10 dan lo esperado con las fotos reales, que la foto marcada queda en `salidas/` y que el OCR, Whisper y Qwen caben juntos en la T4.
+
+## Workflow follow-up
+
+- Abrir el PR de `f1-carta` a `main` para que lo revise Nikolas.
+- Archivar el cambio cuando 6.2 esté marcada y el PR unido.
