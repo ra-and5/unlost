@@ -121,7 +121,7 @@ def preguntas_camarero(plato: Plato, perfil: Perfil, idioma_carta: str) -> list[
 
 # La recomendación hablada. El LLM solo dice qué es cada plato y de dónde viene
 # (describir); el porqué le va bien lo escribe el código con lo que pone la carta.
-MAXIMO_RECOMENDADOS = 3
+MAXIMO_RECOMENDADOS = 3  # con su frase entera, los demás verdes solo se nombran
 NOMBRES_EN = {"gluten": "gluten", "frutos secos": "nuts", "vegetariana": "vegetarian"}
 # La dieta dicha del plato, no de la persona («es vegetariano»).
 DIETA_DEL_PLATO = {"es": {"vegetariana": "vegetariano", "vegana": "vegano"}, "en": {"vegana": "vegan"}}
@@ -136,6 +136,7 @@ FRASES = {
         "cuesta": "cuesta {precio}",
         "y": " y ",
         "y_precio": ", y ",
+        "tambien": "También puedes pedir {nombres}.",
         "ninguno": "No veo ningún plato que la carta deje claro que puedas comer.",
         "caros": (" Hay 1 que puedes comer pero se pasa de tu presupuesto.",
                   " Hay {n} que puedes comer pero se pasan de tu presupuesto."),
@@ -154,6 +155,7 @@ FRASES = {
         "cuesta": "it costs {precio}",
         "y": " and ",
         "y_precio": ", and ",
+        "tambien": "You can also order {nombres}.",
         "ninguno": "I can't see any dish that the menu makes clear you can eat.",
         "caros": (" There is 1 you can eat but it goes over your budget.",
                   " There are {n} you can eat but they go over your budget."),
@@ -281,12 +283,15 @@ def recomendacion(platos: list[Plato], perfil: Perfil, cambio: Cambio | None, mo
         d = descripciones.get(p.nombre)
         return d if isinstance(d, dict) else {}
 
+    # Se dicen todos los verdes, primero los típicos del destino y después los
+    # demás del más barato al más caro (los que no tienen precio, al final). Qwen
+    # solo ordena, no decide qué se calla, porque se equivoca. Los tres primeros
+    # llevan su frase con el porqué y los demás se nombran, para que la voz no se
+    # alargue con una carta grande.
     tipicos = [p for p in verdes if de(p).get("tipico") is True]
-    if tipicos:
-        elegidos = tipicos[:MAXIMO_RECOMENDADOS]
-    else:
-        # Si ninguno es típico, los dos más baratos (los que no tienen precio, al final).
-        elegidos = sorted(verdes, key=lambda p: (p.precio is None, p.precio or 0))[:2]
+    otros = sorted((p for p in verdes if p not in tipicos), key=lambda p: (p.precio is None, p.precio or 0))
+    ordenados = tipicos + otros
+    elegidos, resto = ordenados[:MAXIMO_RECOMENDADOS], ordenados[MAXIMO_RECOMENDADOS:]
 
     partes = []
     for p in elegidos:
@@ -296,4 +301,8 @@ def recomendacion(platos: list[Plato], perfil: Perfil, cambio: Cambio | None, mo
             partes.append(frases["recomiendo"].format(nombre=p.nombre, linea=linea.strip().rstrip("."), porque=porque))
         else:
             partes.append(frases["recomiendo_sin_linea"].format(nombre=p.nombre, porque=porque))
+    if resto:
+        nombres = [p.nombre for p in resto]
+        lista = nombres[0] if len(nombres) == 1 else ", ".join(nombres[:-1]) + frases["y"] + nombres[-1]
+        partes.append(frases["tambien"].format(nombres=lista))
     return " ".join(partes)

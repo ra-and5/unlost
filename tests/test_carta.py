@@ -189,18 +189,35 @@ def test_criterio_8_la_linea_que_habla_de_ingredientes_se_descarta(linea):
     assert texto == "Te recomiendo Cacio e pepe: es vegetariano y no lleva gluten según la carta, y cuesta 12 €."
 
 
-def test_como_mucho_tres_recomendaciones():
-    platos = [verde(f"Plato {i}", 10) for i in range(5)]
+def test_se_dicen_todos_los_verdes_y_los_tres_primeros_con_su_frase():
+    platos = [verde(f"Plato {i}", 10 + i) for i in range(5)]
     texto = recomendacion(platos, LUCIA, EUROS, "EUR", describe({p.nombre: ROMA for p in platos}))
     assert texto.count("Te recomiendo") == 3
+    assert texto.endswith(" También puedes pedir Plato 3 y Plato 4.")
 
 
-def test_sin_tipicos_recomienda_los_dos_verdes_mas_baratos():
-    platos = [verde("Caro", 14), verde("Sin precio", None), verde("Barato", 9), verde("Medio", 11)]
-    texto = recomendacion(platos, LUCIA, EUROS, "EUR", describe({}))
-    assert texto.startswith("Te recomiendo Barato:")
-    assert "Te recomiendo Medio:" in texto
-    assert texto.count("Te recomiendo") == 2
+def test_primero_los_tipicos_y_despues_los_demas_del_mas_barato_al_mas_caro():
+    platos = [verde("Caro", 14), verde("Sin precio", None), verde("Típico", 13), verde("Barato", 9), verde("Medio", 11)]
+    texto = recomendacion(platos, LUCIA, EUROS, "EUR", describe({"Típico": ROMA}))
+    assert [texto.index(n) for n in ("Típico", "Barato", "Medio")] == sorted(texto.index(n) for n in ("Típico", "Barato", "Medio"))
+    assert texto.endswith(" También puedes pedir Caro y Sin precio.")
+
+
+def test_un_verde_que_qwen_no_da_por_tipico_tambien_se_dice():
+    # En Colab (6.2), Qwen solo dio por típico el cacio e pepe y la voz se callaba el carciofi.
+    platos = [verde("Carciofi alla giudia", 9), verde("Tonnarelli cacio e pepe", 12)]
+    texto = recomendacion(platos, LUCIA, EUROS, "EUR", describe({"Tonnarelli cacio e pepe": ROMA}))
+    assert texto == (
+        "Te recomiendo Tonnarelli cacio e pepe, pasta típica de Roma: es vegetariano y no lleva gluten según la carta, "
+        "y cuesta 12 €. Te recomiendo Carciofi alla giudia: es vegetariano y no lleva gluten según la carta, y cuesta 9 €."
+    )
+
+
+def test_tom_con_cuatro_verdes_los_oye_todos_en_ingles():
+    platos = [verde(n, p, TOM, A_LIBRAS) for n, p in [("Carciofi", 9), ("Tonnarelli", 12), ("Tagliatelle", 14), ("Bucatini", 13)]]
+    texto = recomendacion(platos, TOM, A_LIBRAS, "EUR", describe({}))
+    assert texto.count("I recommend") == 3
+    assert texto.endswith(" You can also order Tagliatelle.")
 
 
 def test_si_el_llm_falla_recomienda_igual_sin_decir_que_es_tipico():
