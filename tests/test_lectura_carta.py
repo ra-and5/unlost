@@ -1,0 +1,104 @@
+"""Leer la carta con líneas de OCR de mentira, sin EasyOCR ni LLM."""
+
+import pytest
+
+from unlost.lectura_carta import Linea, agrupar_platos, moneda_de_la_carta, precio_de
+
+
+def lineas(*textos, x=10, alto=20):
+    """Líneas una debajo de otra, como las daría el OCR, con confianza alta."""
+    return [Linea(t, (x, i * alto, x + 200, i * alto + alto - 2), 0.95) for i, t in enumerate(textos)]
+
+
+@pytest.mark.parametrize("texto, esperado", [
+    ("Cacio e pepe 12", (12.0, None)),
+    ("Cacio e pepe 12,50 €", (12.5, "EUR")),
+    ("Fish and chips £9.5", (9.5, "GBP")),
+    ("€ 8", (8.0, "EUR")),
+    ("Pizza 4 formaggi", None),
+    ("Primi piatti", None),
+    ("3. Carbonara", None),
+])
+def test_precio_al_final_de_la_linea(texto, esperado):
+    assert precio_de(texto) == esperado
+
+
+def test_moneda_de_la_carta_la_que_mas_sale():
+    assert moneda_de_la_carta(lineas("Primi", "Cacio 12 €", "Gricia 13 €", "Acqua 2")) == "EUR"
+    assert moneda_de_la_carta(lineas("Cacio 12", "Gricia 13")) is None
+
+
+NUMERADA = lineas(
+    "Primi piatti",
+    "1. Cacio e pepe",
+    "pecorino e pepe nero 12 €",
+    "2. Carbonara",
+    "guanciale, uovo 13 €",
+    "3. Tagliatelle ai funghi",
+    "11 €",
+)
+
+
+def test_e_por_numeros_cada_plato_de_su_numero_al_siguiente():
+    platos, metodo = agrupar_platos(NUMERADA, agrupar=lambda t: pytest.fail("con números no hace falta el LLM"))
+    assert metodo == "E"
+    assert [p.nombre for p in platos] == ["Cacio e pepe", "Carbonara", "Tagliatelle ai funghi"]
+    assert [p.precio for p in platos] == [12.0, 13.0, 11.0]
+    assert platos[0].texto == "1. Cacio e pepe pecorino e pepe nero 12 €"
+    # La caja une las de sus dos líneas.
+    assert platos[0].caja == (10, 20, 210, 58)
+
+
+SIN_NUMEROS = lineas(
+    "Primi piatti",          # 0, título
+    "Cacio e pepe",          # 1
+    "pecorino 12 €",         # 2
+    "Carbonara 13 €",        # 3
+    "Tagliatelle ai funghi", # 4
+    "11 €",                  # 5
+)
+
+
+def test_a_con_el_llm_cuando_no_hay_numeros():
+    platos, metodo = agrupar_platos(SIN_NUMEROS, agrupar=lambda textos: [[1, 2], [3], [4, 5]])
+    assert metodo == "A"
+    assert [(p.nombre, p.precio) for p in platos] == [("Cacio e pepe", 12.0), ("Carbonara", 13.0), ("Tagliatelle ai funghi", 11.0)]
+
+
+@pytest.mark.parametrize("respuesta", [
+    [[1, 2], [3]],            # deja fuera la línea 5, que tiene precio
+    [[1, 2], [2, 3], [4, 5]], # repite la línea 2
+    [[1, 2], [3], [4, 9]],    # la línea 9 no existe
+    "no es una lista",
+    [[1, 2], [], [3, 4, 5]],  # un plato vacío
+])
+def test_si_la_respuesta_del_llm_no_vale_pasa_a_b(respuesta):
+    platos, metodo = agrupar_platos(SIN_NUMEROS, agrupar=lambda textos: respuesta)
+    assert metodo == "B"
+
+
+def test_si_el_llm_falla_pasa_a_b():
+    def roto(textos):
+        raise ValueError("JSON no válido")
+
+    assert agrupar_platos(SIN_NUMEROS, agrupar=roto)[1] == "B"
+
+
+def test_b_por_posicion_cada_plato_acaba_en_su_precio():
+    platos, metodo = agrupar_platos(SIN_NUMEROS)
+    assert metodo == "B"
+    # El título se queda pegado al primer plato. Por eso B es solo la reserva.
+    assert [p.precio for p in platos] == [12.0, 13.0, 11.0]
+    assert platos[2].nombre == "Tagliatelle ai funghi"
+
+
+def test_el_llm_recibe_las_lineas_en_orden_de_lectura():
+    desordenadas = list(reversed(SIN_NUMEROS))
+    recibidas = []
+    agrupar_platos(desordenadas, agrupar=lambda textos: recibidas.append(textos) or [[1, 2], [3], [4, 5]])
+    assert recibidas[0][0] == "Primi piatti"
+
+
+def test_numeros_que_no_van_en_orden_no_cuentan_como_carta_numerada():
+    revueltas = lineas("3. Cacio 12", "1. Carbonara 13", "2. Gricia 11")
+    assert agrupar_platos(revueltas)[1] == "B"
