@@ -261,6 +261,16 @@ Es la Historia 2 del diario, con 10 criterios. Están en `openspec/changes/f1-ca
 
 **3. Qué dice la carta de cada plato.** Qwen dice, por cada alérgeno y la dieta del perfil, si la carta lo da por apto, por no apto o no lo dice, **y tiene que citar las palabras de la carta** («senza glutine»). El código comprueba que esa cita está tal cual en el plato o en una nota general. Si no está, cuenta como «no dice». **Por qué.** Un LLM pequeño se equivoca con mucha seguridad (lo vimos con «Mira mi maleta»), y lo que afecta a la salud no puede salir de lo que el modelo crea saber del plato.
 
+**3 bis. La leyenda de alérgenos por números** (cambio `f1-leyenda-alergenos`). Muchas cartas italianas no escriben «senza glutine» en cada plato. Ponen al lado los números de sus alérgenos, «(1, 7, 12)» o «- 3, 7», y al pie la leyenda de los 14 del Reglamento (UE) 1169/2011, «(1) glutine … (8) frutta guscio». Si la foto trae esa leyenda (una línea habla de alérgenos o del 1169), **el código** busca en ella el número de cada alergia del perfil, con una tabla fija de cómo se escribe en seis idiomas. Lee el número de la foto y no supone el orden del reglamento. Después mira la lista de cada plato.
+
+| El plato | Lo que dice la carta |
+|---|---|
+| Con lista y sin el número («- 3, 7» para el gluten) | No lo lleva, apto |
+| Con lista y con el número («(1, 7)») | Lo lleva, no apto |
+| Sin lista, o la carta sin leyenda | Lo de antes, y si nada lo aclara, «no dice» |
+
+Si el LLM cita que un plato lleva algo y la leyenda dice que no, gana que lo lleva, porque la salud va primero. Las líneas de la leyenda se apartan antes de juntar los platos, porque en una carta numerada se pegarían al último y sus números lo dejarían en rojo. Las listas también se quitan del nombre del plato, para que la voz no diga «Tiramisù - 3, 7». El registro apunta la entrada de la leyenda de cada alergia, y la cita del plato es su lista junto a esa entrada, por ejemplo «(1, 7) · (1) glutine». **Por qué sin el LLM.** Es una regla fija que se lee con el código, y así no depende de que Qwen sepa qué es el «1».
+
 **4. El color, con reglas en código.** Primero la salud y después el precio.
 
 | Color | Cuándo | Ejemplo con Lucía (celíaca, vegetariana, 15 €) |
@@ -272,7 +282,7 @@ Es la Historia 2 del diario, con 10 criterios. Están en `openspec/changes/f1-ca
 
 La pregunta al camarero sale de frases fijas en seis idiomas (y en inglés para los demás), porque afecta a la salud y no queremos que el LLM la traduzca mal.
 
-**5. El precio en tu moneda** (`cambio.py`). Se pide el cambio del día a **Frankfurter** (tipos del Banco Central Europeo, gratis y sin clave, comprobado el 07/12). Si no responde, se usa una tabla fija con su fecha y Unlost sigue funcionando. El registro apunta si el cambio salió de la web o de la tabla. Se ve como «12 € ≈ 10,01 £».
+**5. El precio en tu moneda** (`cambio.py`). Se pide el cambio del día a **Frankfurter** (tipos del Banco Central Europeo, gratis y sin clave, comprobado el 07/12). Si no responde, se usa una tabla fija con su fecha y Unlost sigue funcionando. El registro apunta si el cambio salió de la web o de la tabla. Se ve como «12 € ≈ 10,01 £». Tom tiene 12 £ por plato, unos 14,40 €, así que con la misma carta que Lucía le salen platos amarillos.
 
 **6. La recomendación por voz** (`carta.py`). De los platos verdes, Qwen dice cuáles son típicos del destino del perfil y da una línea de qué es cada uno. El resto de la frase (vegetariano, sin gluten según la carta, el precio) lo escribe el código. Si la línea de Qwen habla de un alérgeno, de la dieta o de lo que cita la carta, se descarta. Como mucho, tres platos.
 
@@ -280,7 +290,7 @@ La pregunta al camarero sale de frases fijas en seis idiomas (y en inglés para 
 
 **7. La foto marcada** (`imagen.py`). Un recuadro del color de cada plato con su precio, o con el «?» y la pregunta, en `salidas/<nombre del audio>.jpg`. `imagen.py` no sabe nada de cartas, así que lo pueden usar las demás funcionalidades.
 
-**Lo que no hace.** No sabe si un plato lleva un alérgeno cuando la carta no lo dice, no entiende las leyendas de alérgenos por números del pie de la carta, no lee la carta en voz alta sin foto y no elige restaurante.
+**Lo que no hace.** No sabe si un plato lleva un alérgeno cuando la carta no lo dice. No saca la dieta de la leyenda, porque el reglamento solo numera alérgenos, ni lee los iconos de la hoja de los platos vegetarianos (el OCR no los ve). No lee los números que el OCR no ve, como los superíndices. No lee la carta en voz alta sin foto y no elige restaurante.
 
 ---
 
@@ -295,7 +305,7 @@ Para ser conscientes de dónde estamos de verdad.
 | Audios de la demo | ✅ Grabados, los 9 de los criterios (con los tres nuevos del 06/12) y 5 libres para la prueba a ciegas |
 | Cambio común (06/12) | ✅ Hecho con tests y probado en Colab en tres vueltas. Al final, 8 de 9 criterios y 3 de 5 a ciegas. **c6 queda como límite conocido** (abajo) |
 | Usar la imagen | 🟡 La base elige solo por la frase. La carta ya lee la foto en `f1-carta` |
-| **La carta sin sustos** | 🟡 **Hecha con tests en `f1-carta`.** Falta probarla en Colab con fotos de verdad (6.1 y 6.2) |
+| **La carta sin sustos** | 🟡 **Hecha con tests en `f1-carta`, con la leyenda de alérgenos por números.** Fotos y audios hechos (6.1). Falta probarla en Colab (6.2) |
 | **Las otras tres funcionalidades** | ❌ **Sin empezar.** Ya están en el clasificador. Son lo que más puntúa |
 
 ### Lo que dijo el profesor en la S2 (03/12)

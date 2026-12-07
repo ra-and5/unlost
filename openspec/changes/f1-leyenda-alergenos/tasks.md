@@ -8,7 +8,7 @@
 ## 2. Asistente y documentación
 
 - [x] 2.1 `ver_carta` aparta las líneas de la leyenda antes de agrupar los platos, aplica la leyenda después de la extracción y el registro gana `leyenda`, y los nombres de los platos van sin sus listas de números (decisiones 6 y 7). Hecho cuando `tests/test_asistente.py` pasa con una carta numerada de mentira con leyenda al pie (criterio 6, colores y citas en el registro, y el último plato no se come la leyenda), `tests/test_lectura_carta.py` con las líneas de leyenda y de platos de las cartas reales, y los tests de antes en verde.
-- [ ] 2.2 README y `docs/guia.md` con la leyenda (qué hace, sus reglas y lo que no hace). Hecho cuando la guía tiene el apartado de la leyenda y el README la cuenta en el estado.
+- [x] 2.2 README y `docs/guia.md` con la leyenda (qué hace, sus reglas y lo que no hace). Hecho cuando la guía tiene el apartado de la leyenda y el README la cuenta en el estado.
 
 ## 3. Comprobación a mano (la marca el autor)
 
