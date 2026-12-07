@@ -41,9 +41,9 @@ Las dos leyendas reales de la demo son así:
 
 Va en la rama `f1-carta`, encima de lo que ya está, con los tests en verde en cada commit. Se archiva después de `f1-carta`, porque añade a su capacidad `carta`.
 
-## Supuestos
+## Supuestos (aceptados por el autor el 07/12)
 
-Los puntos 1, 4 (la parte de que sin el número es apto y con el número no apto) y el alcance los decidió el autor el 07/12. El resto son detalles de cómo hacerlo, para que el autor los revise.
+Los puntos 1, 4 (la parte de que sin el número es apto y con el número no apto) y el alcance los decidió el autor el 07/12. Los detalles de cómo hacerlo los aceptó el mismo día, también que un plato sin números se queda en gris.
 
 1. **Hay leyenda si una línea habla de alérgenos o del 1169**, y entonces se busca el número de cada alergia del perfil.
 2. **La tabla de palabras de la leyenda** cubre gluten y frutos secos en seis idiomas.
