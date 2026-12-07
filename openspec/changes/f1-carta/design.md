@@ -45,7 +45,9 @@ Ver proposal.md, «Why». La base y el cambio común ya están archivados. `aten
 
 Se hace en la rama `f1-carta`, con los tests en verde en cada commit, y se une a `main` con un PR que revisa Nikolas. Después se regenera el notebook y se prueba en Colab con las fotos de la demo.
 
-## Supuestos (para que el autor los valide antes de programar)
+## Supuestos (aceptados por el autor el 07/12 de forma provisional)
+
+Se revisan después de probar la primera versión en Colab. Lo que cambie entra como tareas nuevas.
 
 1. **Localizar cada plato con A+E y B de reserva** (decisión 2, de la idea §4.1). Por números si la carta los tiene, con el LLM agrupando líneas si no, y por posición si el LLM no devuelve algo válido.
 2. **Frankfurter como servicio de cambio.** Comprobado el 07/12. Respondió sin clave ni registro, su web dice que es gratis, sin cuotas diarias ni mensuales (solo un límite contra abusos) y que la atribución es opcional. `/v1` usa los tipos del Banco Central Europeo, unas 30 monedas entre las que están EUR, GBP, USD, JPY, KRW y THB, y da el cambio del último día hábil (el 07/12 daba el del 04/12). La tabla fija de reserva sale de esa misma llamada, con fecha 04/12/2026: 1 € = 0,83413 £ = 1,0801 $ = 173,95 ¥ = 0,9223 CHF.
