@@ -9,7 +9,7 @@ Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `sc
 ## 2. Reglas de la carta
 
 - [x] 2.1 `unlost/carta.py` con el color de cada plato a partir de lo que la carta dice de cada alérgeno y de la dieta (`sí`, `no` o `no dice`) y del precio convertido, con su motivo (decisión 4, supuestos 5 y 10). Hecho cuando `tests/test_carta.py` pasa con un test por criterio 1, 2, 3 y 4 con Lucía, el 5 con Tom y uno de un plato sin precio.
-- [ ] 2.2 La pregunta para el camarero con sus plantillas por idioma y alérgeno o dieta (decisión 7, supuesto 7). Hecho cuando `tests/test_carta.py` pasa con «Questo piatto contiene glutine?» para el criterio 4, una pregunta por cada idioma de las plantillas y la vuelta al inglés para un idioma sin plantilla.
+- [x] 2.2 La pregunta para el camarero con sus plantillas por idioma y alérgeno o dieta (decisión 7, supuesto 7). Hecho cuando `tests/test_carta.py` pasa con «Questo piatto contiene glutine?» para el criterio 4, una pregunta por cada idioma de las plantillas y la vuelta al inglés para un idioma sin plantilla.
 - [ ] 2.3 La recomendación hablada compuesta por el código, con la línea del LLM filtrada (decisión 8, supuestos 6 y 11). Hecho cuando `tests/test_carta.py` pasa con el criterio 7 en español y en inglés, el criterio 8 (una línea que nombra el gluten o un ingrediente se descarta y el plato se recomienda sin ella), el máximo de 3, el caso sin típicos y el caso sin verdes.
 
 ## 3. Leer la carta de la foto

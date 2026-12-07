@@ -62,3 +62,47 @@ def color_del_plato(plato: Plato, perfil: Perfil, cambio: Cambio | None) -> tupl
     if convertido <= perfil.presupuesto_plato:
         return VERDE, f"verde: puede comerlo y {precio} no pasa de {presupuesto}"
     return AMARILLO, f"amarillo: puede comerlo pero {precio} pasa de {presupuesto}"
+
+
+# La pregunta para el camarero cuando la carta no aclara algo, en el idioma de
+# la carta. Son frases fijas, porque afectan a la salud y un LLM pequeño puede
+# traducirlas mal. Están las restricciones de los perfiles de la demo.
+PREGUNTAS_CAMARERO = {
+    "gluten": {
+        "it": "Questo piatto contiene glutine?",
+        "es": "¿Este plato lleva gluten?",
+        "en": "Does this dish contain gluten?",
+        "fr": "Ce plat contient-il du gluten ?",
+        "de": "Enthält dieses Gericht Gluten?",
+        "pt": "Este prato contém glúten?",
+    },
+    "frutos secos": {
+        "it": "Questo piatto contiene frutta a guscio?",
+        "es": "¿Este plato lleva frutos secos?",
+        "en": "Does this dish contain nuts?",
+        "fr": "Ce plat contient-il des fruits à coque ?",
+        "de": "Enthält dieses Gericht Nüsse?",
+        "pt": "Este prato contém frutos de casca rija?",
+    },
+    "vegetariana": {
+        "it": "Questo piatto è vegetariano?",
+        "es": "¿Este plato es vegetariano?",
+        "en": "Is this dish vegetarian?",
+        "fr": "Ce plat est-il végétarien ?",
+        "de": "Ist dieses Gericht vegetarisch?",
+        "pt": "Este prato é vegetariano?",
+    },
+}
+IDIOMA_POR_DEFECTO = "en"  # si la carta está en un idioma sin plantilla
+
+
+def preguntas_camarero(plato: Plato, perfil: Perfil, idioma_carta: str) -> list[str]:
+    """Una pregunta por cada cosa que la carta no aclara de este plato. Si no
+    hay plantilla para esa restricción, no se inventa la pregunta."""
+    preguntas = []
+    for r in restricciones(perfil):
+        if plato.dice.get(r, NO_DICE) != NO_DICE or r not in PREGUNTAS_CAMARERO:
+            continue
+        plantillas = PREGUNTAS_CAMARERO[r]
+        preguntas.append(plantillas.get(idioma_carta, plantillas[IDIOMA_POR_DEFECTO]))
+    return preguntas

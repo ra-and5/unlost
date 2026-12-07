@@ -1,8 +1,20 @@
 """Las reglas de la carta con platos ya leídos, sin OCR ni LLM (Historia 2)."""
 
 from unlost.cambio import Cambio
-from unlost.carta import AMARILLO, APTO, GRIS, NO_APTO, NO_DICE, ROJO, VERDE, Plato, color_del_plato
-from unlost.perfil import PERFILES_DEMO
+from unlost.carta import (
+    AMARILLO,
+    APTO,
+    GRIS,
+    NO_APTO,
+    NO_DICE,
+    PREGUNTAS_CAMARERO,
+    ROJO,
+    VERDE,
+    Plato,
+    color_del_plato,
+    preguntas_camarero,
+)
+from unlost.perfil import PERFILES_DEMO, Perfil
 
 LUCIA = PERFILES_DEMO["lucia"]  # gluten, vegetariana, 15 € por plato
 TOM = PERFILES_DEMO["tom"]      # frutos secos, sin dieta, 25 £ por plato
@@ -77,3 +89,35 @@ def test_plato_sin_precio_sale_verde_si_puede_comerlo():
 def test_sin_moneda_conocida_no_hay_amarillo_por_precio():
     p = plato("Risotto", 99, gluten=APTO, vegetariana=APTO)
     assert color_del_plato(p, LUCIA, None)[0] == VERDE
+
+
+
+def test_criterio_4_pregunta_para_el_camarero_en_el_idioma_de_la_carta():
+    p = plato("Tagliatelle ai funghi", 11, gluten=NO_DICE, vegetariana=APTO)
+    assert preguntas_camarero(p, LUCIA, "it") == ["Questo piatto contiene glutine?"]
+
+
+def test_una_pregunta_por_cada_cosa_sin_aclarar():
+    p = plato("Gnocchi", 10)
+    assert preguntas_camarero(p, LUCIA, "fr") == ["Ce plat contient-il du gluten ?", "Ce plat est-il végétarien ?"]
+
+
+def test_lo_que_la_carta_aclara_no_se_pregunta():
+    p = plato("Cacio e pepe", 12, gluten=APTO, vegetariana=APTO)
+    assert preguntas_camarero(p, LUCIA, "it") == []
+
+
+def test_cada_restriccion_tiene_pregunta_en_los_seis_idiomas():
+    for plantillas in PREGUNTAS_CAMARERO.values():
+        assert set(plantillas) == {"it", "es", "en", "fr", "de", "pt"}
+        assert all(p.rstrip().endswith("?") for p in plantillas.values())
+
+
+def test_idioma_sin_plantilla_pregunta_en_ingles():
+    p = plato("Bibimbap", 12000, frutos_secos=NO_DICE)
+    assert preguntas_camarero(p, TOM, "ko") == ["Does this dish contain nuts?"]
+
+
+def test_restriccion_sin_plantilla_no_se_inventa():
+    marisco = Perfil("es", "EUR", ["marisco"], None, 20.0, "Lisboa", 3, "cabina")
+    assert preguntas_camarero(plato("Arroz", 15), marisco, "pt") == []
