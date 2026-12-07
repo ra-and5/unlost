@@ -2,7 +2,16 @@
 
 import pytest
 
-from unlost.lectura_carta import Linea, agrupar_platos, moneda_de_la_carta, precio_de
+from unlost.carta import APTO, NO_APTO, NO_DICE, Plato
+from unlost.lectura_carta import (
+    Linea,
+    agrupar_platos,
+    leer_lo_que_dice,
+    moneda_de_la_carta,
+    notas_generales,
+    precio_de,
+)
+from unlost.perfil import PERFILES_DEMO
 
 
 def lineas(*textos, x=10, alto=20):
@@ -102,3 +111,82 @@ def test_el_llm_recibe_las_lineas_en_orden_de_lectura():
 def test_numeros_que_no_van_en_orden_no_cuentan_como_carta_numerada():
     revueltas = lineas("3. Cacio 12", "1. Carbonara 13", "2. Gricia 11")
     assert agrupar_platos(revueltas)[1] == "B"
+
+
+LUCIA = PERFILES_DEMO["lucia"]
+
+
+def llm_que_dice(idioma, *por_plato):
+    def extraer(textos, buscadas):
+        extraer.preguntado = (textos, buscadas)
+        return {"idioma": idioma, "platos": list(por_plato)}
+    return extraer
+
+
+def apto(cita):
+    return {"dice": APTO, "cita": cita}
+
+
+def test_una_cita_que_esta_en_el_plato_cuenta():
+    plato = Plato("Cacio e pepe", texto="Cacio e pepe (senza glutine, vegetariano) 12 €")
+    extraer = llm_que_dice("it", {"gluten": apto("senza glutine"), "vegetariana": apto("vegetariano")})
+    assert leer_lo_que_dice([plato], [], LUCIA, extraer) == "it"
+    assert plato.dice == {"gluten": APTO, "vegetariana": APTO}
+    assert plato.citas == {"gluten": "senza glutine", "vegetariana": "vegetariano"}
+    assert extraer.preguntado == ([plato.texto], ["gluten", "vegetariana"])
+
+
+def test_criterio_8_lo_que_el_llm_sabe_sin_citar_la_carta_no_cuenta():
+    # El LLM «sabe» que las tagliatelle llevan gluten, pero la carta no lo dice.
+    plato = Plato("Tagliatelle ai funghi", texto="Tagliatelle ai funghi 11 €")
+    extraer = llm_que_dice("it", {"gluten": {"dice": NO_APTO, "cita": "pasta all'uovo con glutine"}})
+    leer_lo_que_dice([plato], [], LUCIA, extraer)
+    assert plato.dice == {"gluten": NO_DICE, "vegetariana": NO_DICE}
+    assert plato.citas == {}
+
+
+def test_una_cita_de_otro_plato_no_vale():
+    platos = [Plato("Cacio", texto="Cacio e pepe senza glutine 12"), Plato("Gricia", texto="Gricia 13")]
+    extraer = llm_que_dice("it", {}, {"gluten": apto("senza glutine")})
+    leer_lo_que_dice(platos, [], LUCIA, extraer)
+    assert platos[1].dice["gluten"] == NO_DICE
+
+
+def test_una_nota_general_de_la_carta_vale_para_todos():
+    platos = [Plato("Gricia", texto="Gricia 13")]
+    notas = ["Tutti i piatti sono senza glutine"]
+    leer_lo_que_dice(platos, notas, LUCIA, llm_que_dice("it", {"gluten": apto("tutti i piatti sono senza glutine")}))
+    assert platos[0].dice["gluten"] == APTO
+
+
+def test_las_notas_son_las_lineas_que_no_son_de_ningun_plato():
+    todas = lineas("Primi piatti", "Gricia 13", "Tutti i piatti sono senza glutine")
+    platos = [Plato("Gricia", texto="Gricia 13")]
+    assert notas_generales(todas, platos) == ["Primi piatti", "Tutti i piatti sono senza glutine"]
+
+
+@pytest.mark.parametrize("dato", [
+    {"dice": "sí", "cita": "senza glutine"},   # un valor que no es de los tres
+    {"dice": APTO, "cita": ""},                # sin cita
+    {"dice": APTO},                            # sin cita
+    "apto",                                    # no es un diccionario
+])
+def test_lo_que_no_tiene_la_forma_esperada_es_no_dice(dato):
+    plato = Plato("Cacio", texto="Cacio e pepe senza glutine 12")
+    leer_lo_que_dice([plato], [], LUCIA, llm_que_dice("it", {"gluten": dato}))
+    assert plato.dice["gluten"] == NO_DICE
+
+
+def test_si_el_llm_falla_todo_es_no_dice_y_no_hay_idioma():
+    def roto(textos, buscadas):
+        raise RuntimeError("JSON no válido")
+
+    plato = Plato("Cacio", texto="Cacio e pepe senza glutine 12")
+    assert leer_lo_que_dice([plato], [], LUCIA, roto) is None
+    assert plato.dice == {"gluten": NO_DICE, "vegetariana": NO_DICE}
+
+
+def test_un_idioma_sin_plantilla_se_devuelve_igual():
+    # La pregunta al camarero ya sale en inglés para los idiomas sin plantilla.
+    assert leer_lo_que_dice([], [], LUCIA, llm_que_dice("ko")) == "ko"
+    assert leer_lo_que_dice([], [], LUCIA, llm_que_dice("coreano")) is None

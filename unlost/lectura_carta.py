@@ -5,7 +5,8 @@ no, y por posición si la respuesta del LLM no vale."""
 import re
 from dataclasses import dataclass
 
-from unlost.carta import Plato
+from unlost.carta import APTO, NO_APTO, NO_DICE, Plato, restricciones
+from unlost.perfil import Perfil
 
 
 @dataclass
@@ -118,3 +119,41 @@ def agrupar_platos(lineas: list[Linea], agrupar=None) -> tuple[list[Plato], str]
         if platos:
             return platos, "A"
     return por_posicion(lineas), "B"
+
+
+def notas_generales(lineas: list[Linea], platos: list[Plato]) -> list[str]:
+    """Las líneas que no son de ningún plato, como «Tutti i piatti sono senza glutine»."""
+    return [l.texto for l in lineas if not any(l.texto in p.texto for p in platos)]
+
+
+def _esta_en(cita, textos: list[str]) -> bool:
+    return isinstance(cita, str) and bool(cita.strip()) and any(cita.casefold() in t.casefold() for t in textos)
+
+
+def leer_lo_que_dice(platos: list[Plato], notas: list[str], perfil: Perfil, extraer) -> str | None:
+    """Rellena, para cada plato, lo que la carta dice de cada alérgeno y de la
+    dieta del perfil, y devuelve el idioma de la carta.
+
+    extraer(textos_de_los_platos, restricciones) es el LLM y devuelve
+    {"idioma": "it", "platos": [{"gluten": {"dice": "apto", "cita": "senza glutine"}, ...}, ...]}.
+    Solo cuenta lo que cita tal cual de ese plato o de una nota general de la
+    carta. Si no, es «no dice», para que el color no salga de la memoria del LLM."""
+    buscadas = restricciones(perfil)
+    try:
+        respuesta = extraer([p.texto for p in platos], buscadas)
+        por_plato = respuesta.get("platos", [])
+        idioma = respuesta.get("idioma")
+    except Exception:
+        por_plato, idioma = [], None
+    for i, plato in enumerate(platos):
+        del_llm = por_plato[i] if i < len(por_plato) and isinstance(por_plato[i], dict) else {}
+        for r in buscadas:
+            dato = del_llm.get(r) if isinstance(del_llm.get(r), dict) else {}
+            dice, cita = dato.get("dice"), dato.get("cita")
+            if dice in (APTO, NO_APTO) and _esta_en(cita, [plato.texto] + notas):
+                plato.dice[r], plato.citas[r] = dice, cita
+            else:
+                plato.dice[r] = NO_DICE
+    if isinstance(idioma, str) and re.fullmatch(r"[a-z]{2}", idioma.strip().lower()):
+        return idioma.strip().lower()
+    return None
