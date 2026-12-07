@@ -3,7 +3,14 @@
 import pytest
 
 from unlost.carta import APTO, NO_APTO, NO_DICE, Plato
-from unlost.frases_carta import idioma_de_las_frases, leer_frases, lo_que_dice, sin_acentos
+from unlost.frases_carta import (
+    idioma_de_las_frases,
+    leer_frases,
+    leer_notas,
+    lo_que_dice,
+    lo_que_dice_la_nota,
+    sin_acentos,
+)
 from unlost.perfil import PERFILES_DEMO
 
 LUCIA = PERFILES_DEMO["lucia"]  # gluten y vegetariana
@@ -87,3 +94,57 @@ def test_el_idioma_sin_frases_propias_no_se_sabe():
     assert idioma_de_las_frases(["Tagliatelle vegetariano"]) is None  # italiano, español o portugués
     assert idioma_de_las_frases(["Fish and chips"]) == "en"
     assert idioma_de_las_frases(["Menu del giorno"]) is None
+
+
+# La nota del pie de la carta preparada, tal cual la leyó EasyOCR.
+NOTA_OCR = "Nessun piatto contiene frutta a guscio, tranne il n _ 7 ."
+
+
+def platos_numerados(*textos):
+    return [Plato(f"Plato {i}", texto=t) for i, t in enumerate(textos, start=1)]
+
+
+def test_criterio_3_nota_general_con_excepcion():
+    platos = platos_numerados("1. Carciofi senza glutine", "2. Tonnarelli", "7 Tiramisù al pistacchio")
+    leer_frases(platos, TOM)
+    leer_notas(platos, [NOTA_OCR], TOM)
+    assert [p.dice["frutos secos"] for p in platos] == [APTO, APTO, NO_APTO]
+    assert platos[0].citas["frutos secos"] == NOTA_OCR
+    assert platos[2].citas["frutos secos"] == "pistacchio"
+
+
+def test_el_plato_excluido_que_no_dice_nada_se_queda_sin_decir():
+    platos = platos_numerados("1. Carciofi", "7 Tiramisù")
+    leer_frases(platos, TOM)
+    leer_notas(platos, ["Nessun piatto contiene frutta a guscio, tranne il n. 7"], TOM)
+    assert [p.dice["frutos secos"] for p in platos] == [APTO, NO_DICE]
+
+
+def test_la_nota_tal_cual_la_leyo_el_ocr():
+    assert lo_que_dice_la_nota(NOTA_OCR, "frutos secos") == (APTO, {7})
+    assert lo_que_dice_la_nota(NOTA_OCR, "gluten") == (NO_DICE, None)
+
+
+def test_una_excepcion_sin_numeros_no_se_usa():
+    assert lo_que_dice_la_nota("Nessun piatto contiene frutta a guscio, tranne i dolci", "frutos secos") == (NO_DICE, None)
+
+
+def test_con_excepcion_un_plato_sin_numero_no_se_toca():
+    plato = Plato("Gricia", texto="Gricia 13")
+    leer_frases([plato], TOM)
+    leer_notas([plato], [NOTA_OCR], TOM)
+    assert plato.dice["frutos secos"] == NO_DICE
+
+
+def test_tutti_i_piatti_sono_senza_glutine():
+    platos = [Plato("Gricia", texto="Gricia 13"), Plato("Pizza", texto="Pizza con glutine 8")]
+    leer_frases(platos, LUCIA)
+    leer_notas(platos, ["Tutti i piatti sono senza glutine"], LUCIA)
+    # Lo que dice el plato gana a la nota.
+    assert [p.dice["gluten"] for p in platos] == [APTO, NO_APTO]
+    assert platos[0].citas["gluten"] == "Tutti i piatti sono senza glutine"
+
+
+def test_una_nota_que_no_habla_de_todos_no_vale_para_todos():
+    assert lo_que_dice_la_nota("Pane senza glutine su richiesta", "gluten") == (NO_DICE, None)
+    assert lo_que_dice_la_nota("All dishes are gluten free", "gluten") == (APTO, None)

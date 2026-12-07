@@ -189,3 +189,61 @@ def leer_frases(platos: list[Plato], perfil: Perfil) -> None:
             plato.dice[r] = dice
             if cita:
                 plato.citas[r] = cita
+
+
+# Las notas que valen para todos los platos. «ninguno» niega lo que nombra
+# («Nessun piatto contiene frutta a guscio»), «todos» dice lo que sigue
+# («Tutti i piatti sono senza glutine»).
+NOTAS_DE_TODOS = {
+    "ninguno": ["nessun piatto", "nessuno dei piatti", "ningún plato", "ninguno de los platos", "no dish",
+                "no dishes", "none of the dishes", "none of our dishes", "aucun plat", "kein gericht",
+                "keine gerichte", "nenhum prato"],
+    "todos": ["tutti i piatti", "tutti i nostri piatti", "todos los platos", "todos nuestros platos", "all dishes",
+              "all our dishes", "all of our dishes", "tous les plats", "tous nos plats", "alle gerichte",
+              "alle speisen", "todos os pratos", "todos os nossos pratos"],
+}
+EXCEPCIONES = ["tranne", "eccetto", "ad eccezione", "except", "excepto", "salvo", "sauf", "außer", "ausser", "exceto"]
+_NUMERO_DEL_PLATO = re.compile(r"\s*(\d{1,3})(?!\d)")
+
+
+def _contiene(normal: str, frases: list[str]) -> bool:
+    return bool(re.search(rf"(?<!\w)(?:{_alternativas(frases)})(?!\w)", normal))
+
+
+def lo_que_dice_la_nota(nota: str, restriccion: str) -> tuple[str, set[int] | None]:
+    """Lo que dice una nota general de una restricción para todos los platos,
+    y los números de los platos que excluye (None si no excluye ninguno).
+    NO_DICE si la nota no habla de todos, o si tiene una excepción y no se lee
+    a qué platos excluye."""
+    if restriccion not in FRASES_CARTA:
+        return NO_DICE, None
+    normal = sin_acentos(nota)
+    if _contiene(normal, NOTAS_DE_TODOS["ninguno"]):
+        _, no_apto, _ = _patrones(restriccion)
+        dice = APTO if no_apto and no_apto.search(normal) else NO_DICE
+    elif _contiene(normal, NOTAS_DE_TODOS["todos"]):
+        dice, _ = lo_que_dice(nota, restriccion)
+    else:
+        return NO_DICE, None
+    excepcion = re.search(rf"(?<!\w)(?:{_alternativas(EXCEPCIONES)})(?!\w)", normal)
+    if dice == NO_DICE or not excepcion:
+        return dice, None
+    excluidos = {int(n) for n in re.findall(r"\d{1,3}", normal[excepcion.end():])}
+    return (dice, excluidos) if excluidos else (NO_DICE, None)
+
+
+def leer_notas(platos: list[Plato], notas: list[str], perfil: Perfil) -> None:
+    """Lo que dicen las notas generales, solo en lo que el plato no aclara. Un
+    plato excluido por la nota, o sin número cuando la nota excluye por número,
+    se queda como estaba."""
+    for r in restricciones(perfil):
+        for nota in notas:
+            dice, excluidos = lo_que_dice_la_nota(nota, r)
+            if dice == NO_DICE:
+                continue
+            for plato in platos:
+                numero = _NUMERO_DEL_PLATO.match(plato.texto)
+                if excluidos is not None and (not numero or int(numero.group(1)) in excluidos):
+                    continue
+                if plato.dice.get(r, NO_DICE) == NO_DICE:
+                    plato.dice[r], plato.citas[r] = dice, nota

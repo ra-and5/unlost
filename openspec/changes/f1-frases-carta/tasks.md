@@ -5,7 +5,7 @@ Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `sc
 ## 1. La tabla de frases
 
 - [x] 1.1 `unlost/frases_carta.py` con `FRASES_CARTA` y la lectura del texto de cada plato, con las negaciones fuera, lo que lleva ganando y el idioma de la carta (decisiones 1 a 4 y 6, supuestos 1 y 3). Hecho cuando `tests/test_frases_carta.py` pasa con los criterios 1, 2 y 4, una frase en cada uno de los seis idiomas, «pasta senza glutine» que no es gluten, «pistacchio» como frutos secos y el idioma de la carta preparada.
-- [ ] 1.2 Las notas generales con su excepción (decisión 5, supuesto 2). Hecho cuando `tests/test_frases_carta.py` pasa con el criterio 3, la nota tal cual la leyó el OCR («tranne il n _ 7 .»), una nota con excepción sin números y «tutti i piatti sono senza glutine».
+- [x] 1.2 Las notas generales con su excepción (decisión 5, supuesto 2). Hecho cuando `tests/test_frases_carta.py` pasa con el criterio 3, la nota tal cual la leyó el OCR («tranne il n _ 7 .»), una nota con excepción sin números y «tutti i piatti sono senza glutine».
 
 ## 2. Qwen para lo que falta y asistente
 
