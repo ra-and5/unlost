@@ -6,11 +6,11 @@ from datetime import datetime
 from pathlib import Path
 
 from unlost.cambio import cambio, importe, pedir_a_la_web, precio_convertido
-from unlost.carta import FRASES, GRIS, pintar, preguntas_camarero, recomendacion
+from unlost.carta import FRASES, GRIS, pintar, preguntas_camarero, recomendacion, tipicos_con_qwen
 from unlost.clasificador import MODELO_LLM, decidir, mensaje, puntuar_opciones
-from unlost.frases_carta import idioma_de_las_frases, leer_frases, leer_notas
+from unlost.frases_carta import aplicar_leyenda, es_de_la_leyenda, idioma_de_las_frases, leer_frases, leer_notas, leyenda_de_alergenos
 from unlost.imagen import Marca, marcar
-from unlost.lectura_carta import agrupar_platos, aplicar_leyenda, tipicos_con_qwen, en_renglones, es_de_la_leyenda, leer_texto, leyenda_de_alergenos, moneda_de_la_carta, notas_generales, por_que_no_vale
+from unlost.lectura_carta import agrupar_platos, en_renglones, leer_texto, moneda_de_la_carta, notas_generales, por_que_no_vale
 from unlost.perfil import Perfil
 from unlost.registro import RUTA_REGISTRO, registrar
 from unlost.voz import MODELO_VOZ, MODELO_WHISPER, hablar, transcribir

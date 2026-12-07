@@ -1,9 +1,11 @@
 """La carta sin sustos. El color de cada plato sale de lo que pone la carta y
 del perfil, y lo que la carta no dice no se adivina."""
 
+import json
 from dataclasses import dataclass, field
 
 from unlost.cambio import Cambio, importe, precio_convertido
+from unlost.clasificador import cargar_llm
 from unlost.perfil import Perfil
 
 # Lo que dice la carta de cada alérgeno o dieta del perfil, para un plato.
@@ -212,3 +214,37 @@ def recomendacion(platos: list[Plato], perfil: Perfil, cambio: Cambio | None, mo
         lista = nombres[0] if len(nombres) == 1 else ", ".join(nombres[:-1]) + frases["y"] + nombres[-1]
         partes.append(frases["tambien"].format(nombres=lista))
     return " ".join(partes)
+
+
+# El LLM de la base, solo para saber qué platos son típicos del destino.
+
+def json_de(texto: str):
+    """El JSON de la respuesta del LLM, aunque lo rodee texto. ValueError si no hay."""
+    inicios = [i for i in (texto.find("{"), texto.find("[")) if i != -1]
+    if not inicios:
+        raise ValueError("la respuesta no tiene JSON")
+    inicio = min(inicios)
+    final = max(texto.rfind("}"), texto.rfind("]"))
+    return json.loads(texto[inicio:final + 1])
+
+
+def preguntar_al_llm(instrucciones: str, contenido: str, maximo_tokens: int = 600):
+    """Una respuesta en JSON del LLM de la base, sin muestreo."""
+    import torch
+
+    tokenizador, modelo = cargar_llm()
+    conversacion = [{"role": "system", "content": instrucciones}, {"role": "user", "content": contenido}]
+    texto = tokenizador.apply_chat_template(conversacion, tokenize=False, add_generation_prompt=True)
+    ids = tokenizador(texto, return_tensors="pt").input_ids.to(modelo.device)
+    with torch.no_grad():
+        salida = modelo.generate(ids, max_new_tokens=maximo_tokens, do_sample=False)
+    return json_de(tokenizador.decode(salida[0, ids.shape[1]:], skip_special_tokens=True))
+
+
+def tipicos_con_qwen(nombres: list[str], destino: str) -> list[str]:
+    respuesta = preguntar_al_llm(
+        f"Te doy platos de una carta. Di cuáles son típicos de {destino}. Responde solo con JSON, "
+        'una lista con sus nombres tal cual, por ejemplo ["Cacio e pepe"], o [] si no lo es ninguno.',
+        "\n".join(nombres),
+    )
+    return [n for n in respuesta if n in nombres] if isinstance(respuesta, list) else []

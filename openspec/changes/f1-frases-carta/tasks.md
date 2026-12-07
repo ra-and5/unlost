@@ -27,6 +27,7 @@ El profesor avisó en clase de que el código largo generado por IA se nota y de
 - [x] 5.3 Qwen deja de agrupar las líneas en platos (el camino A y sus validaciones). Quedan el número del plato (E) y la posición (B). Hecho cuando `tests/test_lectura_carta.py` pasa con E, B y los números que no van en orden.
 - [x] 5.4 Juntar lo repetido. Una sola forma de buscar palabras enteras (`entera`), la leyenda con las palabras de la tabla de frases en vez de su propia tabla y la moneda sin variantes de mayúsculas. Hecho cuando los tests de la leyenda, de las frases y de los precios pasan sin cambiar.
 - [x] 5.5 Docstrings y comentarios cortos, una línea donde baste. La historia de cada arreglo va en `docs/decisiones.md` y en los `design.md`, no en el código. Hecho cuando los tests pasan sin cambiar.
+- [x] 5.6 Ordenar los archivos por lo que hacen. `lectura_carta.py` con el OCR, los precios y los platos, `frases_carta.py` con la tabla, las notas y la leyenda, y `carta.py` con el color, la pregunta al camarero y la voz, con la llamada a Qwen. Los tests van con su archivo. Hecho cuando todos los tests pasan y ningún nombre se repite en el notebook.
 
 ## 4. Comprobación a mano (la marca el autor)
 

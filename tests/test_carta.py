@@ -14,6 +14,7 @@ from unlost.carta import (
     VERDE,
     Plato,
     color_del_plato,
+    json_de,
     pintar,
     preguntas_camarero,
     recomendacion,
@@ -235,3 +236,30 @@ def test_sin_verdes_en_ingles_y_en_plural():
         "There are 2 you can eat but they go over your budget. "
         "There is 1 the menu doesn't make clear, and you can ask the waiter."
     )
+
+
+@pytest.mark.parametrize("texto, esperado", [
+    ('["Cacio e pepe"]', ["Cacio e pepe"]),
+    ('```json\n{"idioma": "it", "platos": []}\n```', {"idioma": "it", "platos": []}),
+    ('Aquí lo tienes: {"Cacio e pepe": {"tipico": true}} Espero que ayude.', {"Cacio e pepe": {"tipico": True}}),
+])
+def test_json_de_la_respuesta_del_llm(texto, esperado):
+    assert json_de(texto) == esperado
+
+
+@pytest.mark.parametrize("texto", ["No sé qué platos son típicos.", '["Cacio e pepe"'])
+def test_respuesta_sin_json_valido_lanza_error(texto):
+    with pytest.raises(ValueError):
+        json_de(texto)
+
+
+# Qwen solo dice qué platos son típicos del destino.
+
+def test_tipicos_con_qwen_solo_devuelve_nombres_que_se_le_dieron(monkeypatch):
+    import unlost.carta as carta_
+
+    monkeypatch.setattr(carta_, "preguntar_al_llm",
+                        lambda instrucciones, contenido: ["Cacio e pepe", "un plato típico de tonnarella"])
+    assert carta_.tipicos_con_qwen(["Cacio e pepe", "Carbonara"], "Roma") == ["Cacio e pepe"]
+    monkeypatch.setattr(carta_, "preguntar_al_llm", lambda instrucciones, contenido: {"Cacio e pepe": True})
+    assert carta_.tipicos_con_qwen(["Cacio e pepe"], "Roma") == []
