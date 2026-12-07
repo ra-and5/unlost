@@ -189,6 +189,31 @@ def comparar_modelos(imagen="ejemplos/carta_preparada.png", modelos=MODELOS_A_CO
     return filas
 '''
 
+# Límites conocidos del clasificador, que vienen del cambio común en main y no
+# se tocan en la rama de la carta.
+LIMITE_CLASIFICADOR_DEMO = (
+    "**Límite conocido del clasificador.** El criterio 6, «Mira mi maleta», sale cinta con seguridad 1,00 "
+    "en vez de duda entre la cinta y preparar. Un LLM pequeño puede equivocarse con mucha seguridad, y el "
+    "umbral solo frena los errores con poca. No ajustamos la pregunta al caso que se evalúa. Se arreglaría "
+    "mirando la foto (el aeropuerto o la cama), y queda apuntado en el registro con sus números."
+)
+LIMITE_CLASIFICADOR_CIEGAS = (
+    "**Límite conocido del clasificador.** libre_2 («Me están choriendo») y libre_4 («¿Eres del Barça o del "
+    "Madrid?») esperan ninguna y salen duda. Unlost no hace nada por su cuenta, pregunta, que es el fallo seguro."
+)
+# Lo que dio la celda de comparación en Colab (T4) el 07/12.
+RESULTADO_COMPARACION = """**Resultado en Colab (T4), 07/12.**
+
+| Modelo | Lucía, aciertos de 7 | Tom, aciertos de 7 | Carga (s) |
+|---|---|---|---|
+| Qwen2.5-1.5B | 1 | 0 | 7 |
+| Qwen2.5-3B | 3 | 0 | 108 |
+| Qwen2.5-7B en 4 bits | 2 | 0 | 406 |
+
+**Por qué Tom saca 0.** Lo único que dice que los platos del 1 al 6 no llevan frutos secos es la nota del pie, «Nessun piatto contiene frutta a guscio, tranne il n. 7», y en esa ejecución no se le pasaba a Qwen. Ahora se le pasa, pero en la CPU Qwen 1.5B sigue dando 0 de 7. Responde con los nombres de los platos como claves («carciofi», «tonnarelli») en vez de «frutos secos», y todo se queda en «no dice». Al volver a ejecutar la celda, los números de Tom con 3B y 7B pueden cambiar.
+
+**Conclusión.** Un modelo mayor no arregla la lectura. El de 7B tarda casi 60 veces más en cargar que el de 1,5B y acierta menos que el de 3B. Eso justifica la tabla de frases, que con la misma carta acierta los 7 platos con los dos."""
+
 NOMBRES = {"lucia": "Lucía", "tom": "Tom"}
 
 
@@ -257,7 +282,7 @@ def celdas_de_la_carta(raiz: Path) -> list[dict]:
         "La misma carta preparada, solo con el LLM y sin la tabla de frases, con Qwen2.5-1.5B (el de la base), "
         "Qwen2.5-3B y Qwen2.5-7B en 4 bits. Sale cuántos platos de 7 acierta cada uno con Lucía y con Tom y "
         "cuánto tarda en cargar. Es solo una comparación. La base sigue leyendo con la tabla de frases, y "
-        "al acabar vuelve a cargar su modelo."
+        "al acabar vuelve a cargar su modelo.\n\n" + RESULTADO_COMPARACION
     ))
     celdas.append(celda_codigo(INSTALAR_4_BITS))
     celdas.append(celda_codigo(COMPARAR_MODELOS + "\n\ncomparar_modelos()\n"))
@@ -313,7 +338,8 @@ def construir_notebook(raiz: Path = RAIZ) -> dict:
             "## Demo\n\n"
             "Un ejemplo por criterio de aceptación de elegir funcionalidad. Los audios están en "
             "`ejemplos/`. Si no están en Colab, la celda siguiente pide subirlos. "
-            "Cada respuesta hablada queda en `salidas/` con el nombre de su audio."
+            "Cada respuesta hablada queda en `salidas/` con el nombre de su audio.\n\n"
+            + LIMITE_CLASIFICADOR_DEMO
         )
     )
     celdas.append(celda_codigo(SUBIR_EJEMPLOS))
@@ -334,7 +360,8 @@ def construir_notebook(raiz: Path = RAIZ) -> dict:
         celda_markdown(
             "## Prueba a ciegas\n\n"
             "Audios grabados sin frase escrita en ningún sitio. Lo que dice cada uno solo lo sabe "
-            "Whisper, así que aquí se ve si Unlost acierta con frases que no se usaron al programarlo."
+            "Whisper, así que aquí se ve si Unlost acierta con frases que no se usaron al programarlo.\n\n"
+            + LIMITE_CLASIFICADOR_CIEGAS
         )
     )
     libres = json.loads((raiz / LIBRES).read_text(encoding="utf-8"))

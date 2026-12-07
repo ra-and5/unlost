@@ -8,6 +8,9 @@ from exportar_notebook import (
     COMPARAR_MODELOS,
     INSTALAR_4_BITS,
     INTENTO_QWEN,
+    LIMITE_CLASIFICADOR_CIEGAS,
+    LIMITE_CLASIFICADOR_DEMO,
+    RESULTADO_COMPARACION,
     EJEMPLOS,
     LIBRES,
     ORDEN,
@@ -435,3 +438,20 @@ def test_comparar_modelos_saca_aciertos_y_tiempo_de_carga(monkeypatch, capsys):
     salida = capsys.readouterr().out
     assert "| Modelo | lucia, aciertos de 7 | tom, aciertos de 7 | Carga (s) |" in salida
     assert "| Qwen2.5-7B en 4 bits | 7 | 7 |" in salida
+
+
+def test_los_limites_del_clasificador_van_en_el_texto_del_cuaderno(tmp_path):
+    textos = ["".join(c["source"]) for c in leer_notebook(tmp_path)["cells"] if c["cell_type"] == "markdown"]
+    demo = next(t for t in textos if t.startswith("## Demo"))
+    ciegas = next(t for t in textos if t.startswith("## Prueba a ciegas"))
+    assert LIMITE_CLASIFICADOR_DEMO in demo and "Mira mi maleta" in LIMITE_CLASIFICADOR_DEMO
+    assert LIMITE_CLASIFICADOR_CIEGAS in ciegas and "libre_2" in LIMITE_CLASIFICADOR_CIEGAS
+
+
+def test_la_comparacion_lleva_el_resultado_de_colab_y_explica_el_cero_de_tom(tmp_path):
+    textos = ["".join(c["source"]) for c in leer_notebook(tmp_path)["cells"] if c["cell_type"] == "markdown"]
+    comparacion = next(t for t in textos if t.startswith("#### Comparación de modelos"))
+    assert RESULTADO_COMPARACION in comparacion
+    for dato in ("| Qwen2.5-1.5B | 1 | 0 | 7 |", "| Qwen2.5-3B | 3 | 0 | 108 |", "| Qwen2.5-7B en 4 bits | 2 | 0 | 406 |",
+                 "Por qué Tom saca 0", "Un modelo mayor no arregla la lectura"):
+        assert dato in RESULTADO_COMPARACION
