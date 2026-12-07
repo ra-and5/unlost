@@ -39,7 +39,7 @@ Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `sc
 ## 6. Comprobación a mano (la marca el autor)
 
 - [x] 6.1 Hacer las fotos y grabar los audios de la demo de la carta (supuesto 9) y guardarlos en `ejemplos/`. Están la carta preparada por nosotros (`carta_preparada.png`), cuatro cartas reales de Roma, el cartel del metro y los audios `c11` (Lucía), `c12` (Tom) y `c13` (cartel).
-- [ ] 6.2 Ejecutar el notebook en Colab y comprobar que los criterios 1 a 10 dan lo esperado con las fotos reales, que la foto marcada queda en `salidas/` y que el OCR, Whisper y Qwen caben juntos en la T4.
+- [x] 6.2 Ejecutar el notebook en Colab y comprobar que los criterios 1 a 10 dan lo esperado con las fotos reales, que la foto marcada queda en `salidas/` y que el OCR, Whisper y Qwen caben juntos en la T4.
 
 ## Workflow follow-up
 

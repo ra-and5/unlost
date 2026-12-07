@@ -32,4 +32,4 @@ El profesor avisó en clase de que el código largo generado por IA se nota y de
 
 ## 4. Comprobación a mano (la marca el autor)
 
-- [ ] 4.1 En Colab, la carta preparada con los colores esperados ✓ y la tabla de la comparación de modelos.
+- [x] 4.1 En Colab, la carta preparada con los colores esperados ✓ y la tabla de la comparación de modelos.

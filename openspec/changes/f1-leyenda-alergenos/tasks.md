@@ -12,4 +12,4 @@
 
 ## 3. Comprobación a mano (la marca el autor)
 
-- [ ] 3.1 En Colab, con `carta_rione_13.jpg` y `carta_voglia_di_pizza.jpg`, comprobar que el OCR lee la leyenda y los números y que los platos sin el 1 no salen grises para Lucía.
+- [x] 3.1 En Colab, con `carta_rione_13.jpg` y `carta_voglia_di_pizza.jpg`, comprobar que el OCR lee la leyenda y los números y que los platos sin el 1 no salen grises para Lucía.
