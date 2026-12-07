@@ -2,10 +2,12 @@
 juntan en platos: por el número del plato si la carta los numera, con el LLM si
 no, y por posición si la respuesta del LLM no vale."""
 
+import json
 import re
 from dataclasses import dataclass
 
 from unlost.carta import APTO, NO_APTO, NO_DICE, Plato, restricciones
+from unlost.clasificador import cargar_llm
 from unlost.perfil import Perfil
 
 
@@ -174,3 +176,93 @@ def leer_lo_que_dice(platos: list[Plato], notas: list[str], perfil: Perfil, extr
     if isinstance(idioma, str) and re.fullmatch(r"[a-z]{2}", idioma.strip().lower()):
         return idioma.strip().lower()
     return None
+
+
+# Los modelos de verdad, que solo corren en Colab. Cada uno detrás de una
+# función pequeña, y con el import dentro para probar lo demás sin instalarlos.
+
+IDIOMAS_OCR = ["it", "es", "en", "fr", "de", "pt"]  # alfabeto latino, se pueden juntar
+_ocr = None
+
+
+def lineas_de_easyocr(resultado) -> list[Linea]:
+    """EasyOCR da, por línea, sus cuatro esquinas, el texto y la confianza."""
+    lineas = []
+    for esquinas, texto, confianza in resultado:
+        xs, ys = [p[0] for p in esquinas], [p[1] for p in esquinas]
+        lineas.append(Linea(texto, (int(min(xs)), int(min(ys)), int(max(xs)), int(max(ys))), float(confianza)))
+    return lineas
+
+
+def leer_texto(imagen: str) -> list[Linea]:
+    global _ocr
+    if _ocr is None:
+        import easyocr
+
+        _ocr = easyocr.Reader(IDIOMAS_OCR)
+    return lineas_de_easyocr(_ocr.readtext(imagen))
+
+
+def json_de(texto: str):
+    """El JSON de la respuesta del LLM, aunque lo rodee de texto o de ```json.
+    Lanza ValueError si no hay ninguno válido, y quien llama lo trata como fallo."""
+    inicios = [i for i in (texto.find("{"), texto.find("[")) if i != -1]
+    if not inicios:
+        raise ValueError("la respuesta no tiene JSON")
+    inicio = min(inicios)
+    final = max(texto.rfind("}"), texto.rfind("]"))
+    return json.loads(texto[inicio:final + 1])
+
+
+def preguntar_al_llm(instrucciones: str, contenido: str, maximo_tokens: int = 600):
+    """Pide al LLM de la base una respuesta en JSON, sin muestreo para que
+    la misma carta dé siempre lo mismo."""
+    import torch
+
+    tokenizador, modelo = cargar_llm()
+    conversacion = [{"role": "system", "content": instrucciones}, {"role": "user", "content": contenido}]
+    texto = tokenizador.apply_chat_template(conversacion, tokenize=False, add_generation_prompt=True)
+    ids = tokenizador(texto, return_tensors="pt").input_ids.to(modelo.device)
+    with torch.no_grad():
+        salida = modelo.generate(ids, max_new_tokens=maximo_tokens, do_sample=False)
+    return json_de(tokenizador.decode(salida[0, ids.shape[1]:], skip_special_tokens=True))
+
+
+def agrupar_con_qwen(textos: list[str]):
+    return preguntar_al_llm(
+        "Te doy las líneas de la carta de un restaurante, numeradas desde 0. Agrupa "
+        "las líneas que forman cada plato (nombre, descripción y precio). Deja fuera "
+        "los títulos y las notas. Responde solo con JSON, una lista de listas de "
+        "números, por ejemplo [[1, 2], [3], [4, 5]].",
+        "\n".join(f"{i}: {t}" for i, t in enumerate(textos)),
+    )
+
+
+def extraer_con_qwen(textos: list[str], buscadas: list[str]):
+    claves = ", ".join(f'"{r}"' for r in buscadas)
+    return preguntar_al_llm(
+        "Te doy los platos de una carta, numerados desde 0. Para cada plato y para "
+        f"cada una de estas claves, {claves}, di lo que dice LA CARTA. \"apto\" si la "
+        "carta dice que el plato no lo lleva o que es apto (por ejemplo «senza glutine» "
+        "o «vegetariano»), \"no apto\" si la carta dice que lo lleva (por ejemplo «con "
+        "pancetta» para vegetariana) y \"no dice\" si la carta no lo dice. No uses lo que "
+        "sepas del plato. En \"cita\" copia tal cual las palabras de la carta en las que "
+        "te apoyas. Di también el idioma de la carta con su código de dos letras. "
+        'Responde solo con JSON, por ejemplo {"idioma": "it", "platos": '
+        '[{"gluten": {"dice": "apto", "cita": "senza glutine"}}]}.',
+        "\n".join(f"{i}: {t}" for i, t in enumerate(textos)),
+        maximo_tokens=200 + 60 * len(textos) * len(buscadas),
+    )
+
+
+NOMBRE_IDIOMA = {"es": "español", "en": "inglés"}
+
+
+def describir_con_qwen(nombres: list[str], destino: str, idioma: str):
+    return preguntar_al_llm(
+        f"Para cada plato, di si es típico de {destino} y escribe una línea corta en "
+        f"{NOMBRE_IDIOMA.get(idioma, idioma)} que diga qué es y de dónde viene, sin "
+        "ingredientes ni alérgenos. Responde solo con JSON, por ejemplo "
+        '{"Cacio e pepe": {"tipico": true, "linea": "pasta típica de Roma"}}.',
+        "\n".join(nombres),
+    )

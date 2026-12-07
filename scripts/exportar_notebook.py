@@ -18,7 +18,7 @@ SALIDA = RAIZ / "entrega" / "unlost.ipynb"
 # Orden en que se usan las piezas. Cada una solo usa las de antes.
 ORDEN = ["perfil", "registro", "voz", "clasificador", "cambio", "carta", "lectura_carta", "asistente"]
 
-INSTALACION = "!pip install -q openai-whisper gTTS"
+INSTALACION = "!pip install -q openai-whisper gTTS easyocr"
 
 EJEMPLOS = Path("ejemplos") / "ejemplos.json"
 LIBRES = Path("ejemplos") / "libres.json"  # sin frase, el audio va sin la carpeta delante

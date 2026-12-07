@@ -6,7 +6,9 @@ from unlost.carta import APTO, NO_APTO, NO_DICE, Plato
 from unlost.lectura_carta import (
     Linea,
     agrupar_platos,
+    json_de,
     leer_lo_que_dice,
+    lineas_de_easyocr,
     moneda_de_la_carta,
     notas_generales,
     por_que_no_vale,
@@ -209,3 +211,28 @@ def test_criterio_9_una_foto_sin_texto():
 
 def test_una_carta_legible_vale():
     assert por_que_no_vale(NUMERADA) is None
+
+
+def test_lineas_de_easyocr_con_su_caja_y_su_confianza():
+    resultado = [([[10, 5], [210, 7], [210, 30], [10, 28]], "Cacio e pepe 12 €", 0.91)]
+    assert lineas_de_easyocr(resultado) == [Linea("Cacio e pepe 12 €", (10, 5, 210, 30), 0.91)]
+
+
+@pytest.mark.parametrize("texto, esperado", [
+    ("[[1, 2], [3]]", [[1, 2], [3]]),
+    ('```json\n{"idioma": "it", "platos": []}\n```', {"idioma": "it", "platos": []}),
+    ('Aquí lo tienes: {"Cacio e pepe": {"tipico": true}} Espero que ayude.', {"Cacio e pepe": {"tipico": True}}),
+])
+def test_json_de_la_respuesta_del_llm(texto, esperado):
+    assert json_de(texto) == esperado
+
+
+@pytest.mark.parametrize("texto", ["No sé agrupar esta carta.", "[[1, 2], [3"])
+def test_respuesta_sin_json_valido_lanza_error(texto):
+    with pytest.raises(ValueError):
+        json_de(texto)
+
+
+def test_los_modelos_de_verdad_no_hacen_falta_para_importar():
+    import sys
+    assert "easyocr" not in sys.modules and "torch" not in sys.modules

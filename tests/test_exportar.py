@@ -242,3 +242,20 @@ def test_los_audios_se_piden_antes_del_primer_ejemplo(tmp_path):
     codigos = celdas_de_codigo(leer_notebook(tmp_path))
     primera_demo = next(i for i, c in enumerate(codigos) if c.startswith("ver_ejemplo("))
     assert SUBIR_EJEMPLOS in codigos[:primera_demo]
+
+
+def test_ningun_nombre_de_primer_nivel_se_repite_entre_archivos():
+    # En el notebook todo comparte espacio de nombres, y un nombre repetido
+    # pisaría al de un archivo anterior sin avisar.
+    import ast
+    from collections import defaultdict
+
+    donde = defaultdict(list)
+    for nombre in ORDEN:
+        for nodo in ast.parse((RAIZ / "unlost" / f"{nombre}.py").read_text(encoding="utf-8")).body:
+            if isinstance(nodo, (ast.FunctionDef, ast.ClassDef)):
+                donde[nodo.name].append(nombre)
+            elif isinstance(nodo, (ast.Assign, ast.AnnAssign)):
+                objetivos = nodo.targets if isinstance(nodo, ast.Assign) else [nodo.target]
+                donde.update({t.id: donde[t.id] + [nombre] for t in objetivos if isinstance(t, ast.Name)})
+    assert {n: a for n, a in donde.items() if len(a) > 1} == {}
