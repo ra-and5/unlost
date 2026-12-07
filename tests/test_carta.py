@@ -281,3 +281,21 @@ def test_a_tom_no_le_vale_una_linea_en_espanol():
     texto = recomendacion(platos, TOM, A_LIBRAS, "EUR",
                           describe({"Tonnarelli": {"tipico": True, "linea": "un plato típico de tonnarella italiana"}}))
     assert texto == "I recommend Tonnarelli: it has no nuts according to the menu, and it costs 12 € ≈ 10.01 £."
+
+
+def test_la_linea_que_repite_el_nombre_del_plato_se_descarta():
+    # La que dio Qwen en Colab (6.2) para «Tonnarelli cacio e pepe».
+    plato = verde("Tonnarelli cacio e pepe", 12)
+    texto = recomendacion([plato], LUCIA, EUROS, "EUR",
+                          describe({plato.nombre: {"tipico": True, "linea": "un plato típico de tonnarella"}}))
+    assert texto == "Te recomiendo Tonnarelli cacio e pepe: es vegetariano y no lleva gluten según la carta, y cuesta 12 €."
+
+
+def test_repite_el_nombre_aunque_cambie_la_terminacion():
+    from unlost.carta import repite_el_nombre
+
+    assert repite_el_nombre("un plato típico de tonnarella", "Tonnarelli cacio e pepe")
+    assert repite_el_nombre("un abbacchio de Roma", "Abbacchio alla romana")
+    assert not repite_el_nombre("un plato típico de pasta romana", "Tonnarelli cacio e pepe")
+    # «alla» no cuenta como palabra del nombre.
+    assert not repite_el_nombre("una receta clásica de la casa", "Carciofi alla giudia")

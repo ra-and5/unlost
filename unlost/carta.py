@@ -242,14 +242,33 @@ def nombra_un_ingrediente(linea: str) -> bool:
     return any(_plano(i) in palabras for lista in INGREDIENTES_LINEA.values() for i in lista)
 
 
+# Palabras del nombre de un plato que no cuentan al compararlo con la línea.
+PALABRAS_VACIAS_NOMBRE = {"alla", "alle", "allo", "agli", "della", "delle", "dello", "degli", "dei", "con",
+                          "senza", "nella", "sulla", "sull"}
+
+
+def _raiz(palabra: str) -> str:
+    # «tonnarelli» y «tonnarella» comparten «tonnarell».
+    return palabra.rstrip("aeious")
+
+
+def repite_el_nombre(linea: str, nombre: str) -> bool:
+    """Si la línea repite una palabra del nombre del plato, aunque cambie la
+    terminación. «un plato típico de tonnarella» para «Tonnarelli cacio e pepe»
+    no dice nada que no diga el nombre."""
+    del_nombre = {_raiz(p) for p in re.findall(r"[^\W\d_]+", _plano(nombre))
+                  if len(p) >= 4 and p not in PALABRAS_VACIAS_NOMBRE}
+    return any(_raiz(p) in del_nombre for p in re.findall(r"[^\W\d_]+", _plano(linea)) if len(p) >= 4)
+
+
 def linea_valida(linea, plato: Plato, perfil: Perfil) -> bool:
     """La línea del LLM solo puede decir qué es el plato y de dónde viene
     (criterio 8). No puede nombrar ingredientes, ni alérgenos ni la dieta del
-    perfil, ni repetir lo que la carta cita del plato, tiene que ser corta y
-    estar en el idioma de la voz. Si no vale, el plato se recomienda sin ella."""
+    perfil, ni repetir lo que la carta cita del plato ni una palabra de su
+    nombre, tiene que ser corta y estar en el idioma de la voz. Si no vale, el plato se recomienda sin ella."""
     if not isinstance(linea, str) or not linea.strip() or len(linea) > 100:
         return False
-    if nombra_un_ingrediente(linea) or en_otro_idioma(linea, perfil.idioma):
+    if nombra_un_ingrediente(linea) or en_otro_idioma(linea, perfil.idioma) or repite_el_nombre(linea, plato.nombre):
         return False
     texto = linea.lower()
     prohibidas = set(restricciones(perfil)) | {NOMBRES_EN.get(r, r) for r in restricciones(perfil)}
