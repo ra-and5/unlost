@@ -38,9 +38,9 @@ Ver proposal.md, «Why». La decisión 3 de `f1-carta` sigue en pie: el color sa
 
 Va en la rama `f1-carta`, encima de la leyenda, con los tests en verde en cada commit. Se archiva después de `f1-carta` y `f1-leyenda-alergenos`.
 
-## Supuestos
+## Supuestos (aceptados por el autor el 07/12)
 
-La tabla, que Qwen solo complete lo que falta y la celda de comparación los decidió el autor el 07/12. El resto son detalles para revisar.
+La tabla, que Qwen solo complete lo que falta y la celda de comparación los decidió el autor el 07/12. Los detalles los aceptó el mismo día, también que una nota con excepción solo se usa si se leen sus números, que nombrar un fruto seco o una carne cuenta como que el plato lo lleva y que el idioma sale de las frases que no comparten idioma.
 
 1. **La tabla cubre gluten, frutos secos y dieta vegetariana en seis idiomas**, con los frutos secos y la carne y el pescado que se nombran.
 2. **Una nota con excepción solo vale si se leen los números de la excepción.**
