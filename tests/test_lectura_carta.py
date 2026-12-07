@@ -33,6 +33,8 @@ def lineas(*textos, x=10, alto=20):
     ("Cacio e pepe 12,50 €", (12.5, "EUR")),
     ("Fish and chips £9.5", (9.5, "GBP")),
     ("€ 8", (8.0, "EUR")),
+    ("16,00 euro", (16.0, "EUR")),
+    ("Amatriciana 15,50 Euro", (15.5, "EUR")),
     ("Pizza 4 formaggi", None),
     ("Primi piatti", None),
     ("3. Carbonara", None),

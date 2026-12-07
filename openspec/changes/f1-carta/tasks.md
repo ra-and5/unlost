@@ -19,6 +19,7 @@ Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `sc
 - [x] 3.3 La foto que no vale, decidida por el código (decisión 9). Hecho cuando `tests/test_lectura_carta.py` pasa con el criterio 9 para un OCR sin ningún precio y para uno con la confianza media por debajo del umbral, con su motivo.
 - [x] 3.4 Los modelos de verdad detrás de funciones pequeñas, EasyOCR y la generación con Qwen, con el cargador de Qwen compartido con el clasificador (decisión 12, supuesto 3). Hecho cuando los tests siguen en verde sin EasyOCR ni torch instalados y la celda de instalación del notebook añade `easyocr`.
 - [x] 3.5 Ordenar las líneas del OCR por renglones, juntar los trozos cercanos del mismo renglón y cortar cada plato numerado donde hay un hueco de más de una línea. Sale de pasar EasyOCR por `carta_preparada.png` el 07/12, donde el precio quedaba unos píxeles más alto que el nombre y caía en el plato anterior, el «7» se leía aparte de «Tiramisù» y el último plato se llevaba los títulos y la nota del pie. Hecho cuando `tests/test_lectura_carta.py` pasa con las líneas reales de ese OCR (siete platos, cada uno con su precio, y los títulos y la nota como notas generales).
+- [x] 3.6 Reconocer la moneda escrita con letras («16,00 euro»), que usa `carta_da_enzo.jpg` y con la que no se leía ningún precio. Hecho cuando `tests/test_lectura_carta.py` pasa con «16,00 euro» y «15,50 Euro».
 
 ## 4. Foto marcada y asistente
 

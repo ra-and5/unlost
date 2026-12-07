@@ -19,7 +19,9 @@ class Linea:
 
 
 MONEDAS = {"€": "EUR", "EUR": "EUR", "£": "GBP", "GBP": "GBP", "$": "USD", "USD": "USD",
-           "¥": "JPY", "JPY": "JPY", "CHF": "CHF"}
+           "¥": "JPY", "JPY": "JPY", "CHF": "CHF",
+           # Escrita con letras, como «16,00 euro» en muchas cartas italianas.
+           "euro": "EUR", "euros": "EUR", "Euro": "EUR", "EURO": "EUR"}
 _SIMBOLO = "|".join(re.escape(s) for s in sorted(MONEDAS, key=len, reverse=True))
 # Un precio al final de la línea, con el símbolo delante o detrás («12», «12,50 €», «€ 9.5»).
 _PRECIO = re.compile(rf"(?:({_SIMBOLO})\s?)?(\d{{1,5}}(?:[.,]\d{{1,2}})?)\s?({_SIMBOLO})?\s*$")
