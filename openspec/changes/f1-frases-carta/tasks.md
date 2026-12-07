@@ -1,0 +1,22 @@
+# Tasks
+
+Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `scripts/exportar_notebook.py` y regenera el notebook.
+
+## 1. La tabla de frases
+
+- [ ] 1.1 `unlost/frases_carta.py` con `FRASES_CARTA` y la lectura del texto de cada plato, con las negaciones fuera, lo que lleva ganando y el idioma de la carta (decisiones 1 a 4 y 6, supuestos 1 y 3). Hecho cuando `tests/test_frases_carta.py` pasa con los criterios 1, 2 y 4, una frase en cada uno de los seis idiomas, «pasta senza glutine» que no es gluten, «pistacchio» como frutos secos y el idioma de la carta preparada.
+- [ ] 1.2 Las notas generales con su excepción (decisión 5, supuesto 2). Hecho cuando `tests/test_frases_carta.py` pasa con el criterio 3, la nota tal cual la leyó el OCR («tranne il n _ 7 .»), una nota con excepción sin números y «tutti i piatti sono senza glutine».
+
+## 2. Qwen para lo que falta y asistente
+
+- [ ] 2.1 `leer_lo_que_dice` pregunta solo por lo que falta y acepta solo citas que nombran la restricción (decisión 7, supuesto 4). Hecho cuando `tests/test_lectura_carta.py` pasa con el criterio 5, un plato en rojo por el que no se pregunta y los tests de antes en verde.
+- [ ] 2.2 `ver_carta` lee primero la tabla, después Qwen y al final la leyenda (decisión 8). Hecho cuando `tests/test_asistente.py` pasa con el criterio 6, las líneas reales del OCR de la carta preparada, Lucía y Tom, y un LLM que no responde.
+
+## 3. Notebook y documentación
+
+- [ ] 3.1 El intento con Qwen 1.5B y la celda de comparación de modelos en el notebook (decisiones 9 y 10, supuesto 5). Hecho cuando `tests/test_exportar.py` pasa con la celda del intento antes de los ejemplos de la carta y la comparación ejecutada con modelos de mentira (la tabla de modelo, aciertos y tiempo de carga).
+- [ ] 3.2 README, `docs/guia.md` y `docs/decisiones.md` con la tabla de frases. Hecho cuando la guía tiene el apartado y decisiones.md la fila.
+
+## 4. Comprobación a mano (la marca el autor)
+
+- [ ] 4.1 En Colab, la carta preparada con los colores esperados ✓ y la tabla de la comparación de modelos.
