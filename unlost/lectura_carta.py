@@ -19,40 +19,32 @@ class Linea:
     confianza: float     # de 0 a 1, la que da el OCR
 
 
-# El símbolo o el código, también con letras («16,00 euro»), en mayúsculas.
+# En mayúsculas, también con letras («16,00 euro»).
 MONEDAS = {"€": "EUR", "EUR": "EUR", "EURO": "EUR", "EUROS": "EUR", "£": "GBP", "GBP": "GBP",
            "$": "USD", "USD": "USD", "¥": "JPY", "JPY": "JPY", "CHF": "CHF"}
 _SIMBOLO = "|".join(re.escape(s) for s in sorted(MONEDAS, key=len, reverse=True))
-# Un precio al final de la línea, con el símbolo delante o detrás («12», «12,50 €», «€ 9.5»).
+# Un precio al final de la línea («12», «12,50 €», «€ 9.5»).
 _PRECIO = re.compile(rf"(?:({_SIMBOLO})\s?)?(\d{{1,5}}(?:[.,]\d{{1,2}})?)\s?({_SIMBOLO})?\s*$", re.IGNORECASE)
-# El número del plato al principio («3.», «3)», «3 Carbonara» o «3 . Carbonara»,
-# como lo lee a veces el OCR), seguido de una
-# letra, para no confundirlo con una línea que solo tiene el precio («11 €»).
+# El número del plato al principio («3.», «3)», «3 . Carbonara»), seguido de una letra.
 _NUMERO = re.compile(r"^\s*(\d{1,3})\s*[.)]?\s+(?=[^\W\d_])")
 MINIMO_NUMERADOS = 3  # con menos, no se fía de que la carta esté numerada
-# Por debajo de esta confianza media del OCR, la foto está demasiado borrosa.
-# Provisional, se ajusta con las fotos de la demo en Colab.
-CONFIANZA_MINIMA = 0.4
+CONFIANZA_MINIMA = 0.4  # media del OCR por debajo de la cual la foto no se lee
 
 
 def precio_de(texto: str) -> tuple[float, str | None] | None:
-    """El precio de la línea y su moneda si lleva símbolo, o None. Un número
-    justo detrás de un paréntesis o de otro número con coma no es un precio, es
-    una lista de alérgenos que el OCR leyó sin cerrar («{1,3,7,121», «11,6,7»)."""
+    """El precio de la línea y su moneda si lleva símbolo, o None."""
     m = _PRECIO.search(texto)
     if not m or (_NUMERO.match(texto) and m.start() == 0):
         return None
-    # La «l» y la «I» son el «1» que el OCR lee mal («/l,6,71»).
+    # Detrás de un paréntesis o de «1,» es una lista de alérgenos sin cerrar («{1,3,7,121»).
     if re.search(r"(?:[({\[/]|[\dlI]\s*,)\s*$", texto[:m.start()]):
         return None
     simbolo = m.group(1) or m.group(3)
     return float(m.group(2).replace(",", ".")), MONEDAS[simbolo.upper()] if simbolo else None
 
 
-
 def por_que_no_vale(lineas: list[Linea]) -> str | None:
-    """El motivo por el que la foto no parece una carta legible, o None si vale.
-    Una carta tiene precios, y un cartel del metro o una foto movida no."""
+    """Por qué la foto no parece una carta legible, o None si vale."""
     if not lineas:
         return "el OCR no leyó ningún texto"
     media = sum(l.confianza for l in lineas) / len(lineas)
@@ -78,11 +70,9 @@ def _centro(linea: Linea) -> float:
 
 
 def _renglones(lineas: list[Linea]) -> list[list[Linea]]:
-    """Las líneas agrupadas por renglón, de arriba abajo y cada renglón de
-    izquierda a derecha. Dos líneas van en el mismo renglón si sus centros
-    distan menos de media altura. Ordenar solo por el borde de arriba no vale,
-    porque el OCR deja el precio unos píxeles más alto que el nombre del plato
-    y lo pondría delante, en el plato anterior."""
+    """Las líneas por renglones, de arriba abajo y de izquierda a derecha. Van
+    juntas si sus centros distan menos de media altura, porque el OCR deja el
+    precio unos píxeles más arriba o más abajo que el nombre."""
     renglones = []
     for linea in sorted(lineas, key=_centro):
         primera = renglones[-1][0] if renglones else None
@@ -98,10 +88,8 @@ def _en_orden(lineas: list[Linea]) -> list[Linea]:
 
 
 def en_renglones(lineas: list[Linea]) -> list[Linea]:
-    """Junta en una línea los trozos del mismo renglón que están cerca, como
-    hace el OCR al partir «7» de «Tiramisù al pistacchio» o «cacio» de «e pepe».
-    Cerca es a menos de una altura de línea. Un precio alineado a la derecha o
-    otra columna quedan más lejos y siguen aparte."""
+    """Junta los trozos de un renglón a menos de una altura de línea («7» y
+    «Tiramisù»). El precio de la derecha o otra columna siguen aparte."""
     juntas = []
     for renglon in _renglones(lineas):
         actual = renglon[0]
@@ -122,8 +110,7 @@ def en_renglones(lineas: list[Linea]) -> list[Linea]:
 
 
 def _plato(grupo: list[Linea]) -> Plato:
-    """Junta las líneas de un plato. El nombre es la primera con letras, sin el
-    número ni el precio, y la caja es la unión de las cajas."""
+    """El nombre es la primera línea con letras, sin número, precio ni alérgenos."""
     con_letras = [l for l in grupo if re.search(r"[^\W\d_]", l.texto)]
     primera = con_letras[0].texto if con_letras else grupo[0].texto
     nombre = sin_listas_de_alergenos(_PRECIO.sub("", _NUMERO.sub("", primera))).strip(" .-–·")
@@ -147,9 +134,7 @@ def por_numeros(lineas: list[Linea]) -> list[Plato] | None:
 
 
 def _hasta_el_salto(grupo: list[Linea]) -> list[Linea]:
-    """Un plato numerado acaba donde hay un hueco de más de una línea. Lo que
-    viene después hasta el siguiente número son títulos («DOLCI») o notas de la
-    carta («Nessun piatto contiene frutta a guscio…»), no el plato."""
+    """El plato acaba en un hueco de más de una línea. Lo de después son títulos o notas."""
     alto = sorted(_alto(l) for l in grupo)[len(grupo) // 2]
     fondo = grupo[0].caja[3]
     for k, linea in enumerate(grupo[1:], start=1):
@@ -181,10 +166,7 @@ def notas_generales(lineas: list[Linea], platos: list[Plato]) -> list[str]:
     return [l.texto for l in lineas if not any(l.texto in p.texto for p in platos)]
 
 
-# La leyenda numerada de alérgenos del Reglamento (UE) 1169/2011, que muchas
-# cartas ponen al pie («(1) glutine … (8) frutta guscio»). Cada alergia se
-# busca con las palabras que la nombran en la tabla de frases.
-# Hay leyenda si una línea habla de alérgenos o del reglamento.
+# La leyenda de alérgenos del Reglamento (UE) 1169/2011 («(1) glutine … (8) frutta guscio»).
 _CABECERA_LEYENDA = re.compile(r"allerg|alérg|alerg|1169", re.IGNORECASE)
 NUMERO_MAXIMO_ALERGENO = 14  # el reglamento numera 14
 # Una entrada de leyenda, «(7) latte» o «7. Latte».
@@ -192,21 +174,18 @@ _ENTRADA_CUALQUIERA = re.compile(r"(?:\(\d{1,2}\)|(?<![\d,])\d{1,2}[.)])\s*[^\W\
 
 
 def es_de_la_leyenda(texto: str) -> bool:
-    """La cabecera de la leyenda o una línea con dos o más entradas. No son de
-    ningún plato, y si se juntaran con el último, sus números lo dejarían en rojo."""
+    """La cabecera de la leyenda o una línea con dos o más entradas, que no son de ningún plato."""
     return bool(_CABECERA_LEYENDA.search(texto)) or len(_ENTRADA_CUALQUIERA.findall(texto)) >= 2
 
 
 def _entrada_de_leyenda(alergia: str) -> re.Pattern:
-    # Un número del 1 al 14, con o sin paréntesis o punto, y justo detrás las
-    # palabras, para que «(5) peanuts» no cuente como «nuts».
+    # Las palabras justo detrás del número, para que «(5) peanuts» no sea «nuts».
     nombres = [f for frases in FRASES_CARTA[alergia]["nombres"].values() for f in frases]
     return re.compile(rf"(?<!\d)\(?(\d{{1,2}})\)?\s*[.):\-–]?\s*{entera(nombres)}")
 
 
 def leyenda_de_alergenos(lineas: list[Linea], perfil: Perfil) -> dict[str, tuple[int, str]]:
-    """Para cada alergia del perfil que está en la leyenda de la foto, su número
-    y la entrada tal cual («(1) glutine»). Vacío si la foto no trae leyenda."""
+    """Para cada alergia del perfil, su número y la entrada tal cual («(1) glutine»)."""
     if not any(_CABECERA_LEYENDA.search(l.texto) for l in lineas):
         return {}
     leyenda = {}
@@ -228,8 +207,7 @@ _LISTA_TRAS_GUION = re.compile(r"(?:^|\s)[-–]\s*(\d{1,2}(?:\s*,\s*\d{1,2})*)(?
 
 
 def _listas_validas(texto: str):
-    # Una lista con un número fuera del 1 al 14 no cuenta, y así «(2pz)» o
-    # «- 7,00» no pasan por alérgenos.
+    # Con un número fuera del 1 al 14 no es una lista («(2pz)», «- 7,00»).
     for patron in (_LISTA_ENTRE_PARENTESIS, _LISTA_TRAS_GUION):
         for m in patron.finditer(texto):
             lista = {int(n) for n in re.findall(r"\d+", m.group(1))}
@@ -238,15 +216,14 @@ def _listas_validas(texto: str):
 
 
 def sin_listas_de_alergenos(texto: str) -> str:
-    """El texto sin «(1, 7)» ni «- 3, 7», para que no salgan en el nombre del plato."""
+    """El texto sin «(1, 7)» ni «- 3, 7»."""
     for m, _ in sorted(_listas_validas(texto), key=lambda par: par[0].start(), reverse=True):
         texto = texto[:m.start()] + texto[m.end():]
     return " ".join(texto.split())
 
 
 def numeros_de_alergenos(texto: str) -> tuple[set[int], str] | None:
-    """Los números de alérgenos del plato y las listas tal cual, o None si no
-    tiene ninguna."""
+    """Los números de alérgenos del plato y las listas tal cual, o None."""
     numeros, listas = set(), []
     for m, lista in sorted(_listas_validas(texto), key=lambda par: par[0].start()):
         numeros |= lista
@@ -255,10 +232,8 @@ def numeros_de_alergenos(texto: str) -> tuple[set[int], str] | None:
 
 
 def aplicar_leyenda(platos: list[Plato], leyenda: dict[str, tuple[int, str]]) -> list[Plato]:
-    """Lo que la leyenda dice de cada plato con números. Con el número de la
-    alergia, la lleva (no apto). Sin él, no la lleva (apto), pero solo si nada
-    decía lo contrario, porque la salud va primero. Un plato sin números se
-    queda como estaba, porque el OCR pudo no leerlos."""
+    """Con el número de la alergia, no apto. Sin él, apto si nada decía otra
+    cosa. Un plato sin números se queda como estaba."""
     for plato in platos:
         del_plato = numeros_de_alergenos(plato.texto)
         if not del_plato:
@@ -271,8 +246,7 @@ def aplicar_leyenda(platos: list[Plato], leyenda: dict[str, tuple[int, str]]) ->
     return platos
 
 
-# Los modelos de verdad, que solo corren en Colab. Cada uno detrás de una
-# función pequeña, y con el import dentro para probar lo demás sin instalarlos.
+# Los modelos de verdad, con el import dentro para probar lo demás sin instalarlos.
 
 IDIOMAS_OCR = ["it", "es", "en", "fr", "de", "pt"]  # alfabeto latino, se pueden juntar
 _ocr = None
@@ -297,8 +271,7 @@ def leer_texto(imagen: str) -> list[Linea]:
 
 
 def json_de(texto: str):
-    """El JSON de la respuesta del LLM, aunque lo rodee de texto o de ```json.
-    Lanza ValueError si no hay ninguno válido, y quien llama lo trata como fallo."""
+    """El JSON de la respuesta del LLM, aunque lo rodee texto. ValueError si no hay."""
     inicios = [i for i in (texto.find("{"), texto.find("[")) if i != -1]
     if not inicios:
         raise ValueError("la respuesta no tiene JSON")
@@ -308,8 +281,7 @@ def json_de(texto: str):
 
 
 def preguntar_al_llm(instrucciones: str, contenido: str, maximo_tokens: int = 600):
-    """Pide al LLM de la base una respuesta en JSON, sin muestreo para que
-    la misma carta dé siempre lo mismo."""
+    """Una respuesta en JSON del LLM de la base, sin muestreo."""
     import torch
 
     tokenizador, modelo = cargar_llm()

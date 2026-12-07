@@ -1,6 +1,5 @@
-"""La carta sin sustos. Decide el color de cada plato con lo que pone la carta y
-el perfil del viajero. El LLM lee la carta, pero el color lo pone el código, y
-lo que la carta no dice no se adivina."""
+"""La carta sin sustos. El color de cada plato sale de lo que pone la carta y
+del perfil, y lo que la carta no dice no se adivina."""
 
 from dataclasses import dataclass, field
 
@@ -38,9 +37,7 @@ def _sin(restriccion: str, perfil: Perfil) -> str:
 
 
 def color_del_plato(plato: Plato, perfil: Perfil, cambio: Cambio | None) -> tuple[str, str]:
-    """El color del plato y su motivo. Primero la salud y después el precio:
-    rojo si la carta dice que no puede, gris si no lo aclara, y si puede,
-    verde o amarillo según su presupuesto por plato."""
+    """El color y su motivo. Primero la salud (rojo, gris) y después el precio (verde, amarillo)."""
     lo_que_dice = {r: plato.dice.get(r, NO_DICE) for r in restricciones(perfil)}
 
     no_puede = [r for r, d in lo_que_dice.items() if d == NO_APTO]
@@ -66,16 +63,13 @@ def color_del_plato(plato: Plato, perfil: Perfil, cambio: Cambio | None) -> tupl
     return AMARILLO, f"amarillo: puede comerlo pero {precio} pasa de {presupuesto}"
 
 
-
 def pintar(platos: list[Plato], perfil: Perfil, cambio: Cambio | None) -> list[Plato]:
     for plato in platos:
         plato.color, plato.motivo = color_del_plato(plato, perfil, cambio)
     return platos
 
 
-# La pregunta para el camarero cuando la carta no aclara algo, en el idioma de
-# la carta. Son frases fijas, porque afectan a la salud y un LLM pequeño puede
-# traducirlas mal. Están las restricciones de los perfiles de la demo.
+# La pregunta para el camarero, en el idioma de la carta. Fijas, porque son de salud.
 PREGUNTAS_CAMARERO = {
     "gluten": {
         "it": "Questo piatto contiene glutine?",
@@ -106,8 +100,7 @@ IDIOMA_POR_DEFECTO = "en"  # si la carta está en un idioma sin plantilla
 
 
 def preguntas_camarero(plato: Plato, perfil: Perfil, idioma_carta: str) -> list[str]:
-    """Una pregunta por cada cosa que la carta no aclara de este plato. Si no
-    hay plantilla para esa restricción, no se inventa la pregunta."""
+    """Una pregunta por cada cosa que la carta no aclara. Sin plantilla, ninguna."""
     preguntas = []
     for r in restricciones(perfil):
         if plato.dice.get(r, NO_DICE) != NO_DICE or r not in PREGUNTAS_CAMARERO:
@@ -117,8 +110,7 @@ def preguntas_camarero(plato: Plato, perfil: Perfil, idioma_carta: str) -> list[
     return preguntas
 
 
-# La recomendación hablada. El LLM solo dice qué platos son típicos del destino,
-# y todo lo que se dice lo escribe el código con lo que pone la carta.
+# La recomendación hablada, toda escrita por el código.
 MAXIMO_RECOMENDADOS = 3  # con su frase entera, los demás verdes solo se nombran
 NOMBRES_EN = {"gluten": "gluten", "frutos secos": "nuts", "vegetariana": "vegetarian"}
 # La dieta dicha del plato, no de la persona («es vegetariano»).
@@ -171,8 +163,7 @@ def _nombre(r: str, idioma: str) -> str:
 
 
 def _porque(plato: Plato, perfil: Perfil, cambio: Cambio | None, moneda: str | None) -> str:
-    """«es vegetariano y no lleva gluten según la carta, y cuesta 12 €». Sale
-    solo de lo que la carta deja claro y del precio, nunca del LLM."""
+    """«es vegetariano y no lleva gluten según la carta, y cuesta 12 €»."""
     frases = FRASES[perfil.idioma]
     aptos = []
     for r in restricciones(perfil):
@@ -189,9 +180,8 @@ def _porque(plato: Plato, perfil: Perfil, cambio: Cambio | None, moneda: str | N
 
 
 def recomendacion(platos: list[Plato], perfil: Perfil, cambio: Cambio | None, moneda: str | None, tipicos) -> str:
-    """Lo que Unlost dice por voz. tipicos(nombres, destino) es el LLM y dice
-    cuáles de los platos son típicos del destino. «típico de Roma» lo escribe
-    el código, así que la voz nunca nombra un ingrediente (criterio 8)."""
+    """Lo que Unlost dice por voz. tipicos(nombres, destino) es el LLM y solo dice
+    qué platos son típicos, así que la voz nunca nombra un ingrediente (criterio 8)."""
     frases = FRASES[perfil.idioma]
     verdes = [p for p in platos if p.color == VERDE]
     if not verdes:
@@ -210,8 +200,6 @@ def recomendacion(platos: list[Plato], perfil: Perfil, cambio: Cambio | None, mo
         de_aqui = set()  # sin el LLM se recomienda igual, sin decir que es típico
 
     # Todos los verdes, primero los típicos y después del más barato al más caro.
-    # Qwen solo ordena, no decide qué se calla. Los tres primeros llevan su porqué
-    # y los demás se nombran, para que la voz no se alargue.
     ordenados = sorted(verdes, key=lambda p: (p.nombre not in de_aqui, p.precio is None, p.precio or 0))
     elegidos, resto = ordenados[:MAXIMO_RECOMENDADOS], ordenados[MAXIMO_RECOMENDADOS:]
     partes = []

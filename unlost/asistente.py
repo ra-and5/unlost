@@ -57,12 +57,10 @@ def ver_carta(audio: str, imagen: str, perfil: Perfil, modelos: ModelosCarta, ca
     if fallo:
         return frases["no_vale"], None, {"foto_no_vale": fallo}
 
-    # La leyenda de alérgenos se lee de todas las líneas, pero no es de ningún plato.
     de_los_platos = [l for l in lineas if not es_de_la_leyenda(l.texto)]
     platos, metodo = agrupar_platos(de_los_platos)
     notas = notas_generales(de_los_platos, platos)
-    # Lo que dice la carta de cada plato lo lee solo el código: las frases claras,
-    # las notas para todos y la leyenda de los números. Lo demás, «no dice».
+    # Lo que dice cada plato lo lee el código: frases, notas y leyenda.
     leer_frases(platos, perfil)
     leer_notas(platos, notas, perfil)
     leyenda = leyenda_de_alergenos(lineas, perfil)

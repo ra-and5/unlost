@@ -1,7 +1,5 @@
-"""Las frases claras de la carta, leídas por el código. «senza glutine»,
-«contiene glutine», «vegetariano» o «carne» dicen lo que lleva un plato sin
-necesidad del LLM, que con un modelo pequeño se equivoca. Funciona como la
-leyenda de los números: una tabla fija por idioma y reglas en código."""
+"""Lo que dice la carta de cada plato, leído con una tabla de frases en seis
+idiomas («senza glutine», «contiene glutine», «vegetariano», «carne»)."""
 
 import re
 import unicodedata
@@ -12,14 +10,11 @@ from unlost.perfil import Perfil
 
 IDIOMAS_FRASES = ("it", "es", "en", "fr", "de", "pt")  # los de las preguntas al camarero
 
-# Para cada restricción, por idioma. En las alergias, «nombres» son las palabras
-# que la nombran, y nombrarla sin negarla es decir que el plato la lleva. Por
-# eso en los frutos secos van también los frutos («pistacchio»), pero en el
-# gluten no va «pasta», que puede ser sin gluten. En la dieta, «apto» y «no apto»
-# son las palabras que lo dicen («vegetariano», o la carne y el pescado).
+# Por restricción y por idioma. Nombrar una alergia sin negarla es decir que el
+# plato la lleva («pistacchio»). «pasta» no va, porque puede ser sin gluten.
 FRASES_CARTA = {
     "gluten": {
-        "nombres": {  # con la forma del reglamento, que usan las leyendas de alérgenos
+        "nombres": {  # también la forma del reglamento, la de las leyendas
             "it": ["glutine", "cereali contenenti glutine"],
             "es": ["gluten", "cereales que contienen gluten", "cereales con gluten"],
             "en": ["gluten", "cereals containing gluten"],
@@ -81,7 +76,7 @@ FRASES_CARTA = {
     },
 }
 
-# Lo que niega lo que viene justo detrás («senza glutine», «sin carne»).
+# Niegan lo que va detrás («senza glutine», «sin carne»).
 NEGACIONES = {
     "it": ["senza", "privo di", "priva di"],
     "es": ["sin"],
@@ -90,14 +85,12 @@ NEGACIONES = {
     "de": ["ohne"],
     "pt": ["sem"],
 }
-# Un artículo o una preposición entre la negación y la palabra («sin el gluten»).
+# Un artículo entre la negación y la palabra («sin el gluten»).
 _ENTRE = r"(?:(?:il|lo|la|i|gli|le|di|del|della|el|los|las|de|the|of|le|les|du|des|der|die|das|o|os|a|as|do|da)\s+)?"
 
 
 def sin_acentos(texto: str) -> str:
-    """En minúsculas y sin tildes, letra a letra, para que las posiciones sigan
-    siendo las del texto original y la cita salga tal cual. El OCR se come a
-    menudo las tildes («baccala»)."""
+    """En minúsculas y sin tildes, letra a letra, para que la cita salga del texto original."""
     letras = []
     for c in texto:
         minuscula = c.lower()
@@ -108,8 +101,7 @@ def sin_acentos(texto: str) -> str:
 
 
 def entera(frases) -> str:
-    """El patrón de cualquiera de las frases como palabra entera, sin tildes y
-    la más larga primero («frutta a guscio» antes que «frutta»)."""
+    """Cualquiera de las frases como palabra entera, sin tildes y la más larga primero."""
     unicas = sorted({sin_acentos(f) for f in frases}, key=len, reverse=True)
     return r"(?<!\w)(?:" + "|".join(re.escape(f) for f in unicas) + r")(?!\w)"
 
@@ -132,17 +124,15 @@ def _patrones(restriccion: str) -> tuple[re.Pattern | None, re.Pattern | None, r
 
 
 def _tapar(texto: str, tramos) -> str:
-    """Cambia por espacios lo que ya se ha leído, sin mover las posiciones."""
+    """Lo ya leído, cambiado por espacios."""
     for inicio, fin in tramos:
         texto = texto[:inicio] + " " * (fin - inicio) + texto[fin:]
     return texto
 
 
 def lo_que_dice(texto: str, restriccion: str) -> tuple[str, str]:
-    """Lo que dice el texto de una restricción y la frase tal cual, o NO_DICE.
-    Primero se apartan las frases de apto y lo negado, para que «pasta senza
-    glutine» o «senza carne» no se lean como que lo lleva. Si queda una frase de
-    no apto, gana, porque la salud va primero."""
+    """Lo que dice el texto de una restricción y la frase tal cual. Se apartan
+    lo apto y lo negado («pasta senza glutine») y, si queda algo de no apto, gana."""
     if restriccion not in FRASES_CARTA:
         return NO_DICE, ""
     apto, no_apto, negada = _patrones(restriccion)
@@ -158,9 +148,7 @@ def lo_que_dice(texto: str, restriccion: str) -> tuple[str, str]:
 
 
 def idioma_de_las_frases(textos: list[str]) -> str | None:
-    """El idioma con más frases de la tabla que no comparte con otro idioma.
-    «vegetariano» es italiano, español y portugués y no desempata, «senza
-    glutine» solo italiano. None si no hay ninguna o hay empate."""
+    """El idioma con más frases propias de la tabla («senza glutine» sí, «vegetariano» no), o None."""
     por_idioma = {i: set() for i in IDIOMAS_FRASES}
     for fila in FRASES_CARTA.values():
         for tipo in fila.values():
@@ -179,8 +167,7 @@ def idioma_de_las_frases(textos: list[str]) -> str | None:
 
 
 def leer_frases(platos: list[Plato], perfil: Perfil) -> None:
-    """Rellena lo que dice la carta de cada plato con la tabla, y «no dice» en
-    lo que la tabla no encuentra."""
+    """Lo que dice cada plato de cada restricción del perfil."""
     for plato in platos:
         for r in restricciones(perfil):
             dice, cita = lo_que_dice(plato.texto, r)
@@ -189,9 +176,7 @@ def leer_frases(platos: list[Plato], perfil: Perfil) -> None:
                 plato.citas[r] = cita
 
 
-# Las notas que valen para todos los platos. «ninguno» niega lo que nombra
-# («Nessun piatto contiene frutta a guscio»), «todos» dice lo que sigue
-# («Tutti i piatti sono senza glutine»).
+# Las notas para todos los platos («Nessun piatto contiene…», «Tutti i piatti sono…»).
 NOTAS_DE_TODOS = {
     "ninguno": ["nessun piatto", "nessuno dei piatti", "ningún plato", "ninguno de los platos", "no dish",
                 "no dishes", "none of the dishes", "none of our dishes", "aucun plat", "kein gericht",
@@ -209,10 +194,8 @@ def _contiene(normal: str, frases: list[str]) -> bool:
 
 
 def lo_que_dice_la_nota(nota: str, restriccion: str) -> tuple[str, set[int] | None]:
-    """Lo que dice una nota general de una restricción para todos los platos,
-    y los números de los platos que excluye (None si no excluye ninguno).
-    NO_DICE si la nota no habla de todos, o si tiene una excepción y no se lee
-    a qué platos excluye."""
+    """Lo que dice la nota para todos y los números que excluye («tranne il n. 7»).
+    NO_DICE si tiene una excepción sin números."""
     if restriccion not in FRASES_CARTA:
         return NO_DICE, None
     normal = sin_acentos(nota)
@@ -231,9 +214,7 @@ def lo_que_dice_la_nota(nota: str, restriccion: str) -> tuple[str, set[int] | No
 
 
 def leer_notas(platos: list[Plato], notas: list[str], perfil: Perfil) -> None:
-    """Lo que dicen las notas generales, solo en lo que el plato no aclara. Un
-    plato excluido por la nota, o sin número cuando la nota excluye por número,
-    se queda como estaba."""
+    """Las notas, solo donde el plato no dice nada y sin los platos excluidos."""
     for r in restricciones(perfil):
         for nota in notas:
             dice, excluidos = lo_que_dice_la_nota(nota, r)
