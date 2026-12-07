@@ -37,9 +37,14 @@ CONFIANZA_MINIMA = 0.4
 
 
 def precio_de(texto: str) -> tuple[float, str | None] | None:
-    """El precio de la línea y su moneda si lleva símbolo, o None."""
+    """El precio de la línea y su moneda si lleva símbolo, o None. Un número
+    justo detrás de un paréntesis o de otro número con coma no es un precio, es
+    una lista de alérgenos que el OCR leyó sin cerrar («{1,3,7,121», «11,6,7»)."""
     m = _PRECIO.search(texto)
     if not m or (_NUMERO.match(texto) and m.start() == 0):
+        return None
+    # La «l» y la «I» son el «1» que el OCR lee mal («/l,6,71»).
+    if re.search(r"(?:[({\[/]|[\dlI]\s*,)\s*$", texto[:m.start()]):
         return None
     simbolo = m.group(1) or m.group(3)
     return float(m.group(2).replace(",", ".")), MONEDAS.get(simbolo) if simbolo else None

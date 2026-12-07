@@ -515,3 +515,23 @@ def test_el_prompt_de_qwen_lleva_las_notas(monkeypatch):
                         lambda instrucciones, contenido, maximo_tokens: preguntado.update(c=contenido))
     lectura.extraer_con_qwen(["1. Carciofi 9 €"], ["frutos secos"], ["Nessun piatto contiene frutta a guscio"])
     assert preguntado["c"] == "0: 1. Carciofi 9 €\nNotas generales de la carta:\nNessun piatto contiene frutta a guscio"
+
+
+@pytest.mark.parametrize("texto", [
+    "Focaccia /l,6,71",                 # tal cual los leyó el OCR en Rione 13 (6.2)
+    "Ciambelline al vino {1,3,7,121",
+    "Boscaiola: mozzarella, funghi 11,6,7",
+    "Saltimbocca alla romana (1,7",
+    "Marinaresca [1,4,6",
+])
+def test_una_lista_de_alergenos_mal_leida_no_es_un_precio(texto):
+    assert precio_de(texto) is None
+
+
+@pytest.mark.parametrize("texto, esperado", [
+    ("Diavola: pomodoro, mozzarella (1,6,7) 11", (11.0, None)),
+    ("Cacio e pepe 12,50 €", (12.5, "EUR")),
+    ("Insalata greca (7) 12", (12.0, None)),
+])
+def test_el_precio_detras_de_una_lista_cerrada_si_vale(texto, esperado):
+    assert precio_de(texto) == esperado
