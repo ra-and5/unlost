@@ -199,8 +199,8 @@ def test_si_el_llm_falla_todo_es_no_dice_y_no_hay_idioma():
 
 def test_un_idioma_sin_plantilla_se_devuelve_igual():
     # La pregunta al camarero ya sale en inglés para los idiomas sin plantilla.
-    assert leer_lo_que_dice([], [], LUCIA, llm_que_dice("ko")) == "ko"
-    assert leer_lo_que_dice([], [], LUCIA, llm_que_dice("coreano")) is None
+    assert leer_lo_que_dice([Plato("Bibimbap", texto="Bibimbap")], [], LUCIA, llm_que_dice("ko")) == "ko"
+    assert leer_lo_que_dice([Plato("Bibimbap", texto="Bibimbap")], [], LUCIA, llm_que_dice("coreano")) is None
 
 
 def test_criterio_9_un_cartel_del_metro_no_tiene_precios():
@@ -481,3 +481,36 @@ def test_los_titulos_y_la_nota_del_pie_quedan_como_notas_generales():
     notas = notas_generales(lineas_, platos)
     assert "DOLCI" in notas
     assert "Nessun piatto contiene frutta a guscio, tranne il n _ 7 ." in notas
+
+
+# Qwen solo para lo que la tabla de frases no aclara (cambio f1-frases-carta).
+
+def test_criterio_5_una_cita_que_no_nombra_la_restriccion_no_vale():
+    plato = Plato("Tagliatelle", texto="3. Tagliatelle ai funghi 14,00 € vegetariano", dice={"vegetariana": APTO},
+                  citas={"vegetariana": "vegetariano"})
+    extraer = llm_que_dice("it", {"gluten": {"dice": NO_APTO, "cita": "vegetariano"}})
+    leer_lo_que_dice([plato], [], LUCIA, extraer)
+    assert plato.dice == {"gluten": NO_DICE, "vegetariana": APTO}
+
+
+def test_una_nota_que_habla_de_otra_cosa_no_vale_de_cita():
+    plato = Plato("Carciofi", texto="1. Carciofi 9 €")
+    extraer = llm_que_dice("it", {"vegetariana": {"dice": NO_APTO, "cita": "contiene frutta a guscio"}})
+    leer_lo_que_dice([plato], ["Nessun piatto contiene frutta a guscio"], LUCIA, extraer)
+    assert plato.dice["vegetariana"] == NO_DICE
+
+
+def test_no_se_pregunta_por_un_plato_ya_en_rojo_ni_por_uno_ya_aclarado():
+    rojo = Plato("Amatriciana", texto="Amatriciana con guanciale", dice={"gluten": NO_DICE, "vegetariana": NO_APTO})
+    claro = Plato("Cacio", texto="Cacio senza glutine vegetariano", dice={"gluten": APTO, "vegetariana": APTO})
+    dudoso = Plato("Gricia", texto="Gricia vegetariana 13", dice={"gluten": NO_DICE, "vegetariana": APTO})
+    extraer = llm_que_dice("it", {"gluten": apto("senza glutine"), "vegetariana": {"dice": NO_APTO, "cita": "Gricia"}})
+    leer_lo_que_dice([rojo, claro, dudoso], [], LUCIA, extraer)
+    assert extraer.preguntado == (["Gricia vegetariana 13"], ["gluten", "vegetariana"])
+    # Lo que ya decía la tabla no lo cambia el LLM, y su cita del gluten no está en el plato.
+    assert dudoso.dice == {"gluten": NO_DICE, "vegetariana": APTO}
+
+
+def test_si_la_tabla_lo_aclara_todo_no_se_pregunta_al_llm():
+    claro = Plato("Cacio", texto="Cacio senza glutine vegetariano", dice={"gluten": APTO, "vegetariana": APTO})
+    assert leer_lo_que_dice([claro], [], LUCIA, lambda t, b: pytest.fail("no hacía falta el LLM")) is None
