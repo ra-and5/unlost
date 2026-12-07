@@ -294,10 +294,13 @@ def test_como_funciona_con_la_carta_preparada_y_los_colores_decididos():
 
 def test_las_cartas_reales_de_roma_y_el_cartel():
     c = carta()
-    assert [r["imagen"] for r in c["cartas_reales"]] == [
-        "ejemplos/carta_rione_13.jpg", "ejemplos/carta_da_enzo.jpg",
-        "ejemplos/carta_voglia_di_pizza.jpg", "ejemplos/carta_mama_eat.jpg",
+    assert [(r["imagen"], r["perfil"]) for r in c["cartas_reales"]] == [
+        ("ejemplos/carta_rione_13.jpg", "lucia"), ("ejemplos/carta_rione_13.jpg", "tom"),
+        ("ejemplos/carta_da_enzo.jpg", "lucia"), ("ejemplos/carta_voglia_di_pizza.jpg", "lucia"),
+        ("ejemplos/carta_mama_eat.jpg", "lucia"),
     ]
+    rione_tom = c["cartas_reales"][1]
+    assert rione_tom["audio"] == "ejemplos/c12_what_can_i_order.wav"
     assert c["cartel"]["criterio"] == 9
     assert c["cartel"]["imagen"] == "ejemplos/cartel_metro_roma.jpg"
     assert c["cartel"]["audio"] == "ejemplos/c13_que_puedo_pedir_cartel.wav"

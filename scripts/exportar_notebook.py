@@ -264,14 +264,15 @@ def celdas_de_la_carta(raiz: Path) -> list[dict]:
 
     celdas.append(celda_markdown(
         "### Pruebas con cartas reales de Roma\n\n"
-        "Fotos de cartas de verdad, hechas en Roma, con la pregunta de Lucía. Aquí no hay colores "
+        "Fotos de cartas de verdad, hechas en Roma, con la pregunta de Lucía, y Rione 13 también con la de "
+        "Tom, que tiene alergia a los frutos secos y lee la carta en inglés. Aquí no hay colores "
         "esperados. Se ve qué hace Unlost con cartas que no hemos preparado nosotros, con sus "
         "columnas, sus fotos torcidas y sus leyendas de alérgenos.\n\n"
         "**Límite conocido.** En la carta de Mama Eat los platos vegetarianos llevan un icono de hoja, "
         "y el OCR no lee iconos. Para Lucía la carta no dice que sean vegetarianos y salen grises."
     ))
     for real in carta["cartas_reales"]:
-        celdas.append(celda_markdown(f"#### {real['restaurante']}"))
+        celdas.append(celda_markdown(f"#### {real['restaurante']} · {NOMBRES[real['perfil']]}"))
         celdas.append(celda_codigo(llamada_ver_ejemplo(real["audio"], real["perfil"], "carta", real["imagen"])))
 
     cartel = carta["cartel"]
