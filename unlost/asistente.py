@@ -9,7 +9,7 @@ from unlost.cambio import cambio, importe, pedir_a_la_web, precio_convertido
 from unlost.carta import FRASES, GRIS, pintar, preguntas_camarero, recomendacion
 from unlost.clasificador import MODELO_LLM, decidir, mensaje, puntuar_opciones
 from unlost.imagen import Marca, marcar
-from unlost.lectura_carta import agrupar_con_qwen, agrupar_platos, aplicar_leyenda, describir_con_qwen, es_de_la_leyenda, extraer_con_qwen, leer_lo_que_dice, leer_texto, leyenda_de_alergenos, moneda_de_la_carta, notas_generales, por_que_no_vale
+from unlost.lectura_carta import agrupar_con_qwen, agrupar_platos, aplicar_leyenda, describir_con_qwen, en_renglones, es_de_la_leyenda, extraer_con_qwen, leer_lo_que_dice, leer_texto, leyenda_de_alergenos, moneda_de_la_carta, notas_generales, por_que_no_vale
 from unlost.perfil import Perfil
 from unlost.registro import RUTA_REGISTRO, registrar
 from unlost.voz import MODELO_VOZ, MODELO_WHISPER, hablar, transcribir
@@ -26,11 +26,13 @@ class Respuesta:
     imagen_respuesta: str | None = None  # ruta de la foto marcada, si la hay
 
 
-def ruta_salida(audio: str, extension: str, carpeta: str = CARPETA_SALIDAS) -> str:
+def ruta_salida(audio: str, extension: str, carpeta: str = CARPETA_SALIDAS, imagen: str | None = None) -> str:
     """Dónde se guarda una salida de la petición. Lleva el nombre del audio de
-    entrada, para saber de qué ejemplo es y que una petición no pise a otra."""
+    entrada, y el de la imagen si la hay, para saber de qué ejemplo es y que una
+    petición no pise a otra, aunque la misma pregunta se haga con varias cartas."""
     Path(carpeta).mkdir(parents=True, exist_ok=True)
-    return str(Path(carpeta) / f"{Path(audio).stem}.{extension}")
+    nombre = Path(audio).stem + (f"_{Path(imagen).stem}" if imagen else "")
+    return str(Path(carpeta) / f"{nombre}.{extension}")
 
 
 @dataclass
@@ -48,7 +50,7 @@ def ver_carta(audio: str, imagen: str, perfil: Perfil, modelos: ModelosCarta, ca
     marcada y lo que va al registro."""
     frases = FRASES[perfil.idioma]
     try:
-        lineas = modelos.leer(imagen)
+        lineas = en_renglones(modelos.leer(imagen))
     except Exception as error:
         lineas, fallo = [], f"el OCR falló, {type(error).__name__}: {error}"
     else:
@@ -81,7 +83,7 @@ def ver_carta(audio: str, imagen: str, perfil: Perfil, modelos: ModelosCarta, ca
     texto = recomendacion(platos, perfil, cambio_, moneda, modelos.describir)
     if moneda is None and any(p.precio is not None for p in platos):
         texto += frases["sin_moneda"]
-    foto = marcar(imagen, marcas, ruta_salida(audio, "jpg", carpeta_salidas))
+    foto = marcar(imagen, marcas, ruta_salida(audio, "jpg", carpeta_salidas, imagen))
     registro = {
         "metodo_platos": metodo,
         "idioma_carta": idioma_carta,
@@ -123,7 +125,7 @@ def atender(
     # apunta por qué no hubo voz, en vez de perder la respuesta entera.
     error_voz = None
     try:
-        ruta_audio = hablar(texto, perfil.idioma, ruta_salida(audio, "mp3", carpeta_salidas))
+        ruta_audio = hablar(texto, perfil.idioma, ruta_salida(audio, "mp3", carpeta_salidas, imagen))
     except Exception as error:
         ruta_audio = None
         error_voz = f"{type(error).__name__}: {error}"

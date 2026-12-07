@@ -268,7 +268,7 @@ def test_carta_lucia_colores_recomendacion_y_foto_marcada(tmp_path, foto_carta):
         "Te recomiendo Cacio e pepe, pasta típica de Roma: "
         "es vegetariano y no lleva gluten según la carta, y cuesta 12 €."
     )
-    assert respuesta.imagen_respuesta == str(tmp_path / "salidas" / "c11_que_puedo_pedir.jpg")
+    assert respuesta.imagen_respuesta == str(tmp_path / "salidas" / "c11_que_puedo_pedir_carta_roma.jpg")
     assert Path(respuesta.imagen_respuesta).is_file()
     colores = {p["nombre"]: p["color"] for p in entrada["carta"]["platos"]}
     assert colores == {"Cacio e pepe": "verde", "Risotto ai funghi": "amarillo",
@@ -288,7 +288,7 @@ def test_criterio_10_cada_plato_en_el_registro_con_su_color_y_su_motivo(tmp_path
         "motivo": "gris: la carta no dice si lleva gluten",
         "citas": {"vegetariana": "vegetariano"}, "preguntas": ["Questo piatto contiene glutine?"],
     }
-    assert entrada["imagen_respuesta"] == str(tmp_path / "salidas" / "c11_que_puedo_pedir.jpg")
+    assert entrada["imagen_respuesta"] == str(tmp_path / "salidas" / "c11_que_puedo_pedir_carta_roma.jpg")
 
 
 def test_criterio_5_tom_ve_los_precios_en_libras(tmp_path, foto_carta):
@@ -385,3 +385,15 @@ def test_lucia_con_leyenda_sale_rojo_lo_que_tiene_el_1(tmp_path, foto_carta):
 def test_sin_leyenda_el_registro_la_deja_vacia(tmp_path, foto_carta):
     _, entrada = pedir_carta(LUCIA, tmp_path, foto_carta)
     assert entrada["carta"]["leyenda"] == {}
+
+
+def test_la_misma_pregunta_con_dos_cartas_no_se_pisa(tmp_path, foto_carta):
+    import shutil
+
+    otra = str(Path(foto_carta).with_name("carta_lisboa.jpg"))
+    shutil.copy(foto_carta, otra)
+    primera, _ = pedir_carta(LUCIA, tmp_path, foto_carta)
+    segunda, _ = pedir_carta(LUCIA, tmp_path, otra)
+    assert primera.imagen_respuesta.endswith("c11_que_puedo_pedir_carta_roma.jpg")
+    assert segunda.imagen_respuesta.endswith("c11_que_puedo_pedir_carta_lisboa.jpg")
+    assert primera.audio != segunda.audio

@@ -61,8 +61,56 @@ def moneda_de_la_carta(lineas: list[Linea]) -> str | None:
     return max(set(monedas), key=monedas.count) if monedas else None
 
 
+def _alto(linea: Linea) -> int:
+    return linea.caja[3] - linea.caja[1]
+
+
+def _centro(linea: Linea) -> float:
+    return (linea.caja[1] + linea.caja[3]) / 2
+
+
+def _renglones(lineas: list[Linea]) -> list[list[Linea]]:
+    """Las líneas agrupadas por renglón, de arriba abajo y cada renglón de
+    izquierda a derecha. Dos líneas van en el mismo renglón si sus centros
+    distan menos de media altura. Ordenar solo por el borde de arriba no vale,
+    porque el OCR deja el precio unos píxeles más alto que el nombre del plato
+    y lo pondría delante, en el plato anterior."""
+    renglones = []
+    for linea in sorted(lineas, key=_centro):
+        primera = renglones[-1][0] if renglones else None
+        if primera and abs(_centro(linea) - _centro(primera)) <= max(_alto(linea), _alto(primera)) / 2:
+            renglones[-1].append(linea)
+        else:
+            renglones.append([linea])
+    return [sorted(r, key=lambda l: l.caja[0]) for r in renglones]
+
+
 def _en_orden(lineas: list[Linea]) -> list[Linea]:
-    return sorted(lineas, key=lambda l: (l.caja[1], l.caja[0]))
+    return [l for renglon in _renglones(lineas) for l in renglon]
+
+
+def en_renglones(lineas: list[Linea]) -> list[Linea]:
+    """Junta en una línea los trozos del mismo renglón que están cerca, como
+    hace el OCR al partir «7» de «Tiramisù al pistacchio» o «cacio» de «e pepe».
+    Cerca es a menos de una altura de línea. Un precio alineado a la derecha o
+    otra columna quedan más lejos y siguen aparte."""
+    juntas = []
+    for renglon in _renglones(lineas):
+        actual = renglon[0]
+        for siguiente in renglon[1:]:
+            if siguiente.caja[0] - actual.caja[2] <= max(_alto(actual), _alto(siguiente)):
+                largo_a, largo_s = len(actual.texto), len(siguiente.texto)
+                actual = Linea(
+                    f"{actual.texto} {siguiente.texto}",
+                    (min(actual.caja[0], siguiente.caja[0]), min(actual.caja[1], siguiente.caja[1]),
+                     max(actual.caja[2], siguiente.caja[2]), max(actual.caja[3], siguiente.caja[3])),
+                    (actual.confianza * largo_a + siguiente.confianza * largo_s) / max(largo_a + largo_s, 1),
+                )
+            else:
+                juntas.append(actual)
+                actual = siguiente
+        juntas.append(actual)
+    return juntas
 
 
 def _plato(grupo: list[Linea]) -> Plato:
@@ -87,7 +135,20 @@ def por_numeros(lineas: list[Linea]) -> list[Plato] | None:
     if numeros != sorted(numeros):
         return None  # no van en orden, así que no son números de plato
     finales = inicios[1:] + [len(ordenadas)]
-    return [_plato(ordenadas[i:f]) for i, f in zip(inicios, finales)]
+    return [_plato(_hasta_el_salto(ordenadas[i:f])) for i, f in zip(inicios, finales)]
+
+
+def _hasta_el_salto(grupo: list[Linea]) -> list[Linea]:
+    """Un plato numerado acaba donde hay un hueco de más de una línea. Lo que
+    viene después hasta el siguiente número son títulos («DOLCI») o notas de la
+    carta («Nessun piatto contiene frutta a guscio…»), no el plato."""
+    alto = sorted(_alto(l) for l in grupo)[len(grupo) // 2]
+    fondo = grupo[0].caja[3]
+    for k, linea in enumerate(grupo[1:], start=1):
+        if linea.caja[1] - fondo > alto:
+            return grupo[:k]
+        fondo = max(fondo, linea.caja[3])
+    return grupo
 
 
 def con_el_llm(lineas: list[Linea], agrupar) -> list[Plato] | None:

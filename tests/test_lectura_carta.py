@@ -7,6 +7,7 @@ from unlost.lectura_carta import (
     Linea,
     agrupar_platos,
     aplicar_leyenda,
+    en_renglones,
     es_de_la_leyenda,
     json_de,
     leer_lo_que_dice,
@@ -389,3 +390,92 @@ def test_el_nombre_del_plato_va_sin_sus_numeros_de_alergenos():
     assert sin_listas_de_alergenos("Caramelle di scamorza (4pz) (7) 8") == "Caramelle di scamorza (4pz) 8"
     platos, _ = agrupar_platos(lineas("1. Tiramisù - 3, 7  7 €", "2. Polpette (1, 3, 7)  15 €", "3. Frutta  5 €"))
     assert [p.nombre for p in platos] == ["Tiramisù", "Polpette", "Frutta"]
+
+
+# Lo que leyó EasyOCR de ejemplos/carta_preparada.png (07/12), tal cual, con
+# su caja y su confianza. El OCR parte renglones y deja los precios unos
+# píxeles más altos que el nombre.
+
+OCR_CARTA_PREPARADA = [Linea(t, caja, c) for t, caja, c in [
+    ('Trattoria Unlost', (327, 95, 919, 163), 0.68),
+    ('Roma', (478, 184, 572, 216), 0.93),
+    ('Trastevere', (594, 184, 764, 216), 1.00),
+    ('ANTIPASTI', (493, 269, 751, 311), 0.86),
+    ('1. Carciof alla giudia', (107, 341, 531, 402), 0.87),
+    ('9,00 €', (1005, 349, 1133, 393), 0.74),
+    ('senza glutine', (144, 401, 359, 441), 0.86),
+    ('vegetariano', (378, 398, 567, 442), 1.00),
+    ('PRIMI', (543, 499, 697, 541), 0.95),
+    ('2. Tonnarelli cacio', (109, 578, 469, 621), 0.80),
+    ('e', (476, 590, 500, 618), 1.00),
+    ('pepe', (505, 585, 609, 629), 1.00),
+    ('12,00 €', (981, 574, 1134, 625), 0.91),
+    ('pasta senza glutine', (144, 629, 449, 672), 0.86),
+    ('vegetariano', (467, 625, 660, 674), 1.00),
+    ('3. Tagliatelle ai funghi', (108, 708, 548, 760), 0.90),
+    ('14,00 €', (981, 704, 1134, 757), 1.00),
+    ('vegetariano', (145, 755, 338, 804), 1.00),
+    ("4. Bucatini all'amatriciana", (109, 839, 623, 883), 0.90),
+    ('13,00 €', (981, 835, 1134, 885), 1.00),
+    ('contiene glutine', (147, 891, 401, 931), 1.00),
+    ('con', (424, 896, 484, 924), 1.00),
+    ('guanciale (carne)', (483, 887, 761, 931), 1.00),
+    ('5. Risotto ai carciofi', (109, 969, 501, 1011), 0.73),
+    ('18,00 €', (981, 964, 1136, 1015), 0.99),
+    ('senza glutine', (146, 1021, 359, 1061), 1.00),
+    ('vegetariano', (376, 1014, 568, 1064), 1.00),
+    ('SECONDI', (509, 1116, 733, 1160), 1.00),
+    ('6. Abbacchio alla romana', (109, 1198, 603, 1241), 0.81),
+    ('32,00 €', (981, 1199, 1133, 1243), 0.93),
+    ('senza glutine', (146, 1251, 359, 1291), 1.00),
+    ("carne d'agnello", (376, 1251, 621, 1291), 1.00),
+    ('DOLCI', (541, 1347, 699, 1389), 1.00),
+    ('7', (110, 1434, 140, 1470), 1.00),
+    ('Tiramisù al pistacchio', (152, 1422, 590, 1478), 1.00),
+    ('7,00 €', (1004, 1428, 1134, 1476), 1.00),
+    ('contiene glutine e frutta a guscio', (147, 1478, 662, 1522), 0.89),
+    ('Nessun piatto contiene frutta a guscio, tranne il n _', (213, 1631, 983, 1673), 0.77),
+    ('7 .', (996, 1634, 1022, 1664), 0.91),
+]]
+
+
+def test_trozos_cercanos_del_mismo_renglon_se_juntan_y_el_precio_no():
+    juntas = [l.texto for l in en_renglones(OCR_CARTA_PREPARADA)]
+    assert "2. Tonnarelli cacio e pepe" in juntas
+    assert "7 Tiramisù al pistacchio" in juntas
+    assert "senza glutine vegetariano" in juntas
+    assert "12,00 €" in juntas
+
+
+def test_la_caja_y_la_confianza_de_lo_que_se_junta():
+    (junta,) = en_renglones([Linea("7", (110, 1434, 140, 1470), 1.0), Linea("Tiramisù", (152, 1422, 342, 1478), 0.5)])
+    assert junta.caja == (110, 1422, 342, 1478)
+    assert junta.confianza == pytest.approx((1.0 * 1 + 0.5 * 8) / 9)
+
+
+def test_otra_columna_no_se_junta():
+    izquierda, derecha = Linea("Gricia 13", (10, 0, 200, 30), 0.9), Linea("Diavola 11", (600, 2, 800, 32), 0.9)
+    assert en_renglones([derecha, izquierda]) == [izquierda, derecha]
+
+
+def test_carta_preparada_cada_plato_con_su_precio_y_sin_las_notas():
+    platos, metodo = agrupar_platos(en_renglones(OCR_CARTA_PREPARADA))
+    assert metodo == "E"
+    assert [(p.nombre, p.precio) for p in platos] == [
+        ("Carciof alla giudia", 9.0),  # el OCR lee «Carciof», sin la «fi»
+        ("Tonnarelli cacio e pepe", 12.0),
+        ("Tagliatelle ai funghi", 14.0),
+        ("Bucatini all'amatriciana", 13.0),
+        ("Risotto ai carciofi", 18.0),
+        ("Abbacchio alla romana", 32.0),
+        ("Tiramisù al pistacchio", 7.0),
+    ]
+    assert platos[6].texto == "7 Tiramisù al pistacchio 7,00 € contiene glutine e frutta a guscio"
+
+
+def test_los_titulos_y_la_nota_del_pie_quedan_como_notas_generales():
+    lineas_ = en_renglones(OCR_CARTA_PREPARADA)
+    platos, _ = agrupar_platos(lineas_)
+    notas = notas_generales(lineas_, platos)
+    assert "DOLCI" in notas
+    assert "Nessun piatto contiene frutta a guscio, tranne il n _ 7 ." in notas
