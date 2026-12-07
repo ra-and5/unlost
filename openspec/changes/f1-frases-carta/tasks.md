@@ -23,6 +23,7 @@ Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `sc
 El profesor avisó en clase de que el código largo generado por IA se nota y de que tiene que ser lo más simple posible para defenderlo. La carta eran 1.062 líneas. Cada punto, un commit, y ningún criterio sin test.
 
 - [x] 5.1 La frase de la voz la escribe el código («típico de Roma») y Qwen solo dice qué platos son típicos. Se quitan la línea de Qwen y sus filtros. Hecho cuando `tests/test_carta.py` pasa con los criterios 7 y 8 y con lo que Qwen diga de más fuera de la voz.
+- [x] 5.2 Qwen deja de leer lo que dice cada plato. Lo lee solo el código con la tabla, las notas y la leyenda, y el idioma de la carta sale de las frases. La lectura con Qwen que se midió se queda en `cuadernos/comparar_modelos.ipynb`. Hecho cuando el criterio 8 de `f1-carta` (lo que la carta no dice no se adivina) tiene su test en `tests/test_frases_carta.py`, los colores de la carta preparada salen sin LLM en `tests/test_asistente.py` y la comparación sigue funcionando con modelos de mentira.
 
 ## 4. Comprobación a mano (la marca el autor)
 

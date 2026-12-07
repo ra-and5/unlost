@@ -148,3 +148,8 @@ def test_tutti_i_piatti_sono_senza_glutine():
 def test_una_nota_que_no_habla_de_todos_no_vale_para_todos():
     assert lo_que_dice_la_nota("Pane senza glutine su richiesta", "gluten") == (NO_DICE, None)
     assert lo_que_dice_la_nota("All dishes are gluten free", "gluten") == (APTO, None)
+
+
+def test_criterio_8_lo_que_la_carta_no_dice_no_se_adivina():
+    # Todo el mundo sabe que las tagliatelle llevan gluten, pero la carta no lo dice.
+    assert lo_que_dice("3. Tagliatelle ai funghi 14,00 € vegetariano", "gluten") == (NO_DICE, "")

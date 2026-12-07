@@ -248,13 +248,3 @@ def leer_notas(platos: list[Plato], notas: list[str], perfil: Perfil) -> None:
                 if plato.dice.get(r, NO_DICE) == NO_DICE:
                     plato.dice[r], plato.citas[r] = dice, nota
 
-
-def nombra_la_restriccion(cita: str, restriccion: str) -> bool:
-    """Si la cita nombra la restricción con alguna palabra de la tabla. Es lo
-    que se pide a una cita del LLM, para que no cuele «Trattoria Unlost» como
-    cita del gluten. Una restricción sin fila en la tabla no se puede comprobar
-    y se acepta, como antes de la tabla."""
-    if restriccion not in FRASES_CARTA:
-        return True
-    palabras = [f for tipo in FRASES_CARTA[restriccion].values() for f in _todas(tipo)]
-    return _contiene(sin_acentos(cita), palabras)

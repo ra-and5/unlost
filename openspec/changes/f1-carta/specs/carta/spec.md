@@ -31,7 +31,7 @@ Cuando el viajero pide la carta y hay una foto de una carta, el sistema SHALL ma
 Los alérgenos y la dieta de cada plato MUST salir solo de lo que pone la carta, nunca de lo que el modelo de lenguaje sepa del plato.
 
 #### Scenario: 8. Los colores no salen de la memoria del modelo
-- **GIVEN** que el modelo de lenguaje cree saber que un plato lleva gluten, pero la carta no lo dice
+- **GIVEN** que todo el mundo sabe que las tagliatelle llevan gluten, pero la carta no lo dice
 - **WHEN** Unlost decide su color
 - **THEN** el plato sale ⚪ gris, porque solo cuenta lo que pone la carta
 

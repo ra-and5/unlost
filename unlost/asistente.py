@@ -10,7 +10,7 @@ from unlost.carta import FRASES, GRIS, pintar, preguntas_camarero, recomendacion
 from unlost.clasificador import MODELO_LLM, decidir, mensaje, puntuar_opciones
 from unlost.frases_carta import idioma_de_las_frases, leer_frases, leer_notas
 from unlost.imagen import Marca, marcar
-from unlost.lectura_carta import agrupar_con_qwen, agrupar_platos, aplicar_leyenda, tipicos_con_qwen, en_renglones, es_de_la_leyenda, extraer_con_qwen, leer_lo_que_dice, leer_texto, leyenda_de_alergenos, moneda_de_la_carta, notas_generales, por_que_no_vale
+from unlost.lectura_carta import agrupar_con_qwen, agrupar_platos, aplicar_leyenda, tipicos_con_qwen, en_renglones, es_de_la_leyenda, leer_texto, leyenda_de_alergenos, moneda_de_la_carta, notas_generales, por_que_no_vale
 from unlost.perfil import Perfil
 from unlost.registro import RUTA_REGISTRO, registrar
 from unlost.voz import MODELO_VOZ, MODELO_WHISPER, hablar, transcribir
@@ -41,7 +41,6 @@ class ModelosCarta:
     """Los modelos de la carta. Por defecto los de verdad, y en los tests unos de mentira."""
     leer: object = leer_texto
     agrupar: object = agrupar_con_qwen
-    extraer: object = extraer_con_qwen
     tipicos: object = tipicos_con_qwen
     pedir_cambio: object = pedir_a_la_web
 
@@ -63,14 +62,13 @@ def ver_carta(audio: str, imagen: str, perfil: Perfil, modelos: ModelosCarta, ca
     de_los_platos = [l for l in lineas if not es_de_la_leyenda(l.texto)]
     platos, metodo = agrupar_platos(de_los_platos, modelos.agrupar)
     notas = notas_generales(de_los_platos, platos)
-    # Primero lo que lee el código (las frases claras, las notas para todos y la
-    # leyenda de los números) y después Qwen, solo para lo que falta.
+    # Lo que dice la carta de cada plato lo lee solo el código: las frases claras,
+    # las notas para todos y la leyenda de los números. Lo demás, «no dice».
     leer_frases(platos, perfil)
     leer_notas(platos, notas, perfil)
     leyenda = leyenda_de_alergenos(lineas, perfil)
     aplicar_leyenda(platos, leyenda)
-    idioma_del_llm = leer_lo_que_dice(platos, notas, perfil, modelos.extraer)
-    idioma_carta = idioma_de_las_frases([p.texto for p in platos] + notas) or idioma_del_llm
+    idioma_carta = idioma_de_las_frases([p.texto for p in platos] + notas)
     moneda = moneda_de_la_carta(lineas)
     cambio_ = cambio(moneda, perfil.moneda, modelos.pedir_cambio) if moneda else None
     pintar(platos, perfil, cambio_)

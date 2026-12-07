@@ -156,11 +156,41 @@ def liberar_llm():
         pass
 
 
+def extraer_con_qwen(textos, buscadas, notas):
+    # La lectura con Qwen que se midió en la 6.2, antes de que la base pasara a leer
+    # solo con la tabla de frases. Solo vive en este cuaderno.
+    claves = ", ".join(f'"{r}"' for r in buscadas)
+    return preguntar_al_llm(
+        "Te doy los platos de una carta, numerados desde 0, y sus notas generales. Para cada plato y "
+        f"cada una de estas claves, {claves}, di lo que dice LA CARTA: \\"apto\\", \\"no apto\\" o "
+        "\\"no dice\\". No uses lo que sepas del plato. En \\"cita\\" copia las palabras de la carta. "
+        'Responde solo con JSON, por ejemplo {"platos": [{"gluten": {"dice": "apto", "cita": "senza glutine"}}]}.',
+        "\\n".join(f"{i}: {t}" for i, t in enumerate(textos)) + "\\nNotas generales:\\n" + "\\n".join(notas),
+        maximo_tokens=200 + 60 * len(textos) * len(buscadas),
+    )
+
+
+def leer_con_el_llm(platos, notas, perfil):
+    # Solo cuenta lo que Qwen cita tal cual del plato o de una nota.
+    buscadas = restricciones(perfil)
+    try:
+        por_plato = extraer_con_qwen([p.texto for p in platos], buscadas, notas)["platos"]
+    except Exception:
+        por_plato = []
+    for i, plato in enumerate(platos):
+        dato = por_plato[i] if i < len(por_plato) and isinstance(por_plato[i], dict) else {}
+        for r in buscadas:
+            d = dato.get(r) if isinstance(dato.get(r), dict) else {}
+            cita = d.get("cita") or ""
+            citada = cita and any(cita.lower() in t.lower() for t in [plato.texto] + notas)
+            plato.dice[r] = d.get("dice") if d.get("dice") in (APTO, NO_APTO) and citada else NO_DICE
+
+
 def colores_solo_con_el_llm(lineas, perfil):
     # Como ver_carta, pero sin la tabla de frases, las notas ni la leyenda.
     de_los_platos = [l for l in en_renglones(lineas) if not es_de_la_leyenda(l.texto)]
     platos, _ = agrupar_platos(de_los_platos, agrupar_con_qwen)
-    leer_lo_que_dice(platos, notas_generales(de_los_platos, platos), perfil, extraer_con_qwen)
+    leer_con_el_llm(platos, notas_generales(de_los_platos, platos), perfil)
     moneda = moneda_de_la_carta(de_los_platos)
     pintar(platos, perfil, cambio(moneda, perfil.moneda, pedir_a_la_web) if moneda else None)
     return [p.color for p in platos]

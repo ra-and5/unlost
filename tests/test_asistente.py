@@ -205,26 +205,9 @@ CARTA_ROMANA = [
 ]
 
 
-def lo_que_dice(texto):
-    """Lo que un LLM bien portado sacaría de cada plato, citando la carta."""
-    t = texto.lower()
-    nueces = {"dice": "apto", "cita": "senza frutta a guscio"} if "senza frutta a guscio" in t else {"dice": "no dice", "cita": ""}
-    gluten = {"dice": "apto", "cita": "senza glutine"} if "senza glutine" in t else {"dice": "no dice", "cita": ""}
-    if "guanciale" in t:
-        dieta = {"dice": "no apto", "cita": "guanciale"}
-    elif "vegetariano" in t:
-        dieta = {"dice": "apto", "cita": "vegetariano"}
-    else:
-        dieta = {"dice": "no dice", "cita": ""}
-    return {"gluten": gluten, "vegetariana": dieta, "frutos secos": nueces}
-
-
 def modelos_carta(textos=CARTA_ROMANA, confianza=0.95, cambio_falla=False):
     def leer(imagen):
         return [Linea(t, (20, 40 * i + 10, 380, 40 * i + 40), confianza) for i, t in enumerate(textos)]
-
-    def extraer(textos_platos, buscadas, notas=()):
-        return {"idioma": "it", "platos": [{r: lo_que_dice(t)[r] for r in buscadas} for t in textos_platos]}
 
     def tipicos(nombres, destino):
         return ["Cacio e pepe"] if destino == "Roma" else []
@@ -234,7 +217,7 @@ def modelos_carta(textos=CARTA_ROMANA, confianza=0.95, cambio_falla=False):
             raise OSError("sin conexión")
         return {"date": "2026-12-04", "rates": {a: 0.83413}}
 
-    return ModelosCarta(leer, lambda textos: pytest.fail("la carta está numerada"), extraer, tipicos, pedir_cambio)
+    return ModelosCarta(leer, lambda textos: pytest.fail("la carta está numerada"), tipicos, pedir_cambio)
 
 
 @pytest.fixture
@@ -414,8 +397,7 @@ def modelos_de_la_carta_preparada():
     def sin_red(de, a):
         raise OSError("sin red")
 
-    return ModelosCarta(lambda imagen: list(OCR_CARTA_PREPARADA), llm_que_no_responde,
-                        llm_que_no_responde, llm_que_no_responde, sin_red)
+    return ModelosCarta(lambda imagen: list(OCR_CARTA_PREPARADA), llm_que_no_responde, llm_que_no_responde, sin_red)
 
 
 @pytest.mark.parametrize("quien", ["lucia", "tom"])

@@ -401,6 +401,7 @@ def test_comparar_modelos_saca_aciertos_y_tiempo_de_carga(monkeypatch, capsys):
     # Con modelos de mentira: el «bueno» lee la carta como la tabla de frases y
     # el «malo» no aclara nada. El OCR es el de verdad de la carta preparada.
     import unlost.asistente as asistente
+    import unlost.carta as carta_
     import unlost.lectura_carta as lectura
     from datos_ocr import OCR_CARTA_PREPARADA
     from unlost.frases_carta import lo_que_dice
@@ -408,6 +409,7 @@ def test_comparar_modelos_saca_aciertos_y_tiempo_de_carga(monkeypatch, capsys):
     monkeypatch.chdir(RAIZ)
     espacio = {n: getattr(lectura, n) for n in dir(lectura) if not n.startswith("__")}
     espacio.update({n: getattr(asistente, n) for n in dir(asistente) if not n.startswith("__")})
+    espacio.update({n: getattr(carta_, n) for n in dir(carta_) if not n.startswith("__")})
 
     def extraer(textos, buscadas, notas=()):
         if espacio["_llm"] == "malo":
@@ -428,11 +430,12 @@ def test_comparar_modelos_saca_aciertos_y_tiempo_de_carga(monkeypatch, capsys):
         raise OSError("sin red")
 
     espacio.update({
-        "leer_texto": lambda imagen: list(OCR_CARTA_PREPARADA), "extraer_con_qwen": extraer,
+        "leer_texto": lambda imagen: list(OCR_CARTA_PREPARADA),
         "agrupar_con_qwen": lambda textos: None, "pedir_a_la_web": sin_red, "_llm": None,
         "PERFILES_DEMO": PERFILES_DEMO,
     })
     exec(COMPARAR_MODELOS, espacio)
+    espacio["extraer_con_qwen"] = extraer  # Qwen de mentira en lugar del de la celda
     cargados = []
 
     def cargar(nombre, en_4_bits):

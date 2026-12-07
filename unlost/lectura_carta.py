@@ -6,9 +6,8 @@ import json
 import re
 from dataclasses import dataclass
 
-from unlost.carta import APTO, NO_APTO, NO_DICE, Plato, restricciones
+from unlost.carta import APTO, NO_APTO, NO_DICE, Plato
 from unlost.clasificador import cargar_llm
-from unlost.frases_carta import nombra_la_restriccion
 from unlost.perfil import Perfil
 
 
@@ -215,57 +214,6 @@ def notas_generales(lineas: list[Linea], platos: list[Plato]) -> list[str]:
     return [l.texto for l in lineas if not any(l.texto in p.texto for p in platos)]
 
 
-def _esta_en(cita, textos: list[str]) -> bool:
-    return isinstance(cita, str) and bool(cita.strip()) and any(cita.casefold() in t.casefold() for t in textos)
-
-
-def por_los_que_preguntar(platos: list[Plato], perfil: Perfil) -> list[Plato]:
-    """Los platos cuyo color aún puede cambiar: los que no están ya en rojo y
-    tienen algo en «no dice». Por los demás no se pregunta al LLM."""
-    buscadas = restricciones(perfil)
-    return [p for p in platos
-            if not any(p.dice.get(r, NO_DICE) == NO_APTO for r in buscadas)
-            and any(p.dice.get(r, NO_DICE) == NO_DICE for r in buscadas)]
-
-
-def leer_lo_que_dice(platos: list[Plato], notas: list[str], perfil: Perfil, extraer) -> str | None:
-    """Completa con el LLM lo que la tabla de frases deja sin aclarar, y
-    devuelve el idioma de la carta que dice el LLM (None si no se le pregunta).
-
-    extraer(textos_de_los_platos, restricciones, notas) es el LLM y devuelve
-    {"idioma": "it", "platos": [{"gluten": {"dice": "apto", "cita": "senza glutine"}, ...}, ...]}.
-    Solo se le pregunta por los platos que aún pueden cambiar de color, y solo
-    cuenta en lo que estaba en «no dice». Su cita tiene que estar tal cual en
-    ese plato o en una nota general, y nombrar la restricción («glutine»,
-    «vegetariano»…). Si no, es «no dice», para que el color no salga de la
-    memoria del LLM ni de una cita que habla de otra cosa."""
-    buscadas = restricciones(perfil)
-    for plato in platos:
-        for r in buscadas:
-            plato.dice.setdefault(r, NO_DICE)
-    preguntados = por_los_que_preguntar(platos, perfil)
-    if not preguntados:
-        return None
-    try:
-        respuesta = extraer([p.texto for p in preguntados], buscadas, notas)
-        por_plato = respuesta.get("platos", [])
-        idioma = respuesta.get("idioma")
-    except Exception:
-        por_plato, idioma = [], None
-    for i, plato in enumerate(preguntados):
-        del_llm = por_plato[i] if i < len(por_plato) and isinstance(por_plato[i], dict) else {}
-        for r in buscadas:
-            if plato.dice[r] != NO_DICE:
-                continue
-            dato = del_llm.get(r) if isinstance(del_llm.get(r), dict) else {}
-            dice, cita = dato.get("dice"), dato.get("cita")
-            if dice in (APTO, NO_APTO) and _esta_en(cita, [plato.texto] + notas) and nombra_la_restriccion(cita, r):
-                plato.dice[r], plato.citas[r] = dice, cita
-    if isinstance(idioma, str) and re.fullmatch(r"[a-z]{2}", idioma.strip().lower()):
-        return idioma.strip().lower()
-    return None
-
-
 # La leyenda numerada de alérgenos del Reglamento (UE) 1169/2011, que muchas
 # cartas ponen al pie («(1) glutine … (8) frutta guscio»). Cómo se escribe cada
 # alergia del perfil en la leyenda. Es vocabulario fijo del reglamento, no
@@ -432,28 +380,6 @@ def agrupar_con_qwen(textos: list[str]):
         "los títulos y las notas. Responde solo con JSON, una lista de listas de "
         "números, por ejemplo [[1, 2], [3], [4, 5]].",
         "\n".join(f"{i}: {t}" for i, t in enumerate(textos)),
-    )
-
-
-def extraer_con_qwen(textos: list[str], buscadas: list[str], notas: list[str] = ()):
-    claves = ", ".join(f'"{r}"' for r in buscadas)
-    platos = "\n".join(f"{i}: {t}" for i, t in enumerate(textos))
-    # Las notas generales («Nessun piatto contiene frutta a guscio, tranne il
-    # n. 7») van aparte, porque valen para todos los platos.
-    contenido = platos + ("\nNotas generales de la carta:\n" + "\n".join(notas) if notas else "")
-    return preguntar_al_llm(
-        "Te doy los platos de una carta, numerados desde 0, y sus notas generales. Para cada plato y para "
-        f"cada una de estas claves, {claves}, di lo que dice LA CARTA. \"apto\" si la "
-        "carta dice que el plato no lo lleva o que es apto (por ejemplo «senza glutine» "
-        "o «vegetariano»), \"no apto\" si la carta dice que lo lleva (por ejemplo «con "
-        "pancetta» para vegetariana) y \"no dice\" si la carta no lo dice. No uses lo que "
-        "sepas del plato. En \"cita\" copia tal cual las palabras de la carta en las que "
-        "te apoyas. Una nota general vale para todos los platos que no excluya. "
-        "Di también el idioma de la carta con su código de dos letras. "
-        'Responde solo con JSON, por ejemplo {"idioma": "it", "platos": '
-        '[{"gluten": {"dice": "apto", "cita": "senza glutine"}}]}.',
-        contenido,
-        maximo_tokens=200 + 60 * len(textos) * len(buscadas),
     )
 
 

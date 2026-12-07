@@ -10,7 +10,6 @@ from unlost.lectura_carta import (
     en_renglones,
     es_de_la_leyenda,
     json_de,
-    leer_lo_que_dice,
     leyenda_de_alergenos,
     lineas_de_easyocr,
     moneda_de_la_carta,
@@ -129,81 +128,10 @@ def test_numeros_que_no_van_en_orden_no_cuentan_como_carta_numerada():
 LUCIA = PERFILES_DEMO["lucia"]
 
 
-def llm_que_dice(idioma, *por_plato):
-    def extraer(textos, buscadas, notas=()):
-        extraer.preguntado = (textos, buscadas)
-        extraer.notas = list(notas)
-        return {"idioma": idioma, "platos": list(por_plato)}
-    return extraer
-
-
-def apto(cita):
-    return {"dice": APTO, "cita": cita}
-
-
-def test_una_cita_que_esta_en_el_plato_cuenta():
-    plato = Plato("Cacio e pepe", texto="Cacio e pepe (senza glutine, vegetariano) 12 €")
-    extraer = llm_que_dice("it", {"gluten": apto("senza glutine"), "vegetariana": apto("vegetariano")})
-    assert leer_lo_que_dice([plato], [], LUCIA, extraer) == "it"
-    assert plato.dice == {"gluten": APTO, "vegetariana": APTO}
-    assert plato.citas == {"gluten": "senza glutine", "vegetariana": "vegetariano"}
-    assert extraer.preguntado == ([plato.texto], ["gluten", "vegetariana"])
-
-
-def test_criterio_8_lo_que_el_llm_sabe_sin_citar_la_carta_no_cuenta():
-    # El LLM «sabe» que las tagliatelle llevan gluten, pero la carta no lo dice.
-    plato = Plato("Tagliatelle ai funghi", texto="Tagliatelle ai funghi 11 €")
-    extraer = llm_que_dice("it", {"gluten": {"dice": NO_APTO, "cita": "pasta all'uovo con glutine"}})
-    leer_lo_que_dice([plato], [], LUCIA, extraer)
-    assert plato.dice == {"gluten": NO_DICE, "vegetariana": NO_DICE}
-    assert plato.citas == {}
-
-
-def test_una_cita_de_otro_plato_no_vale():
-    platos = [Plato("Cacio", texto="Cacio e pepe senza glutine 12"), Plato("Gricia", texto="Gricia 13")]
-    extraer = llm_que_dice("it", {}, {"gluten": apto("senza glutine")})
-    leer_lo_que_dice(platos, [], LUCIA, extraer)
-    assert platos[1].dice["gluten"] == NO_DICE
-
-
-def test_una_nota_general_de_la_carta_vale_para_todos():
-    platos = [Plato("Gricia", texto="Gricia 13")]
-    notas = ["Tutti i piatti sono senza glutine"]
-    leer_lo_que_dice(platos, notas, LUCIA, llm_que_dice("it", {"gluten": apto("tutti i piatti sono senza glutine")}))
-    assert platos[0].dice["gluten"] == APTO
-
-
 def test_las_notas_son_las_lineas_que_no_son_de_ningun_plato():
     todas = lineas("Primi piatti", "Gricia 13", "Tutti i piatti sono senza glutine")
     platos = [Plato("Gricia", texto="Gricia 13")]
     assert notas_generales(todas, platos) == ["Primi piatti", "Tutti i piatti sono senza glutine"]
-
-
-@pytest.mark.parametrize("dato", [
-    {"dice": "sí", "cita": "senza glutine"},   # un valor que no es de los tres
-    {"dice": APTO, "cita": ""},                # sin cita
-    {"dice": APTO},                            # sin cita
-    "apto",                                    # no es un diccionario
-])
-def test_lo_que_no_tiene_la_forma_esperada_es_no_dice(dato):
-    plato = Plato("Cacio", texto="Cacio e pepe senza glutine 12")
-    leer_lo_que_dice([plato], [], LUCIA, llm_que_dice("it", {"gluten": dato}))
-    assert plato.dice["gluten"] == NO_DICE
-
-
-def test_si_el_llm_falla_todo_es_no_dice_y_no_hay_idioma():
-    def roto(textos, buscadas):
-        raise RuntimeError("JSON no válido")
-
-    plato = Plato("Cacio", texto="Cacio e pepe senza glutine 12")
-    assert leer_lo_que_dice([plato], [], LUCIA, roto) is None
-    assert plato.dice == {"gluten": NO_DICE, "vegetariana": NO_DICE}
-
-
-def test_un_idioma_sin_plantilla_se_devuelve_igual():
-    # La pregunta al camarero ya sale en inglés para los idiomas sin plantilla.
-    assert leer_lo_que_dice([Plato("Bibimbap", texto="Bibimbap")], [], LUCIA, llm_que_dice("ko")) == "ko"
-    assert leer_lo_que_dice([Plato("Bibimbap", texto="Bibimbap")], [], LUCIA, llm_que_dice("coreano")) is None
 
 
 def test_criterio_9_un_cartel_del_metro_no_tiene_precios():
@@ -442,38 +370,7 @@ def test_los_titulos_y_la_nota_del_pie_quedan_como_notas_generales():
     assert "Nessun piatto contiene frutta a guscio, tranne il n 7 ." in notas
 
 
-# Qwen solo para lo que la tabla de frases no aclara (cambio f1-frases-carta).
-
-def test_criterio_5_una_cita_que_no_nombra_la_restriccion_no_vale():
-    plato = Plato("Tagliatelle", texto="3. Tagliatelle ai funghi 14,00 € vegetariano", dice={"vegetariana": APTO},
-                  citas={"vegetariana": "vegetariano"})
-    extraer = llm_que_dice("it", {"gluten": {"dice": NO_APTO, "cita": "vegetariano"}})
-    leer_lo_que_dice([plato], [], LUCIA, extraer)
-    assert plato.dice == {"gluten": NO_DICE, "vegetariana": APTO}
-
-
-def test_una_nota_que_habla_de_otra_cosa_no_vale_de_cita():
-    plato = Plato("Carciofi", texto="1. Carciofi 9 €")
-    extraer = llm_que_dice("it", {"vegetariana": {"dice": NO_APTO, "cita": "contiene frutta a guscio"}})
-    leer_lo_que_dice([plato], ["Nessun piatto contiene frutta a guscio"], LUCIA, extraer)
-    assert plato.dice["vegetariana"] == NO_DICE
-
-
-def test_no_se_pregunta_por_un_plato_ya_en_rojo_ni_por_uno_ya_aclarado():
-    rojo = Plato("Amatriciana", texto="Amatriciana con guanciale", dice={"gluten": NO_DICE, "vegetariana": NO_APTO})
-    claro = Plato("Cacio", texto="Cacio senza glutine vegetariano", dice={"gluten": APTO, "vegetariana": APTO})
-    dudoso = Plato("Gricia", texto="Gricia vegetariana 13", dice={"gluten": NO_DICE, "vegetariana": APTO})
-    extraer = llm_que_dice("it", {"gluten": apto("senza glutine"), "vegetariana": {"dice": NO_APTO, "cita": "Gricia"}})
-    leer_lo_que_dice([rojo, claro, dudoso], [], LUCIA, extraer)
-    assert extraer.preguntado == (["Gricia vegetariana 13"], ["gluten", "vegetariana"])
-    # Lo que ya decía la tabla no lo cambia el LLM, y su cita del gluten no está en el plato.
-    assert dudoso.dice == {"gluten": NO_DICE, "vegetariana": APTO}
-
-
-def test_si_la_tabla_lo_aclara_todo_no_se_pregunta_al_llm():
-    claro = Plato("Cacio", texto="Cacio senza glutine vegetariano", dice={"gluten": APTO, "vegetariana": APTO})
-    assert leer_lo_que_dice([claro], [], LUCIA, lambda t, b, n: pytest.fail("no hacía falta el LLM")) is None
-
+# Qwen solo dice qué platos son típicos del destino.
 
 def test_tipicos_con_qwen_solo_devuelve_nombres_que_se_le_dieron(monkeypatch):
     import unlost.lectura_carta as lectura
@@ -483,28 +380,6 @@ def test_tipicos_con_qwen_solo_devuelve_nombres_que_se_le_dieron(monkeypatch):
     assert lectura.tipicos_con_qwen(["Cacio e pepe", "Carbonara"], "Roma") == ["Cacio e pepe"]
     monkeypatch.setattr(lectura, "preguntar_al_llm", lambda instrucciones, contenido: {"Cacio e pepe": True})
     assert lectura.tipicos_con_qwen(["Cacio e pepe"], "Roma") == []
-
-
-def test_a_qwen_se_le_pasan_las_notas_generales():
-    # En la comparación de modelos de la 6.2, Tom sacaba 0 de 7 con los tres
-    # Qwen. La nota del pie era lo único que decía que no hay frutos secos, y
-    # no se le pasaba.
-    plato = Plato("Carciofi", texto="1. Carciofi alla giudia 9 €")
-    nota = "Nessun piatto contiene frutta a guscio, tranne il n 7 ."
-    extraer = llm_que_dice("it", {"frutos secos": apto(nota)})
-    leer_lo_que_dice([plato], [nota], TOM, extraer)
-    assert extraer.notas == [nota]
-    assert plato.dice["frutos secos"] == APTO
-
-
-def test_el_prompt_de_qwen_lleva_las_notas(monkeypatch):
-    import unlost.lectura_carta as lectura
-
-    preguntado = {}
-    monkeypatch.setattr(lectura, "preguntar_al_llm",
-                        lambda instrucciones, contenido, maximo_tokens: preguntado.update(c=contenido))
-    lectura.extraer_con_qwen(["1. Carciofi 9 €"], ["frutos secos"], ["Nessun piatto contiene frutta a guscio"])
-    assert preguntado["c"] == "0: 1. Carciofi 9 €\nNotas generales de la carta:\nNessun piatto contiene frutta a guscio"
 
 
 @pytest.mark.parametrize("texto", [
