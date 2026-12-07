@@ -56,12 +56,12 @@ El sistema SHALL mostrar el precio de cada plato convertido a la moneda del perf
 - **THEN** usa el cambio fijo del código, sigue funcionando y el registro apunta que el cambio salió del código («fijo») y su fecha
 
 ### Requirement: Recomendación hablada
-El sistema SHALL contestar por voz, en el idioma del perfil, diciendo todos los platos verdes de la carta, primero los típicos del destino, y por qué le va bien al viajero a cada uno. El modelo de lenguaje MUST solo decir qué platos son típicos. Todo lo que se dice, también «típico de Roma», MUST escribirlo el código con lo que pone la carta y el perfil.
+El sistema SHALL contestar por voz, en el idioma del perfil, diciendo todos los platos verdes de la carta, primero los típicos de la cocina del país del idioma de la carta, y por qué le va bien al viajero a cada uno. El modelo de lenguaje MUST solo decir qué platos son típicos. Todo lo que se dice, también «típico de Italia», MUST escribirlo el código con lo que pone la carta y el perfil.
 
 #### Scenario: 7. Recomendación hablada
-- **GIVEN** que soy Lucía, mi destino es Roma y la carta tiene un cacio e pepe verde
+- **GIVEN** que soy Lucía y la carta, en italiano, tiene un cacio e pepe verde
 - **WHEN** Unlost contesta
-- **THEN** me dice «Te recomiendo Cacio e pepe, típico de Roma: es vegetariano y no lleva gluten según la carta, y cuesta 12 €», y si soy Tom me lo dice en inglés
+- **THEN** me dice «Te recomiendo Cacio e pepe, típico de Italia: es vegetariano y no lleva gluten según la carta, y cuesta 12 €», y si soy Tom, «a typical Italian dish», aunque mi destino sea Lisboa
 
 #### Scenario: 8. La recomendación no habla de ingredientes
 - **WHEN** el modelo de lenguaje responde qué platos son típicos, aunque añada algo como «tonnarellis italianos con queso y pimienta»

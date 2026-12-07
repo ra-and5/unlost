@@ -209,8 +209,8 @@ def modelos_carta(textos=CARTA_ROMANA, confianza=0.95, cambio_falla=False):
     def leer(imagen):
         return [Linea(t, (20, 40 * i + 10, 380, 40 * i + 40), confianza) for i, t in enumerate(textos)]
 
-    def tipicos(nombres, destino):
-        return ["Cacio e pepe"] if destino == "Roma" else []
+    def tipicos(nombres, cocina):
+        return ["Cacio e pepe"] if cocina == "italiana" else []
 
     def pedir_cambio(de, a):
         if cambio_falla:
@@ -247,7 +247,7 @@ def pedir_con_carta(frase, perfil, tmp_path, foto, modelos, audio):
 def test_carta_lucia_colores_recomendacion_y_foto_marcada(tmp_path, foto_carta):
     respuesta, entrada = pedir_carta(LUCIA, tmp_path, foto_carta)
     assert respuesta.texto == (
-        "Te recomiendo Cacio e pepe, típico de Roma: "
+        "Te recomiendo Cacio e pepe, típico de Italia: "
         "es vegetariano y no lleva gluten según la carta, y cuesta 12 €."
     )
     assert respuesta.imagen_respuesta == str(tmp_path / "salidas" / "c11_que_puedo_pedir_carta_roma.jpg")
@@ -278,10 +278,11 @@ def test_criterio_5_tom_ve_los_precios_en_libras(tmp_path, foto_carta):
     precios = {p["nombre"]: p["precio"] for p in entrada["carta"]["platos"]}
     assert precios["Cacio e pepe"] == "12 € ≈ 10.01 £"
     assert entrada["carta"]["cambio"] == {"origen": "web", "fecha": "2026-12-04", "tipo": 0.83413}
-    # Tom va a Lisboa, así que el cacio e pepe no es típico de su destino y se
-    # recomienda sin decirlo. Los demás platos no dicen nada de frutos secos.
+    # Tom va a Lisboa, pero la carta está en italiano, así que se pregunta por la cocina
+    # italiana. Los demás platos no dicen nada de frutos secos.
     assert respuesta.texto == (
-        "I recommend Cacio e pepe: it has no nuts according to the menu, and it costs 12 € ≈ 10.01 £."
+        "I recommend Cacio e pepe, a typical Italian dish: it has no nuts according to the menu, "
+        "and it costs 12 € ≈ 10.01 £."
     )
     assert [p["color"] for p in entrada["carta"]["platos"]] == ["verde", "gris", "gris", "gris"]
 

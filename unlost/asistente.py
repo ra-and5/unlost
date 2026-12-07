@@ -82,7 +82,7 @@ def ver_carta(audio: str, imagen: str, perfil: Perfil, modelos: ModelosCarta, ca
         registro_platos.append({"nombre": plato.nombre, "precio": precio or None, "color": plato.color,
                                 "motivo": plato.motivo, "citas": plato.citas, "preguntas": preguntas})
 
-    texto = recomendacion(platos, perfil, cambio_, moneda, modelos.tipicos)
+    texto = recomendacion(platos, perfil, cambio_, moneda, modelos.tipicos, idioma_carta)
     if moneda is None and any(p.precio is not None for p in platos):
         texto += frases["sin_moneda"]
     foto = marcar(imagen, marcas, ruta_salida(audio, "jpg", carpeta_salidas, imagen))

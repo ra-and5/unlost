@@ -120,7 +120,7 @@ DIETA_DEL_PLATO = {"es": {"vegetariana": "vegetariano", "vegana": "vegano"}, "en
 
 FRASES = {
     "es": {
-        "recomiendo_tipico": "Te recomiendo {nombre}, típico de {destino}: {porque}.",
+        "recomiendo_tipico": "Te recomiendo {nombre}, típico de {pais}: {porque}.",
         "recomiendo": "Te recomiendo {nombre}: {porque}.",
         "sin_alergeno": "no lleva {r}",
         "dieta": "es {r}",
@@ -139,7 +139,7 @@ FRASES = {
         "no_vale": "No veo una carta en la foto. ¿Puedes hacer otra?",
     },
     "en": {
-        "recomiendo_tipico": "I recommend {nombre}, typical of {destino}: {porque}.",
+        "recomiendo_tipico": "I recommend {nombre}, a typical {pais} dish: {porque}.",
         "recomiendo": "I recommend {nombre}: {porque}.",
         "sin_alergeno": "it has no {r}",
         "dieta": "it's {r}",
@@ -181,9 +181,21 @@ def _porque(plato: Plato, perfil: Perfil, cambio: Cambio | None, moneda: str | N
     return texto
 
 
-def recomendacion(platos: list[Plato], perfil: Perfil, cambio: Cambio | None, moneda: str | None, tipicos) -> str:
-    """Lo que Unlost dice por voz. tipicos(nombres, destino) es el LLM y solo dice
-    qué platos son típicos, así que la voz nunca nombra un ingrediente (criterio 8)."""
+# La cocina del país del idioma de la carta: para Qwen, y en la voz en español e inglés.
+COCINAS = {
+    "it": {"cocina": "italiana", "es": "Italia", "en": "Italian"},
+    "es": {"cocina": "española", "es": "España", "en": "Spanish"},
+    "fr": {"cocina": "francesa", "es": "Francia", "en": "French"},
+    "de": {"cocina": "alemana", "es": "Alemania", "en": "German"},
+    "pt": {"cocina": "portuguesa", "es": "Portugal", "en": "Portuguese"},
+}
+
+
+def recomendacion(platos: list[Plato], perfil: Perfil, cambio: Cambio | None, moneda: str | None, tipicos,
+                  idioma_carta: str | None = None) -> str:
+    """Lo que Unlost dice por voz. tipicos(nombres, cocina) es el LLM y solo dice qué
+    platos son típicos de la cocina de la carta, así que la voz nunca nombra un
+    ingrediente (criterio 8). Sin idioma de la carta conocido, no se pregunta."""
     frases = FRASES[perfil.idioma]
     verdes = [p for p in platos if p.color == VERDE]
     if not verdes:
@@ -196,8 +208,9 @@ def recomendacion(platos: list[Plato], perfil: Perfil, cambio: Cambio | None, mo
             texto += frases["grises"][grises > 1].format(n=grises)
         return texto
 
+    cocina = COCINAS.get(idioma_carta)
     try:
-        de_aqui = set(tipicos([p.nombre for p in verdes], perfil.destino))
+        de_aqui = set(tipicos([p.nombre for p in verdes], cocina["cocina"])) if cocina else set()
     except Exception:
         de_aqui = set()  # sin el LLM se recomienda igual, sin decir que es típico
 
@@ -207,7 +220,7 @@ def recomendacion(platos: list[Plato], perfil: Perfil, cambio: Cambio | None, mo
     partes = []
     for p in elegidos:
         clave = "recomiendo_tipico" if p.nombre in de_aqui else "recomiendo"
-        partes.append(frases[clave].format(nombre=p.nombre, destino=perfil.destino,
+        partes.append(frases[clave].format(nombre=p.nombre, pais=cocina[perfil.idioma] if cocina else "",
                                            porque=_porque(p, perfil, cambio, moneda)))
     if resto:
         nombres = [p.nombre for p in resto]
@@ -241,9 +254,9 @@ def preguntar_al_llm(instrucciones: str, contenido: str, maximo_tokens: int = 60
     return json_de(tokenizador.decode(salida[0, ids.shape[1]:], skip_special_tokens=True))
 
 
-def tipicos_con_qwen(nombres: list[str], destino: str) -> list[str]:
+def tipicos_con_qwen(nombres: list[str], cocina: str) -> list[str]:
     respuesta = preguntar_al_llm(
-        f"Te doy platos de una carta. Di cuáles son típicos de {destino}. Responde solo con JSON, "
+        f"Te doy platos de una carta. Di cuáles son platos típicos de la cocina {cocina}. Responde solo con JSON, "
         'una lista con sus nombres tal cual, por ejemplo ["Cacio e pepe"], o [] si no lo es ninguno.',
         "\n".join(nombres),
     )

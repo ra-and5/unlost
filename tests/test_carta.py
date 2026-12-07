@@ -130,8 +130,8 @@ def test_restriccion_sin_plantilla_no_se_inventa():
 
 def tipicos(*nombres):
     """LLM de mentira que apunta lo que le preguntan y da por típicos los nombres dados."""
-    def preguntar(platos, destino):
-        preguntar.preguntado = (platos, destino)
+    def preguntar(platos, cocina):
+        preguntar.preguntado = (platos, cocina)
         return list(nombres)
     return preguntar
 
@@ -142,32 +142,40 @@ def verde(nombre, precio, perfil=LUCIA, cambio=EUROS):
 
 
 def test_criterio_7_recomendacion_en_espanol():
-    texto = recomendacion([verde("Cacio e pepe", 12)], LUCIA, EUROS, "EUR", tipicos("Cacio e pepe"))
-    assert texto == "Te recomiendo Cacio e pepe, típico de Roma: es vegetariano y no lleva gluten según la carta, y cuesta 12 €."
+    texto = recomendacion([verde("Cacio e pepe", 12)], LUCIA, EUROS, "EUR", tipicos("Cacio e pepe"), "it")
+    assert texto == "Te recomiendo Cacio e pepe, típico de Italia: es vegetariano y no lleva gluten según la carta, y cuesta 12 €."
 
 
 def test_criterio_7_tom_en_ingles_con_el_precio_en_libras():
-    preguntar = tipicos("Bacalhau à Brás")
-    texto = recomendacion([verde("Bacalhau à Brás", 14, TOM, A_LIBRAS)], TOM, A_LIBRAS, "EUR", preguntar)
+    # Tom va a Lisboa, pero la carta está en italiano: la amatriciana es típica de Italia, no de Lisboa.
+    preguntar = tipicos("Bucatini all'amatriciana")
+    platos = [verde("Bucatini all'amatriciana", 13, TOM, A_LIBRAS)]
+    texto = recomendacion(platos, TOM, A_LIBRAS, "EUR", preguntar, "it")
     assert texto == (
-        "I recommend Bacalhau à Brás, typical of Lisboa: it has no nuts according to the menu, and it costs 14 € ≈ 11.68 £."
+        "I recommend Bucatini all'amatriciana, a typical Italian dish: "
+        "it has no nuts according to the menu, and it costs 13 € ≈ 10.84 £."
     )
-    assert preguntar.preguntado == (["Bacalhau à Brás"], "Lisboa")
+    assert preguntar.preguntado == (["Bucatini all'amatriciana"], "italiana")
+
+
+def test_sin_idioma_de_la_carta_no_se_pregunta_que_es_tipico():
+    texto = recomendacion([verde("Cacio e pepe", 12)], LUCIA, EUROS, "EUR", lambda p, c: pytest.fail("no hace falta"))
+    assert texto.startswith("Te recomiendo Cacio e pepe: ")
 
 
 def test_criterio_8_la_voz_no_dice_nada_que_no_escriba_el_codigo():
     # Qwen solo responde qué platos son típicos. Lo que diga de más no llega a la voz.
-    def charlatan(platos, destino):
+    def charlatan(platos, cocina):
         return ["Cacio e pepe", "tonnarellis italianos con queso y pimienta"]
 
-    texto = recomendacion([verde("Cacio e pepe", 12)], LUCIA, EUROS, "EUR", charlatan)
-    assert texto == "Te recomiendo Cacio e pepe, típico de Roma: es vegetariano y no lleva gluten según la carta, y cuesta 12 €."
+    texto = recomendacion([verde("Cacio e pepe", 12)], LUCIA, EUROS, "EUR", charlatan, "it")
+    assert texto == "Te recomiendo Cacio e pepe, típico de Italia: es vegetariano y no lleva gluten según la carta, y cuesta 12 €."
 
 
 def test_solo_se_pregunta_por_los_verdes():
     rojo = pintar([Plato("Carbonara", precio=12, dice={"gluten": NO_APTO})], LUCIA, EUROS)[0]
     preguntar = tipicos("Cacio e pepe", "Carbonara")
-    texto = recomendacion([rojo, verde("Cacio e pepe", 12)], LUCIA, EUROS, "EUR", preguntar)
+    texto = recomendacion([rojo, verde("Cacio e pepe", 12)], LUCIA, EUROS, "EUR", preguntar, "it")
     assert "Carbonara" not in texto
     assert preguntar.preguntado[0] == ["Cacio e pepe"]
 
@@ -181,7 +189,7 @@ def test_se_dicen_todos_los_verdes_y_los_tres_primeros_con_su_porque():
 
 def test_primero_los_tipicos_y_despues_los_demas_del_mas_barato_al_mas_caro():
     platos = [verde("Caro", 14), verde("Sin precio", None), verde("Típico", 13), verde("Barato", 9), verde("Medio", 11)]
-    texto = recomendacion(platos, LUCIA, EUROS, "EUR", tipicos("Típico"))
+    texto = recomendacion(platos, LUCIA, EUROS, "EUR", tipicos("Típico"), "it")
     posiciones = [texto.index(n) for n in ("Típico", "Barato", "Medio")]
     assert posiciones == sorted(posiciones)
     assert texto.endswith(" También puedes pedir Caro y Sin precio.")
@@ -190,9 +198,9 @@ def test_primero_los_tipicos_y_despues_los_demas_del_mas_barato_al_mas_caro():
 def test_un_verde_que_qwen_no_da_por_tipico_tambien_se_dice():
     # En Colab (6.2), Qwen solo dio por típico el cacio e pepe y la voz se callaba el carciofi.
     platos = [verde("Carciofi alla giudia", 9), verde("Tonnarelli cacio e pepe", 12)]
-    texto = recomendacion(platos, LUCIA, EUROS, "EUR", tipicos("Tonnarelli cacio e pepe"))
+    texto = recomendacion(platos, LUCIA, EUROS, "EUR", tipicos("Tonnarelli cacio e pepe"), "it")
     assert texto == (
-        "Te recomiendo Tonnarelli cacio e pepe, típico de Roma: es vegetariano y no lleva gluten según la carta, "
+        "Te recomiendo Tonnarelli cacio e pepe, típico de Italia: es vegetariano y no lleva gluten según la carta, "
         "y cuesta 12 €. Te recomiendo Carciofi alla giudia: es vegetariano y no lleva gluten según la carta, y cuesta 9 €."
     )
 
@@ -205,10 +213,10 @@ def test_tom_con_cuatro_verdes_los_oye_todos_en_ingles():
 
 
 def test_si_el_llm_falla_recomienda_igual_sin_decir_que_es_tipico():
-    def roto(platos, destino):
+    def roto(platos, cocina):
         raise RuntimeError("sin memoria en la GPU")
 
-    texto = recomendacion([verde("Cacio e pepe", 12)], LUCIA, EUROS, "EUR", roto)
+    texto = recomendacion([verde("Cacio e pepe", 12)], LUCIA, EUROS, "EUR", roto, "it")
     assert texto.startswith("Te recomiendo Cacio e pepe: ")
 
 
