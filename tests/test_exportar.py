@@ -394,7 +394,7 @@ def test_comparar_modelos_saca_aciertos_y_tiempo_de_carga(monkeypatch, capsys):
     def extraer(textos, buscadas):
         if espacio["_llm"] == "malo":
             return {"platos": []}
-        notas = ["Nessun piatto contiene frutta a guscio, tranne il n _ 7 ."]
+        notas = ["Nessun piatto contiene frutta a guscio, tranne il n 7 ."]
         platos = []
         for t in textos:
             dato = {}

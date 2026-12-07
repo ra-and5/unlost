@@ -26,9 +26,10 @@ MONEDAS = {"€": "EUR", "EUR": "EUR", "£": "GBP", "GBP": "GBP", "$": "USD", "U
 _SIMBOLO = "|".join(re.escape(s) for s in sorted(MONEDAS, key=len, reverse=True))
 # Un precio al final de la línea, con el símbolo delante o detrás («12», «12,50 €», «€ 9.5»).
 _PRECIO = re.compile(rf"(?:({_SIMBOLO})\s?)?(\d{{1,5}}(?:[.,]\d{{1,2}})?)\s?({_SIMBOLO})?\s*$")
-# El número del plato al principio («3.», «3)», «3 Carbonara»), seguido de una
+# El número del plato al principio («3.», «3)», «3 Carbonara» o «3 . Carbonara»,
+# como lo lee a veces el OCR), seguido de una
 # letra, para no confundirlo con una línea que solo tiene el precio («11 €»).
-_NUMERO = re.compile(r"^\s*(\d{1,3})[.)]?\s+(?=[^\W\d_])")
+_NUMERO = re.compile(r"^\s*(\d{1,3})\s*[.)]?\s+(?=[^\W\d_])")
 MINIMO_NUMERADOS = 3  # con menos, no se fía de que la carta esté numerada
 # Por debajo de esta confianza media del OCR, la foto está demasiado borrosa.
 # Provisional, se ajusta con las fotos de la demo en Colab.

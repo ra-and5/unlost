@@ -439,5 +439,5 @@ def test_la_carta_preparada_explica_cada_color_con_la_carta(tmp_path):
     _, tom = pedir_carta(TOM, tmp_path, str(RAIZ / "ejemplos" / "carta_preparada.png"), modelos_de_la_carta_preparada(),
                          "ejemplos/c12_what_can_i_order.wav")
     carciofi = tom["carta"]["platos"][0]
-    assert carciofi["citas"] == {"frutos secos": "Nessun piatto contiene frutta a guscio, tranne il n _ 7 ."}
+    assert carciofi["citas"] == {"frutos secos": "Nessun piatto contiene frutta a guscio, tranne il n 7 ."}
     assert tom["carta"]["platos"][6]["citas"] == {"frutos secos": "pistacchio"}

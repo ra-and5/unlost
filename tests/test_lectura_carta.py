@@ -401,7 +401,7 @@ def test_el_nombre_del_plato_va_sin_sus_numeros_de_alergenos():
 def test_trozos_cercanos_del_mismo_renglon_se_juntan_y_el_precio_no():
     juntas = [l.texto for l in en_renglones(OCR_CARTA_PREPARADA)]
     assert "2. Tonnarelli cacio e pepe" in juntas
-    assert "7 Tiramisù al pistacchio" in juntas
+    assert "1. Carciofi alla giudia" in juntas
     assert "senza glutine vegetariano" in juntas
     assert "12,00 €" in juntas
 
@@ -421,7 +421,7 @@ def test_carta_preparada_cada_plato_con_su_precio_y_sin_las_notas():
     platos, metodo = agrupar_platos(en_renglones(OCR_CARTA_PREPARADA))
     assert metodo == "E"
     assert [(p.nombre, p.precio) for p in platos] == [
-        ("Carciof alla giudia", 9.0),  # el OCR lee «Carciof», sin la «fi»
+        ("Carciofi alla giudia", 9.0),
         ("Tonnarelli cacio e pepe", 12.0),
         ("Tagliatelle ai funghi", 14.0),
         ("Bucatini all'amatriciana", 13.0),
@@ -429,7 +429,8 @@ def test_carta_preparada_cada_plato_con_su_precio_y_sin_las_notas():
         ("Abbacchio alla romana", 32.0),
         ("Tiramisù al pistacchio", 7.0),
     ]
-    assert platos[6].texto == "7 Tiramisù al pistacchio 7,00 € contiene glutine e frutta a guscio"
+    # El OCR lee «7 . Tiramisù», con un espacio antes del punto, y sigue siendo el plato 7.
+    assert platos[6].texto == "7 . Tiramisù al pistacchio 7,00 € contiene glutine e frutta a guscio"
 
 
 def test_los_titulos_y_la_nota_del_pie_quedan_como_notas_generales():
@@ -437,7 +438,7 @@ def test_los_titulos_y_la_nota_del_pie_quedan_como_notas_generales():
     platos, _ = agrupar_platos(lineas_)
     notas = notas_generales(lineas_, platos)
     assert "DOLCI" in notas
-    assert "Nessun piatto contiene frutta a guscio, tranne il n _ 7 ." in notas
+    assert "Nessun piatto contiene frutta a guscio, tranne il n 7 ." in notas
 
 
 # Qwen solo para lo que la tabla de frases no aclara (cambio f1-frases-carta).
@@ -484,3 +485,10 @@ def test_el_prompt_de_la_descripcion_prohibe_los_ingredientes(monkeypatch):
     lectura.describir_con_qwen(["Tonnarelli cacio e pepe"], "Lisboa", "en")
     assert "a typical Roman pasta dish" in preguntado["i"]
     assert "un plato típico" not in preguntado["i"]
+
+
+@pytest.mark.parametrize("texto", ["7. Tiramisù", "7 . Tiramisù", "7) Tiramisù", "7 ) Tiramisù", "7 Tiramisù"])
+def test_el_numero_del_plato_con_o_sin_espacio_antes_del_punto(texto):
+    platos, metodo = agrupar_platos(lineas("5. Risotto 18 €", "6. Abbacchio 32 €", texto + " 7 €"))
+    assert metodo == "E"
+    assert [p.nombre for p in platos] == ["Risotto", "Abbacchio", "Tiramisù"]
