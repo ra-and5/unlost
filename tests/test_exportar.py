@@ -4,6 +4,7 @@ import types
 from pathlib import Path
 
 from exportar_notebook import (
+    CARTA,
     EJEMPLOS,
     LIBRES,
     ORDEN,
@@ -137,6 +138,7 @@ def test_ver_ejemplo_enseña_la_respuesta_y_su_linea_de_registro(tmp_path, monke
     reproducidos = []
     ipython = types.ModuleType("IPython.display")
     ipython.Audio = lambda ruta: ruta
+    ipython.Image = lambda filename: filename
     ipython.display = reproducidos.append
     monkeypatch.setitem(sys.modules, "IPython", types.ModuleType("IPython"))
     monkeypatch.setitem(sys.modules, "IPython.display", ipython)
@@ -149,7 +151,7 @@ def test_ver_ejemplo_enseña_la_respuesta_y_su_linea_de_registro(tmp_path, monke
         registro.write_text(json.dumps({"eleccion": "carta", "oido": "¿qué puedo comer aquí?"}) + "\n")
         return types.SimpleNamespace(
             oido="¿qué puedo comer aquí?", eleccion="carta",
-            texto="Vale, miro la carta.", audio="salidas/c1.mp3",
+            texto="Vale, miro la carta.", audio="salidas/c1.mp3", imagen_respuesta=None,
         )
 
     espacio = {"atender": atender_de_mentira, "PERFILES_DEMO": PERFILES_DEMO, "RUTA_REGISTRO": str(registro)}
@@ -259,3 +261,97 @@ def test_ningun_nombre_de_primer_nivel_se_repite_entre_archivos():
                 objetivos = nodo.targets if isinstance(nodo, ast.Assign) else [nodo.target]
                 donde.update({t.id: donde[t.id] + [nombre] for t in objetivos if isinstance(t, ast.Name)})
     assert {n: a for n, a in donde.items() if len(a) > 1} == {}
+
+
+def carta():
+    return json.loads((RAIZ / CARTA).read_text(encoding="utf-8"))
+
+
+def ejemplos_de_la_carta():
+    c = carta()
+    return c["como_funciona"] + c["cartas_reales"] + [c["cartel"]]
+
+
+def test_existen_las_fotos_y_los_audios_de_la_carta():
+    for ejemplo in ejemplos_de_la_carta():
+        assert (RAIZ / ejemplo["audio"]).is_file(), ejemplo["audio"]
+        assert (RAIZ / ejemplo["imagen"]).is_file(), ejemplo["imagen"]
+        assert ejemplo["perfil"] in PERFILES_DEMO
+
+
+def test_como_funciona_con_la_carta_preparada_y_los_colores_decididos():
+    lucia, tom = carta()["como_funciona"]
+    assert lucia["imagen"] == tom["imagen"] == "ejemplos/carta_preparada.png"
+    assert (lucia["perfil"], lucia["audio"]) == ("lucia", "ejemplos/c11_que_puedo_pedir.wav")
+    assert (tom["perfil"], tom["audio"]) == ("tom", "ejemplos/c12_what_can_i_order.wav")
+    # Lo que decidió el autor el 07/12, plato a plato.
+    assert [c for _, c in lucia["esperado"]] == ["verde", "verde", "gris", "rojo", "amarillo", "rojo", "rojo"]
+    assert [c for _, c in tom["esperado"]] == ["verde", "verde", "verde", "verde", "amarillo", "amarillo", "rojo"]
+
+
+def test_las_cartas_reales_de_roma_y_el_cartel():
+    c = carta()
+    assert [r["imagen"] for r in c["cartas_reales"]] == [
+        "ejemplos/carta_rione_13.jpg", "ejemplos/carta_da_enzo.jpg",
+        "ejemplos/carta_voglia_di_pizza.jpg", "ejemplos/carta_mama_eat.jpg",
+    ]
+    assert c["cartel"]["criterio"] == 9
+    assert c["cartel"]["imagen"] == "ejemplos/cartel_metro_roma.jpg"
+    assert c["cartel"]["audio"] == "ejemplos/c13_que_puedo_pedir_cartel.wav"
+
+
+def test_la_carta_en_el_notebook_en_dos_partes_y_el_cartel_al_final(tmp_path):
+    notebook = leer_notebook(tmp_path)
+    titulos = ["".join(c["source"]).splitlines()[0] for c in notebook["cells"] if c["cell_type"] == "markdown"]
+    inicio = titulos.index("## La carta sin sustos")
+    assert titulos[inicio + 1] == "### Cómo funciona"
+    assert "### Pruebas con cartas reales de Roma" in titulos
+    assert titulos.index("### Pruebas con cartas reales de Roma") < titulos.index("### Criterio 9 · Un cartel del metro")
+    textos = ["".join(c["source"]) for c in notebook["cells"]]
+    assert any("hecha por nosotros" in t for t in textos)
+    assert any("icono de hoja" in t for t in textos)
+
+
+def test_hay_una_celda_por_ejemplo_de_la_carta(tmp_path):
+    celdas = celdas_de_seccion(leer_notebook(tmp_path), "## La carta sin sustos")
+    assert len(celdas) == len(ejemplos_de_la_carta())
+    for celda, ejemplo in zip(celdas, ejemplos_de_la_carta()):
+        assert celda == llamada_ver_ejemplo(
+            ejemplo["audio"], ejemplo["perfil"], "carta", ejemplo["imagen"], ejemplo.get("esperado")
+        )
+
+
+def test_ver_ejemplo_enseña_la_foto_marcada_y_compara_los_colores(tmp_path, monkeypatch, capsys):
+    reproducidos = []
+    ipython = types.ModuleType("IPython.display")
+    ipython.Audio = lambda ruta: ("audio", ruta)
+    ipython.Image = lambda filename: ("imagen", filename)
+    ipython.display = reproducidos.append
+    monkeypatch.setitem(sys.modules, "IPython", types.ModuleType("IPython"))
+    monkeypatch.setitem(sys.modules, "IPython.display", ipython)
+
+    registro = tmp_path / "registro.jsonl"
+    platos = [{"nombre": "Carciof alla giudia", "color": "verde"}, {"nombre": "Tonnarelli", "color": "gris"}]
+    registro.write_text(json.dumps({"carta": {"platos": platos}}) + "\n")
+
+    def atender_de_mentira(audio, perfil, imagen=None):
+        return types.SimpleNamespace(oido="¿qué puedo pedir?", eleccion="carta", texto="Te recomiendo…",
+                                     audio="salidas/c11.mp3", imagen_respuesta="salidas/c11_carta.jpg")
+
+    espacio = {"atender": atender_de_mentira, "PERFILES_DEMO": PERFILES_DEMO, "RUTA_REGISTRO": str(registro)}
+    exec(VER_EJEMPLO, espacio)
+    esperado = [("Carciofi alla giudia", "verde"), ("Tonnarelli cacio e pepe", "verde"), ("Tiramisù", "rojo")]
+    espacio["ver_ejemplo"]("ejemplos/c11.wav", "lucia", esperado="carta", imagen="ejemplos/carta.png", colores=esperado)
+
+    assert ("imagen", "salidas/c11_carta.jpg") in reproducidos
+    salida = capsys.readouterr().out
+    assert "Colores (2 platos leídos, 3 esperados)" in salida
+    assert "✓ 1. Carciofi alla giudia: se esperaba verde, sale Carciof alla giudia, verde" in salida
+    assert "✗ 2. Tonnarelli cacio e pepe: se esperaba verde, sale Tonnarelli, gris" in salida
+    assert "✗ 3. Tiramisù: se esperaba rojo, sale no leído" in salida
+
+
+def test_la_celda_pasa_los_colores_esperados():
+    assert llamada_ver_ejemplo("ejemplos/c11.wav", "lucia", "carta", "ejemplos/c.png", [["A", "verde"]]) == (
+        "ver_ejemplo('ejemplos/c11.wav', 'lucia', esperado='carta', imagen='ejemplos/c.png', colores=[('A', 'verde')])"
+    )

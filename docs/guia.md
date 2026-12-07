@@ -164,7 +164,7 @@ Para la demo hay **dos viajeros inventados**, a propósito muy distintos. Con la
 ### `voz.py`, oír y hablar
 
 - `transcribir(audio, idioma)` usa **Whisper `small`** y le dice el idioma del perfil. **Por qué.** El 02/12, con el notebook del profesor, Whisper sin idioma transcribió una frase en español como si fuera hebreo. Y el modelo `base` escribió «¿Qué hayan la imagen?», así que usamos uno un poco mayor.
-- `hablar(texto, idioma, ruta)` usa **gTTS** en el idioma del perfil. El notebook del profesor lo tenía en italiano. `atender` le pasa la ruta `salidas/<nombre del audio>.mp3`, así que `c1_que_puedo_comer.wav` deja su respuesta en `salidas/c1_que_puedo_comer.mp3`. **Por qué.** Antes todas se guardaban en `respuesta.mp3` y cada petición pisaba la anterior, y para el comprimido de la entrega hace falta la salida de cada ejemplo. La imagen marcada de cada funcionalidad seguirá la misma regla (`salidas/<nombre>.jpg`).
+- `hablar(texto, idioma, ruta)` usa **gTTS** en el idioma del perfil. El notebook del profesor lo tenía en italiano. `atender` le pasa la ruta `salidas/<nombre del audio>.mp3`, así que `c1_que_puedo_comer.wav` deja su respuesta en `salidas/c1_que_puedo_comer.mp3`. **Por qué.** Antes todas se guardaban en `respuesta.mp3` y cada petición pisaba la anterior, y para el comprimido de la entrega hace falta la salida de cada ejemplo. Si la petición trae imagen, la salida lleva también su nombre (`salidas/c11_que_puedo_pedir_carta_preparada.jpg`).
 
 ### `clasificador.py`, decidir qué pide (lo más importante)
 
@@ -288,7 +288,9 @@ La pregunta al camarero sale de frases fijas en seis idiomas (y en inglés para 
 
 > «Te recomiendo Cacio e pepe, pasta típica de Roma: es vegetariano y no lleva gluten según la carta, y cuesta 12 €.»
 
-**7. La foto marcada** (`imagen.py`). Un recuadro del color de cada plato con su precio, o con el «?» y la pregunta, en `salidas/<nombre del audio>.jpg`. `imagen.py` no sabe nada de cartas, así que lo pueden usar las demás funcionalidades.
+**7. La foto marcada** (`imagen.py`). Un recuadro del color de cada plato con su precio, o con el «?» y la pregunta, en `salidas/<nombre del audio>_<nombre de la foto>.jpg`, para que la misma pregunta con varias cartas no se pise. `imagen.py` no sabe nada de cartas, así que lo pueden usar las demás funcionalidades.
+
+**En el notebook, en dos partes** (`ejemplos/carta.json`). En «Cómo funciona», `carta_preparada.png`, una carta de prueba que hicimos nosotros para que salgan los cuatro colores, con Lucía y con Tom. Debajo de cada ejemplo, `ver_ejemplo` compara plato a plato el color que sale con el esperado (✓ o ✗), en orden, porque el OCR puede leer mal alguna letra del nombre. En «Pruebas con cartas reales de Roma», cuatro cartas de verdad (Rione 13, Da Enzo, Voglia di Pizza y Mama Eat) sin colores esperados, para ver qué hace con cartas que no hemos preparado. Al final, el cartel del metro del criterio 9.
 
 **Lo que no hace.** No sabe si un plato lleva un alérgeno cuando la carta no lo dice. No saca la dieta de la leyenda, porque el reglamento solo numera alérgenos, ni lee los iconos de la hoja de los platos vegetarianos (el OCR no los ve). No lee los números que el OCR no ve, como los superíndices. No lee la carta en voz alta sin foto y no elige restaurante.
 
@@ -305,7 +307,7 @@ Para ser conscientes de dónde estamos de verdad.
 | Audios de la demo | ✅ Grabados, los 9 de los criterios (con los tres nuevos del 06/12) y 5 libres para la prueba a ciegas |
 | Cambio común (06/12) | ✅ Hecho con tests y probado en Colab en tres vueltas. Al final, 8 de 9 criterios y 3 de 5 a ciegas. **c6 queda como límite conocido** (abajo) |
 | Usar la imagen | 🟡 La base elige solo por la frase. La carta ya lee la foto en `f1-carta` |
-| **La carta sin sustos** | 🟡 **Hecha con tests en `f1-carta`, con la leyenda de alérgenos por números.** Fotos y audios hechos (6.1). Falta probarla en Colab (6.2) |
+| **La carta sin sustos** | 🟡 **Hecha con tests en `f1-carta`, con la leyenda de alérgenos por números.** Fotos, audios y cuaderno en dos partes hechos (6.1 y 5.1). Falta probarla en Colab (6.2) |
 | **Las otras tres funcionalidades** | ❌ **Sin empezar.** Ya están en el clasificador. Son lo que más puntúa |
 
 ### Lo que dijo el profesor en la S2 (03/12)

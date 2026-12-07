@@ -36,11 +36,11 @@ Los alérgenos y la dieta de cada plato MUST salir solo de lo que pone la carta,
 - **THEN** el plato sale ⚪ gris, porque solo cuenta lo que pone la carta
 
 ### Requirement: Foto marcada
-El sistema SHALL guardar la foto de la carta con un recuadro del color de cada plato, y el «?» y la pregunta para el camarero en los grises, en `salidas/` con el nombre del audio de la petición.
+El sistema SHALL guardar la foto de la carta con un recuadro del color de cada plato, y el «?» y la pregunta para el camarero en los grises, en `salidas/` con el nombre del audio de la petición y el de la foto, para que la misma pregunta con varias cartas no se pise.
 
 #### Scenario: Foto marcada en salidas
-- **WHEN** Unlost responde a `c11_que_puedo_pedir.wav` con la foto de una carta
-- **THEN** queda `salidas/c11_que_puedo_pedir.jpg` con un recuadro por plato
+- **WHEN** Unlost responde a `c11_que_puedo_pedir.wav` con la foto `carta_preparada.png`
+- **THEN** queda `salidas/c11_que_puedo_pedir_carta_preparada.jpg` con un recuadro por plato
 
 ### Requirement: Precio en la moneda del viajero
 El sistema SHALL mostrar el precio de cada plato convertido a la moneda del perfil («12 € ≈ 10,01 £») y MUST decidir entre verde y amarillo con el precio convertido frente al presupuesto por plato del perfil. El cambio MUST pedirse a un servicio web con el cambio del día. Si el servicio no responde, MUST usarse un cambio fijo guardado en el código, con su fecha, y Unlost MUST seguir funcionando.
