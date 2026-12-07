@@ -5,6 +5,9 @@ from pathlib import Path
 
 from exportar_notebook import (
     CARTA,
+    COMPARAR_MODELOS,
+    INSTALAR_4_BITS,
+    INTENTO_QWEN,
     EJEMPLOS,
     LIBRES,
     ORDEN,
@@ -313,7 +316,8 @@ def test_la_carta_en_el_notebook_en_dos_partes_y_el_cartel_al_final(tmp_path):
 
 
 def test_hay_una_celda_por_ejemplo_de_la_carta(tmp_path):
-    celdas = celdas_de_seccion(leer_notebook(tmp_path), "## La carta sin sustos")
+    celdas = [c for c in celdas_de_seccion(leer_notebook(tmp_path), "## La carta sin sustos")
+              if c.startswith("ver_ejemplo(")]
     assert len(celdas) == len(ejemplos_de_la_carta())
     for celda, ejemplo in zip(celdas, ejemplos_de_la_carta()):
         assert celda == llamada_ver_ejemplo(
@@ -355,3 +359,76 @@ def test_la_celda_pasa_los_colores_esperados():
     assert llamada_ver_ejemplo("ejemplos/c11.wav", "lucia", "carta", "ejemplos/c.png", [["A", "verde"]]) == (
         "ver_ejemplo('ejemplos/c11.wav', 'lucia', esperado='carta', imagen='ejemplos/c.png', colores=[('A', 'verde')])"
     )
+
+
+def test_el_intento_con_qwen_va_antes_de_los_ejemplos_de_la_carta(tmp_path):
+    celdas = leer_notebook(tmp_path)["cells"]
+    textos = ["".join(c["source"]) for c in celdas]
+    intento = textos.index(INTENTO_QWEN)
+    primer_ejemplo = next(i for i, t in enumerate(textos) if "carta_preparada.png" in t and t.startswith("ver_ejemplo("))
+    como_funciona = next(i for i, t in enumerate(textos) if t.startswith("### Cómo funciona"))
+    assert como_funciona < intento < primer_ejemplo
+    for fallo in ("De 7 platos devolvió 3", "contiene frutta a guscio", "le puso «no dice»", "casi al azar"):
+        assert fallo in INTENTO_QWEN
+
+
+def test_la_comparacion_de_modelos_va_despues_de_los_ejemplos_con_su_instalacion(tmp_path):
+    codigos = celdas_de_seccion(leer_notebook(tmp_path), "## La carta sin sustos")
+    comparacion = codigos.index(COMPARAR_MODELOS + "\n\ncomparar_modelos()\n")
+    assert codigos[comparacion - 1] == INSTALAR_4_BITS
+    assert codigos[comparacion - 2].startswith("ver_ejemplo('ejemplos/c12_what_can_i_order.wav'")
+
+
+def test_comparar_modelos_saca_aciertos_y_tiempo_de_carga(monkeypatch, capsys):
+    # Con modelos de mentira: el «bueno» lee la carta como la tabla de frases y
+    # el «malo» no aclara nada. El OCR es el de verdad de la carta preparada.
+    import unlost.asistente as asistente
+    import unlost.lectura_carta as lectura
+    from datos_ocr import OCR_CARTA_PREPARADA
+    from unlost.frases_carta import lo_que_dice
+
+    monkeypatch.chdir(RAIZ)
+    espacio = {n: getattr(lectura, n) for n in dir(lectura) if not n.startswith("__")}
+    espacio.update({n: getattr(asistente, n) for n in dir(asistente) if not n.startswith("__")})
+
+    def extraer(textos, buscadas):
+        if espacio["_llm"] == "malo":
+            return {"platos": []}
+        notas = ["Nessun piatto contiene frutta a guscio, tranne il n _ 7 ."]
+        platos = []
+        for t in textos:
+            dato = {}
+            for r in buscadas:
+                dice, cita = lo_que_dice(t, r)
+                if dice == "no dice" and r == "frutos secos" and not t.startswith("7"):
+                    dice, cita = "apto", notas[0]
+                dato[r] = {"dice": dice, "cita": cita}
+            platos.append(dato)
+        return {"idioma": "it", "platos": platos}
+
+    def sin_red(de, a):
+        raise OSError("sin red")
+
+    espacio.update({
+        "leer_texto": lambda imagen: list(OCR_CARTA_PREPARADA), "extraer_con_qwen": extraer,
+        "agrupar_con_qwen": lambda textos: None, "pedir_a_la_web": sin_red, "_llm": None,
+        "PERFILES_DEMO": PERFILES_DEMO,
+    })
+    exec(COMPARAR_MODELOS, espacio)
+    cargados = []
+
+    def cargar(nombre, en_4_bits):
+        cargados.append((nombre, en_4_bits))
+        return "bueno" if "7B" in nombre else "malo"
+
+    filas = espacio["comparar_modelos"](cargar=cargar)
+
+    assert cargados == [("Qwen/Qwen2.5-1.5B-Instruct", False), ("Qwen/Qwen2.5-3B-Instruct", False),
+                        ("Qwen/Qwen2.5-7B-Instruct", True)]
+    assert [(etiqueta, aciertos) for etiqueta, aciertos, _ in filas] == [
+        # Todo gris acierta solo las tagliatelle de Lucía, que tienen que salir grises.
+        ("Qwen2.5-1.5B", [1, 0]), ("Qwen2.5-3B", [1, 0]), ("Qwen2.5-7B en 4 bits", [7, 7])]
+    assert espacio["_llm"] is None  # al acabar, la base vuelve a cargar su modelo
+    salida = capsys.readouterr().out
+    assert "| Modelo | lucia, aciertos de 7 | tom, aciertos de 7 | Carga (s) |" in salida
+    assert "| Qwen2.5-7B en 4 bits | 7 | 7 |" in salida

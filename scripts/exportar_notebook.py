@@ -76,6 +76,119 @@ def ver_ejemplo(audio, perfil, esperado, imagen=None, colores=None):
     print(json.dumps(ultima, ensure_ascii=False, indent=2))
 '''
 
+# Lo que respondió Qwen2.5-1.5B-Instruct con la carta preparada el 07/12, con el
+# OCR de verdad y sin muestreo, como en Colab. Es por lo que la base lee las
+# frases claras con una tabla (cambio f1-frases-carta).
+INTENTO_QWEN = """#### Primero lo intentamos con Qwen 1.5B
+
+Antes de la tabla de frases, la carta la leía Qwen2.5-1.5B-Instruct, el LLM de la base, y el código solo aceptaba lo que citara tal cual. El 07/12 pasamos la carta preparada con lo que leyó EasyOCR de verdad, sin muestreo, de tres formas. Las tres fallaron.
+
+**1. Toda la carta de golpe** (la extracción de `f1-carta`). De 7 platos devolvió 3, y para el carciofi citó «contiene frutta a guscio» como motivo de que no es vegetariano. La cita estaba en la carta, en la nota del pie, así que pasaba la comprobación. A Lucía solo le salió bien el cacio e pepe, y a Tom todo gris.
+
+```
+{"idioma": "it", "platos": [
+  {"gluten": {"dice": "no apto", "cita": "contiene glutine"}, "vegetariana": {"dice": "no apto", "cita": "contiene frutta a guscio"}},
+  {"gluten": {"dice": "apto", "cita": "senza glutine"}, "vegetariana": {"dice": "apto", "cita": "vegetariano"}},
+  {"gluten": {"dice": "no apto", "cita": "contiene glutine"}, "vegetariana": {"dice": "no apto", "cita": "non è vegetale"}}]}
+```
+
+**2. Plato a plato**, con las notas de la carta. Encontró la frase buena, pero le puso «no dice».
+
+| Plato | Gluten | Vegetariana |
+|---|---|---|
+| 1. Carciofi | «no dice», cita «Senza glutine» | «no dice», cita «vegetariano» |
+| 4. Amatriciana | «contiene glutine» (no es una respuesta válida), cita «Trattoria Unlost» | «no dice», cita «Nessun piatto contiene frutta a guscio» |
+| 6. Abbacchio | «no dice», cita «Senza glutine» | «no dice», cita «Carne d'agnello» |
+
+**3. Puntuando sí, no o nada**, como el clasificador, sin generar texto. Salió casi al azar.
+
+| Plato y pregunta | Respuesta de Qwen |
+|---|---|
+| Carciofi («senza glutine»), ¿lleva gluten? | sí, 0,68 |
+| Amatriciana («contiene glutine»), ¿lleva gluten? | no, 0,80 |
+| Tiramisù («frutta a guscio»), ¿lleva frutos secos? | no, 0,97 |
+
+**Lo que aprendimos.** Un modelo de 1,5B encuentra la frase, pero no sabe qué significa. Las frases que importan para la salud son pocas y fijas en cada idioma, así que las lee el código con una tabla, como la leyenda de los números. Qwen solo completa lo que la tabla no aclara, y su cita tiene que estar en la carta y nombrar la restricción."""
+
+TABLA_DE_FRASES = """#### Con la tabla de frases
+
+El código lee «senza glutine», «contiene glutine», «vegetariano», «carne», «pistacchio» y parecidas en seis idiomas, y las notas para todos los platos («Nessun piatto contiene frutta a guscio, tranne il n. 7»). Debajo de cada ejemplo se compara plato a plato el color que sale con el esperado."""
+
+# La comparación de modelos de la 6.2. Pasa la carta preparada por varios Qwen
+# solo con el LLM, sin la tabla de frases, para medir lo que aporta cada uno.
+# Es solo una comparación: la base sigue leyendo con la tabla.
+INSTALAR_4_BITS = "!pip install -q bitsandbytes"
+
+COMPARAR_MODELOS = '''import gc
+import json
+import time
+
+MODELOS_A_COMPARAR = [
+    ("Qwen2.5-1.5B", "Qwen/Qwen2.5-1.5B-Instruct", False),
+    ("Qwen2.5-3B", "Qwen/Qwen2.5-3B-Instruct", False),
+    ("Qwen2.5-7B en 4 bits", "Qwen/Qwen2.5-7B-Instruct", True),
+]
+
+
+def cargar_modelo(nombre, en_4_bits):
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+
+    if en_4_bits:
+        ajustes = {"quantization_config": BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.float16)}
+    else:
+        ajustes = {"torch_dtype": "auto"}
+    return AutoTokenizer.from_pretrained(nombre), AutoModelForCausalLM.from_pretrained(nombre, device_map="auto", **ajustes)
+
+
+def liberar_llm():
+    # Quita el modelo cargado de la GPU antes del siguiente. Con None, la
+    # próxima petición vuelve a cargar el de la base.
+    globals()["_llm"] = None
+    gc.collect()
+    try:
+        import torch
+
+        torch.cuda.empty_cache()
+    except ImportError:
+        pass
+
+
+def colores_solo_con_el_llm(lineas, perfil):
+    # Como ver_carta, pero sin la tabla de frases, las notas ni la leyenda.
+    de_los_platos = [l for l in en_renglones(lineas) if not es_de_la_leyenda(l.texto)]
+    platos, _ = agrupar_platos(de_los_platos, agrupar_con_qwen)
+    leer_lo_que_dice(platos, notas_generales(de_los_platos, platos), perfil, extraer_con_qwen)
+    moneda = moneda_de_la_carta(de_los_platos)
+    pintar(platos, perfil, cambio(moneda, perfil.moneda, pedir_a_la_web) if moneda else None)
+    return [p.color for p in platos]
+
+
+def comparar_modelos(imagen="ejemplos/carta_preparada.png", modelos=MODELOS_A_COMPARAR, cargar=cargar_modelo):
+    with open("ejemplos/carta.json", encoding="utf-8") as archivo:
+        ejemplos = json.load(archivo)["como_funciona"]
+    lineas = leer_texto(imagen)
+    filas = []
+    for etiqueta, nombre, en_4_bits in modelos:
+        liberar_llm()
+        inicio = time.time()
+        globals()["_llm"] = cargar(nombre, en_4_bits)  # preguntar_al_llm usa el que esté cargado
+        carga = time.time() - inicio
+        aciertos = []
+        for ejemplo in ejemplos:
+            colores = colores_solo_con_el_llm(lineas, PERFILES_DEMO[ejemplo["perfil"]])
+            aciertos.append(sum(1 for i, (_, color) in enumerate(ejemplo["esperado"])
+                                if i < len(colores) and colores[i] == color))
+        filas.append((etiqueta, aciertos, carga))
+    liberar_llm()
+    quienes = [ejemplo["perfil"] for ejemplo in ejemplos]
+    print("| Modelo | " + " | ".join(f"{q}, aciertos de 7" for q in quienes) + " | Carga (s) |")
+    print("|---|" + "---|" * len(quienes) + "---|")
+    for etiqueta, aciertos, carga in filas:
+        print(f"| {etiqueta} | " + " | ".join(str(a) for a in aciertos) + f" | {carga:.0f} |")
+    return filas
+'''
+
 NOMBRES = {"lucia": "Lucía", "tom": "Tom"}
 
 
@@ -132,11 +245,22 @@ def celdas_de_la_carta(raiz: Path) -> list[dict]:
             "y tiene 15 € por plato. Tom tiene alergia a los frutos secos y 12 £ por plato (unos 14,40 €). "
             "Con la misma carta, a cada uno le tiene que salir esto.\n\n" + tabla_de_colores(como)
         ),
+        celda_markdown(INTENTO_QWEN),
+        celda_markdown(TABLA_DE_FRASES),
     ]
     for ejemplo in como:
         celdas.append(celda_markdown(f"#### {NOMBRES[ejemplo['perfil']]} dice «{ejemplo['frase']}»"))
         celdas.append(celda_codigo(llamada_ver_ejemplo(
             ejemplo["audio"], ejemplo["perfil"], "carta", ejemplo["imagen"], ejemplo["esperado"])))
+    celdas.append(celda_markdown(
+        "#### Comparación de modelos\n\n"
+        "La misma carta preparada, solo con el LLM y sin la tabla de frases, con Qwen2.5-1.5B (el de la base), "
+        "Qwen2.5-3B y Qwen2.5-7B en 4 bits. Sale cuántos platos de 7 acierta cada uno con Lucía y con Tom y "
+        "cuánto tarda en cargar. Es solo una comparación. La base sigue leyendo con la tabla de frases, y "
+        "al acabar vuelve a cargar su modelo."
+    ))
+    celdas.append(celda_codigo(INSTALAR_4_BITS))
+    celdas.append(celda_codigo(COMPARAR_MODELOS + "\n\ncomparar_modelos()\n"))
 
     celdas.append(celda_markdown(
         "### Pruebas con cartas reales de Roma\n\n"
