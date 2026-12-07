@@ -25,6 +25,9 @@ _PRECIO = re.compile(rf"(?:({_SIMBOLO})\s?)?(\d{{1,5}}(?:[.,]\d{{1,2}})?)\s?({_S
 # letra, para no confundirlo con una línea que solo tiene el precio («11 €»).
 _NUMERO = re.compile(r"^\s*(\d{1,3})[.)]?\s+(?=[^\W\d_])")
 MINIMO_NUMERADOS = 3  # con menos, no se fía de que la carta esté numerada
+# Por debajo de esta confianza media del OCR, la foto está demasiado borrosa.
+# Provisional, se ajusta con las fotos de la demo en Colab.
+CONFIANZA_MINIMA = 0.4
 
 
 def precio_de(texto: str) -> tuple[float, str | None] | None:
@@ -34,6 +37,20 @@ def precio_de(texto: str) -> tuple[float, str | None] | None:
         return None
     simbolo = m.group(1) or m.group(3)
     return float(m.group(2).replace(",", ".")), MONEDAS.get(simbolo) if simbolo else None
+
+
+
+def por_que_no_vale(lineas: list[Linea]) -> str | None:
+    """El motivo por el que la foto no parece una carta legible, o None si vale.
+    Una carta tiene precios, y un cartel del metro o una foto movida no."""
+    if not lineas:
+        return "el OCR no leyó ningún texto"
+    media = sum(l.confianza for l in lineas) / len(lineas)
+    if media < CONFIANZA_MINIMA:
+        return f"el OCR leyó con confianza media {media:.2f}, por debajo de {CONFIANZA_MINIMA}"
+    if not any(precio_de(l.texto) for l in lineas):
+        return "el OCR no leyó ningún precio"
+    return None
 
 
 def moneda_de_la_carta(lineas: list[Linea]) -> str | None:

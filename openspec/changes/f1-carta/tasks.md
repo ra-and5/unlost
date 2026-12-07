@@ -16,7 +16,7 @@ Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `sc
 
 - [x] 3.1 `unlost/lectura_carta.py` con la agrupación de líneas del OCR en platos, por números (E), con el LLM (A) y por posición (B) si la respuesta del LLM no vale, con la caja de cada plato y su precio y moneda (decisiones 2 y 6, supuesto 1). Hecho cuando `tests/test_lectura_carta.py` pasa con líneas de OCR de mentira para los tres caminos, una respuesta del LLM que deja fuera una línea con precio, repite una línea o no es válida (pasa a B) y el método apuntado.
 - [x] 3.2 La extracción con el LLM de lo que dice la carta de cada alérgeno y de la dieta, y su idioma, aceptando solo lo que cita tal cual (decisión 3, supuesto 4). Hecho cuando `tests/test_lectura_carta.py` pasa con el criterio 8 (el LLM dice «lleva gluten» sin cita en la carta y sale «no dice»), una cita que sí está, una nota general de la carta y un idioma sin plantilla.
-- [ ] 3.3 La foto que no vale, decidida por el código (decisión 9). Hecho cuando `tests/test_lectura_carta.py` pasa con el criterio 9 para un OCR sin ningún precio y para uno con la confianza media por debajo del umbral, con su motivo.
+- [x] 3.3 La foto que no vale, decidida por el código (decisión 9). Hecho cuando `tests/test_lectura_carta.py` pasa con el criterio 9 para un OCR sin ningún precio y para uno con la confianza media por debajo del umbral, con su motivo.
 - [ ] 3.4 Los modelos de verdad detrás de funciones pequeñas, EasyOCR y la generación con Qwen, con el cargador de Qwen compartido con el clasificador (decisión 12, supuesto 3). Hecho cuando los tests siguen en verde sin EasyOCR ni torch instalados y la celda de instalación del notebook añade `easyocr`.
 
 ## 4. Foto marcada y asistente

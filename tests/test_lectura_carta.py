@@ -9,6 +9,7 @@ from unlost.lectura_carta import (
     leer_lo_que_dice,
     moneda_de_la_carta,
     notas_generales,
+    por_que_no_vale,
     precio_de,
 )
 from unlost.perfil import PERFILES_DEMO
@@ -190,3 +191,21 @@ def test_un_idioma_sin_plantilla_se_devuelve_igual():
     # La pregunta al camarero ya sale en inglés para los idiomas sin plantilla.
     assert leer_lo_que_dice([], [], LUCIA, llm_que_dice("ko")) == "ko"
     assert leer_lo_que_dice([], [], LUCIA, llm_que_dice("coreano")) is None
+
+
+def test_criterio_9_un_cartel_del_metro_no_tiene_precios():
+    metro = lineas("Linea A", "Direzione Battistini", "Uscita")
+    assert por_que_no_vale(metro) == "el OCR no leyó ningún precio"
+
+
+def test_criterio_9_una_foto_borrosa_lee_con_poca_confianza():
+    borrosa = [Linea("Cac1o e pe?e 12", (0, 0, 100, 20), 0.2), Linea("Gr1c1a 13", (0, 20, 100, 40), 0.3)]
+    assert por_que_no_vale(borrosa) == "el OCR leyó con confianza media 0.25, por debajo de 0.4"
+
+
+def test_criterio_9_una_foto_sin_texto():
+    assert por_que_no_vale([]) == "el OCR no leyó ningún texto"
+
+
+def test_una_carta_legible_vale():
+    assert por_que_no_vale(NUMERADA) is None
