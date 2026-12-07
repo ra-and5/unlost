@@ -4,7 +4,7 @@ Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `sc
 
 ## 1. Cambio de moneda
 
-- [ ] 1.1 `unlost/cambio.py` con la conversión por Frankfurter, la tabla `CAMBIO_FIJO` de reserva con su fecha y el origen («web» o «fijo») de cada cambio (decisión 5, supuesto 2). Hecho cuando `tests/test_cambio.py` pasa con un servicio de mentira que responde (criterio 5, «12 € ≈ 10,01 £») y otro que falla o no tiene la moneda (criterio 6, sale «fijo» con su fecha), sin red.
+- [x] 1.1 `unlost/cambio.py` con la conversión por Frankfurter, la tabla `CAMBIO_FIJO` de reserva con su fecha y el origen («web» o «fijo») de cada cambio (decisión 5, supuesto 2). Hecho cuando `tests/test_cambio.py` pasa con un servicio de mentira que responde (criterio 5, «12 € ≈ 10,01 £») y otro que falla o no tiene la moneda (criterio 6, sale «fijo» con su fecha), sin red.
 
 ## 2. Reglas de la carta
 

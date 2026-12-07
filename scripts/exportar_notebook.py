@@ -16,7 +16,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 SALIDA = RAIZ / "entrega" / "unlost.ipynb"
 
 # Orden en que se usan las piezas. Cada una solo usa las de antes.
-ORDEN = ["perfil", "registro", "voz", "clasificador", "asistente"]
+ORDEN = ["perfil", "registro", "voz", "clasificador", "cambio", "asistente"]
 
 INSTALACION = "!pip install -q openai-whisper gTTS"
 
