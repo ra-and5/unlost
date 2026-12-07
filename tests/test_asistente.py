@@ -226,16 +226,15 @@ def modelos_carta(textos=CARTA_ROMANA, confianza=0.95, cambio_falla=False):
     def extraer(textos_platos, buscadas, notas=()):
         return {"idioma": "it", "platos": [{r: lo_que_dice(t)[r] for r in buscadas} for t in textos_platos]}
 
-    def describir(nombres, destino, idioma):
-        linea = "pasta típica de Roma" if idioma == "es" else "a classic Roman pasta"
-        return {"Cacio e pepe": {"tipico": destino == "Roma", "linea": linea}}
+    def tipicos(nombres, destino):
+        return ["Cacio e pepe"] if destino == "Roma" else []
 
     def pedir_cambio(de, a):
         if cambio_falla:
             raise OSError("sin conexión")
         return {"date": "2026-12-04", "rates": {a: 0.83413}}
 
-    return ModelosCarta(leer, lambda textos: pytest.fail("la carta está numerada"), extraer, describir, pedir_cambio)
+    return ModelosCarta(leer, lambda textos: pytest.fail("la carta está numerada"), extraer, tipicos, pedir_cambio)
 
 
 @pytest.fixture
@@ -265,7 +264,7 @@ def pedir_con_carta(frase, perfil, tmp_path, foto, modelos, audio):
 def test_carta_lucia_colores_recomendacion_y_foto_marcada(tmp_path, foto_carta):
     respuesta, entrada = pedir_carta(LUCIA, tmp_path, foto_carta)
     assert respuesta.texto == (
-        "Te recomiendo Cacio e pepe, pasta típica de Roma: "
+        "Te recomiendo Cacio e pepe, típico de Roma: "
         "es vegetariano y no lleva gluten según la carta, y cuesta 12 €."
     )
     assert respuesta.imagen_respuesta == str(tmp_path / "salidas" / "c11_que_puedo_pedir_carta_roma.jpg")

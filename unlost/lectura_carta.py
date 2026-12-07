@@ -457,19 +457,10 @@ def extraer_con_qwen(textos: list[str], buscadas: list[str], notas: list[str] = 
     )
 
 
-NOMBRE_IDIOMA = {"es": "español", "en": "inglés"}
-# El ejemplo de la línea, en el idioma de la voz, porque Qwen 1.5B copia el
-# idioma del ejemplo aunque se le pida otro.
-EJEMPLO_LINEA = {"es": "un plato típico de pasta romana", "en": "a typical Roman pasta dish"}
-
-
-def describir_con_qwen(nombres: list[str], destino: str, idioma: str):
-    ejemplo = EJEMPLO_LINEA.get(idioma, EJEMPLO_LINEA["en"])
-    return preguntar_al_llm(
-        f"Para cada plato, di si es típico de {destino} y escribe una línea corta en "
-        f"{NOMBRE_IDIOMA.get(idioma, idioma)} que diga solo qué tipo de plato es y de dónde viene, "
-        f"por ejemplo «{ejemplo}». No nombres ningún ingrediente (ni queso, ni pimienta, ni carne, ni "
-        "ninguno) ni alérgenos, y no uses «con» ni «with». Responde solo con JSON, por ejemplo "
-        f'{{"Cacio e pepe": {{"tipico": true, "linea": "{ejemplo}"}}}}.',
+def tipicos_con_qwen(nombres: list[str], destino: str) -> list[str]:
+    respuesta = preguntar_al_llm(
+        f"Te doy platos de una carta. Di cuáles son típicos de {destino}. Responde solo con JSON, "
+        'una lista con sus nombres tal cual, por ejemplo ["Cacio e pepe"], o [] si no lo es ninguno.',
         "\n".join(nombres),
     )
+    return [n for n in respuesta if n in nombres] if isinstance(respuesta, list) else []

@@ -2,8 +2,6 @@
 el perfil del viajero. El LLM lee la carta, pero el color lo pone el código, y
 lo que la carta no dice no se adivina."""
 
-import re
-import unicodedata
 from dataclasses import dataclass, field
 
 from unlost.cambio import Cambio, importe, precio_convertido
@@ -119,8 +117,8 @@ def preguntas_camarero(plato: Plato, perfil: Perfil, idioma_carta: str) -> list[
     return preguntas
 
 
-# La recomendación hablada. El LLM solo dice qué es cada plato y de dónde viene
-# (describir); el porqué le va bien lo escribe el código con lo que pone la carta.
+# La recomendación hablada. El LLM solo dice qué platos son típicos del destino,
+# y todo lo que se dice lo escribe el código con lo que pone la carta.
 MAXIMO_RECOMENDADOS = 3  # con su frase entera, los demás verdes solo se nombran
 NOMBRES_EN = {"gluten": "gluten", "frutos secos": "nuts", "vegetariana": "vegetarian"}
 # La dieta dicha del plato, no de la persona («es vegetariano»).
@@ -128,8 +126,8 @@ DIETA_DEL_PLATO = {"es": {"vegetariana": "vegetariano", "vegana": "vegano"}, "en
 
 FRASES = {
     "es": {
-        "recomiendo": "Te recomiendo {nombre}, {linea}: {porque}.",
-        "recomiendo_sin_linea": "Te recomiendo {nombre}: {porque}.",
+        "recomiendo_tipico": "Te recomiendo {nombre}, típico de {destino}: {porque}.",
+        "recomiendo": "Te recomiendo {nombre}: {porque}.",
         "sin_alergeno": "no lleva {r}",
         "dieta": "es {r}",
         "segun": " según la carta",
@@ -147,8 +145,8 @@ FRASES = {
         "no_vale": "No veo una carta en la foto. ¿Puedes hacer otra?",
     },
     "en": {
-        "recomiendo": "I recommend {nombre}, {linea}: {porque}.",
-        "recomiendo_sin_linea": "I recommend {nombre}: {porque}.",
+        "recomiendo_tipico": "I recommend {nombre}, typical of {destino}: {porque}.",
+        "recomiendo": "I recommend {nombre}: {porque}.",
         "sin_alergeno": "it has no {r}",
         "dieta": "it's {r}",
         "segun": " according to the menu",
@@ -190,95 +188,10 @@ def _porque(plato: Plato, perfil: Perfil, cambio: Cambio | None, moneda: str | N
     return texto
 
 
-# La línea del LLM solo dice qué es el plato y de dónde viene («un plato típico
-# de pasta romana»), nunca con qué está hecho (criterio 8). Va en el idioma del
-# perfil, español o inglés, y se añaden los ingredientes italianos que Qwen
-# copia del nombre del plato. «con» y «with» delatan una lista de ingredientes
-# aunque el ingrediente no esté en la tabla.
-INGREDIENTES_LINEA = {
-    "es": ["con", "relleno", "rellena", "queso", "quesos", "pimienta", "tomate", "tomates", "huevo", "huevos",
-           "nata", "crema", "mantequilla", "aceite", "ajo", "cebolla", "harina", "leche", "carne", "pescado",
-           "marisco", "bacalao", "atún", "anchoas", "pollo", "cerdo", "ternera", "cordero", "jamón", "panceta",
-           "guanciale", "beicon", "tocino", "chorizo", "salchicha", "setas", "champiñones", "alcachofa",
-           "alcachofas", "berenjena", "calabacín", "patata", "patatas", "pecorino", "parmesano", "mozzarella",
-           "ricotta", "albahaca", "pistacho", "pistachos", "nueces", "almendras", "avellanas", "chocolate",
-           "azúcar", "salsa", "gambas", "mejillones", "almejas", "trufa", "especias", "hierbas"],
-    "en": ["with", "filled", "stuffed", "topped", "cheese", "pepper", "tomato", "tomatoes", "egg", "eggs",
-           "cream", "butter", "oil", "garlic", "onion", "flour", "milk", "meat", "fish", "seafood", "cod", "tuna",
-           "anchovies", "chicken", "pork", "beef", "lamb", "ham", "bacon", "sausage", "mushroom", "mushrooms",
-           "artichoke", "artichokes", "aubergine", "eggplant", "zucchini", "courgette", "potato", "potatoes",
-           "pecorino", "parmesan", "mozzarella", "ricotta", "basil", "pistachio", "nuts", "almonds", "chocolate",
-           "sugar", "sauce", "prawns", "shrimp", "truffle", "spices", "herbs"],
-    # El LLM copia a veces palabras italianas del nombre del plato («baccalà»).
-    "it": ["formaggio", "pecorino", "parmigiano", "pepe", "pomodoro", "uovo", "uova", "panna", "burro", "olio",
-           "aglio", "cipolla", "farina", "latte", "carne", "pesce", "baccalà", "tonno", "acciughe", "alici",
-           "guanciale", "pancetta", "prosciutto", "salsiccia", "funghi", "carciofi", "carciofo", "melanzane",
-           "zucchine", "patate", "basilico", "pistacchio", "noci", "mandorle", "nocciole", "tartufo", "ragù",
-           "sugo", "agnello", "manzo", "maiale", "pollo", "vitello"],
-}
-# Palabras que delatan el idioma de la línea. La voz habla en el idioma del
-# perfil, y Qwen 1.5B a veces copia el idioma del ejemplo del prompt.
-PALABRAS_DEL_IDIOMA = {
-    "es": {"un", "una", "plato", "típico", "típica", "del", "de", "la", "el", "receta", "clásico", "postre"},
-    "en": {"a", "an", "the", "dish", "typical", "from", "of", "classic", "recipe", "dessert"},
-}
-
-
-def en_otro_idioma(linea: str, idioma: str) -> bool:
-    """Si la línea tiene más palabras de otro idioma de la voz que del suyo."""
-    palabras = re.findall(r"[^\W\d_]+", linea.lower())
-    propias = sum(p in PALABRAS_DEL_IDIOMA.get(idioma, set()) for p in palabras)
-    return any(sum(p in otras for p in palabras) > propias
-               for otro, otras in PALABRAS_DEL_IDIOMA.items() if otro != idioma)
-
-
-def _plano(texto: str) -> str:
-    """En minúsculas y sin tildes, para comparar palabras."""
-    return "".join(c for c in unicodedata.normalize("NFKD", texto.lower()) if not unicodedata.combining(c))
-
-
-def nombra_un_ingrediente(linea: str) -> bool:
-    palabras = set(re.findall(r"[^\W\d_]+", _plano(linea)))
-    return any(_plano(i) in palabras for lista in INGREDIENTES_LINEA.values() for i in lista)
-
-
-# Palabras del nombre de un plato que no cuentan al compararlo con la línea.
-PALABRAS_VACIAS_NOMBRE = {"alla", "alle", "allo", "agli", "della", "delle", "dello", "degli", "dei", "con",
-                          "senza", "nella", "sulla", "sull"}
-
-
-def _raiz(palabra: str) -> str:
-    # «tonnarelli» y «tonnarella» comparten «tonnarell».
-    return palabra.rstrip("aeious")
-
-
-def repite_el_nombre(linea: str, nombre: str) -> bool:
-    """Si la línea repite una palabra del nombre del plato, aunque cambie la
-    terminación. «un plato típico de tonnarella» para «Tonnarelli cacio e pepe»
-    no dice nada que no diga el nombre."""
-    del_nombre = {_raiz(p) for p in re.findall(r"[^\W\d_]+", _plano(nombre))
-                  if len(p) >= 4 and p not in PALABRAS_VACIAS_NOMBRE}
-    return any(_raiz(p) in del_nombre for p in re.findall(r"[^\W\d_]+", _plano(linea)) if len(p) >= 4)
-
-
-def linea_valida(linea, plato: Plato, perfil: Perfil) -> bool:
-    """La línea del LLM solo puede decir qué es el plato y de dónde viene
-    (criterio 8). No puede nombrar ingredientes, ni alérgenos ni la dieta del
-    perfil, ni repetir lo que la carta cita del plato ni una palabra de su
-    nombre, tiene que ser corta y estar en el idioma de la voz. Si no vale, el plato se recomienda sin ella."""
-    if not isinstance(linea, str) or not linea.strip() or len(linea) > 100:
-        return False
-    if nombra_un_ingrediente(linea) or en_otro_idioma(linea, perfil.idioma) or repite_el_nombre(linea, plato.nombre):
-        return False
-    texto = linea.lower()
-    prohibidas = set(restricciones(perfil)) | {NOMBRES_EN.get(r, r) for r in restricciones(perfil)}
-    prohibidas |= {cita.lower() for cita in plato.citas.values() if cita}
-    return not any(p.lower() in texto for p in prohibidas)
-
-
-def recomendacion(platos: list[Plato], perfil: Perfil, cambio: Cambio | None, moneda: str | None, describir) -> str:
-    """Lo que Unlost dice por voz. describir(nombres, destino, idioma) devuelve,
-    por cada nombre, {"tipico": bool, "linea": str}."""
+def recomendacion(platos: list[Plato], perfil: Perfil, cambio: Cambio | None, moneda: str | None, tipicos) -> str:
+    """Lo que Unlost dice por voz. tipicos(nombres, destino) es el LLM y dice
+    cuáles de los platos son típicos del destino. «típico de Roma» lo escribe
+    el código, así que la voz nunca nombra un ingrediente (criterio 8)."""
     frases = FRASES[perfil.idioma]
     verdes = [p for p in platos if p.color == VERDE]
     if not verdes:
@@ -292,34 +205,20 @@ def recomendacion(platos: list[Plato], perfil: Perfil, cambio: Cambio | None, mo
         return texto
 
     try:
-        descripciones = describir([p.nombre for p in verdes], perfil.destino, perfil.idioma)
-        if not isinstance(descripciones, dict):
-            descripciones = {}
+        de_aqui = set(tipicos([p.nombre for p in verdes], perfil.destino))
     except Exception:
-        descripciones = {}  # sin descripciones se recomienda igual, sin decir que es típico
+        de_aqui = set()  # sin el LLM se recomienda igual, sin decir que es típico
 
-    def de(p):
-        d = descripciones.get(p.nombre)
-        return d if isinstance(d, dict) else {}
-
-    # Se dicen todos los verdes, primero los típicos del destino y después los
-    # demás del más barato al más caro (los que no tienen precio, al final). Qwen
-    # solo ordena, no decide qué se calla, porque se equivoca. Los tres primeros
-    # llevan su frase con el porqué y los demás se nombran, para que la voz no se
-    # alargue con una carta grande.
-    tipicos = [p for p in verdes if de(p).get("tipico") is True]
-    otros = sorted((p for p in verdes if p not in tipicos), key=lambda p: (p.precio is None, p.precio or 0))
-    ordenados = tipicos + otros
+    # Todos los verdes, primero los típicos y después del más barato al más caro.
+    # Qwen solo ordena, no decide qué se calla. Los tres primeros llevan su porqué
+    # y los demás se nombran, para que la voz no se alargue.
+    ordenados = sorted(verdes, key=lambda p: (p.nombre not in de_aqui, p.precio is None, p.precio or 0))
     elegidos, resto = ordenados[:MAXIMO_RECOMENDADOS], ordenados[MAXIMO_RECOMENDADOS:]
-
     partes = []
     for p in elegidos:
-        porque = _porque(p, perfil, cambio, moneda)
-        linea = de(p).get("linea") if p in tipicos else None
-        if linea_valida(linea, p, perfil):
-            partes.append(frases["recomiendo"].format(nombre=p.nombre, linea=linea.strip().rstrip("."), porque=porque))
-        else:
-            partes.append(frases["recomiendo_sin_linea"].format(nombre=p.nombre, porque=porque))
+        clave = "recomiendo_tipico" if p.nombre in de_aqui else "recomiendo"
+        partes.append(frases[clave].format(nombre=p.nombre, destino=perfil.destino,
+                                           porque=_porque(p, perfil, cambio, moneda)))
     if resto:
         nombres = [p.nombre for p in resto]
         lista = nombres[0] if len(nombres) == 1 else ", ".join(nombres[:-1]) + frases["y"] + nombres[-1]

@@ -475,24 +475,14 @@ def test_si_la_tabla_lo_aclara_todo_no_se_pregunta_al_llm():
     assert leer_lo_que_dice([claro], [], LUCIA, lambda t, b, n: pytest.fail("no hacía falta el LLM")) is None
 
 
-def test_el_prompt_de_la_descripcion_prohibe_los_ingredientes(monkeypatch):
+def test_tipicos_con_qwen_solo_devuelve_nombres_que_se_le_dieron(monkeypatch):
     import unlost.lectura_carta as lectura
 
-    preguntado = {}
-    monkeypatch.setattr(lectura, "preguntar_al_llm", lambda instrucciones, contenido: preguntado.update(i=instrucciones))
-    lectura.describir_con_qwen(["Tonnarelli cacio e pepe"], "Roma", "es")
-    assert "No nombres ningún ingrediente" in preguntado["i"]
-    assert "un plato típico de pasta romana" in preguntado["i"]
-    lectura.describir_con_qwen(["Tonnarelli cacio e pepe"], "Lisboa", "en")
-    assert "a typical Roman pasta dish" in preguntado["i"]
-    assert "un plato típico" not in preguntado["i"]
-
-
-@pytest.mark.parametrize("texto", ["7. Tiramisù", "7 . Tiramisù", "7) Tiramisù", "7 ) Tiramisù", "7 Tiramisù"])
-def test_el_numero_del_plato_con_o_sin_espacio_antes_del_punto(texto):
-    platos, metodo = agrupar_platos(lineas("5. Risotto 18 €", "6. Abbacchio 32 €", texto + " 7 €"))
-    assert metodo == "E"
-    assert [p.nombre for p in platos] == ["Risotto", "Abbacchio", "Tiramisù"]
+    monkeypatch.setattr(lectura, "preguntar_al_llm",
+                        lambda instrucciones, contenido: ["Cacio e pepe", "un plato típico de tonnarella"])
+    assert lectura.tipicos_con_qwen(["Cacio e pepe", "Carbonara"], "Roma") == ["Cacio e pepe"]
+    monkeypatch.setattr(lectura, "preguntar_al_llm", lambda instrucciones, contenido: {"Cacio e pepe": True})
+    assert lectura.tipicos_con_qwen(["Cacio e pepe"], "Roma") == []
 
 
 def test_a_qwen_se_le_pasan_las_notas_generales():

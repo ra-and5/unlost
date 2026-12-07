@@ -18,6 +18,12 @@ Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `sc
 - [x] 3.1 El intento con Qwen 1.5B y la celda de comparación de modelos en el notebook (decisiones 9 y 10, supuesto 5). Hecho cuando `tests/test_exportar.py` pasa con la celda del intento antes de los ejemplos de la carta y la comparación ejecutada con modelos de mentira (la tabla de modelo, aciertos y tiempo de carga).
 - [x] 3.2 README, `docs/guia.md` y `docs/decisiones.md` con la tabla de frases. Hecho cuando la guía tiene el apartado y decisiones.md la fila.
 
+## 5. Recorte del código (decidido por el autor el 07/12)
+
+El profesor avisó en clase de que el código largo generado por IA se nota y de que tiene que ser lo más simple posible para defenderlo. La carta eran 1.062 líneas. Cada punto, un commit, y ningún criterio sin test.
+
+- [x] 5.1 La frase de la voz la escribe el código («típico de Roma») y Qwen solo dice qué platos son típicos. Se quitan la línea de Qwen y sus filtros. Hecho cuando `tests/test_carta.py` pasa con los criterios 7 y 8 y con lo que Qwen diga de más fuera de la voz.
+
 ## 4. Comprobación a mano (la marca el autor)
 
 - [ ] 4.1 En Colab, la carta preparada con los colores esperados ✓ y la tabla de la comparación de modelos.

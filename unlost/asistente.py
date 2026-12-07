@@ -10,7 +10,7 @@ from unlost.carta import FRASES, GRIS, pintar, preguntas_camarero, recomendacion
 from unlost.clasificador import MODELO_LLM, decidir, mensaje, puntuar_opciones
 from unlost.frases_carta import idioma_de_las_frases, leer_frases, leer_notas
 from unlost.imagen import Marca, marcar
-from unlost.lectura_carta import agrupar_con_qwen, agrupar_platos, aplicar_leyenda, describir_con_qwen, en_renglones, es_de_la_leyenda, extraer_con_qwen, leer_lo_que_dice, leer_texto, leyenda_de_alergenos, moneda_de_la_carta, notas_generales, por_que_no_vale
+from unlost.lectura_carta import agrupar_con_qwen, agrupar_platos, aplicar_leyenda, tipicos_con_qwen, en_renglones, es_de_la_leyenda, extraer_con_qwen, leer_lo_que_dice, leer_texto, leyenda_de_alergenos, moneda_de_la_carta, notas_generales, por_que_no_vale
 from unlost.perfil import Perfil
 from unlost.registro import RUTA_REGISTRO, registrar
 from unlost.voz import MODELO_VOZ, MODELO_WHISPER, hablar, transcribir
@@ -42,7 +42,7 @@ class ModelosCarta:
     leer: object = leer_texto
     agrupar: object = agrupar_con_qwen
     extraer: object = extraer_con_qwen
-    describir: object = describir_con_qwen
+    tipicos: object = tipicos_con_qwen
     pedir_cambio: object = pedir_a_la_web
 
 
@@ -87,7 +87,7 @@ def ver_carta(audio: str, imagen: str, perfil: Perfil, modelos: ModelosCarta, ca
         registro_platos.append({"nombre": plato.nombre, "precio": precio or None, "color": plato.color,
                                 "motivo": plato.motivo, "citas": plato.citas, "preguntas": preguntas})
 
-    texto = recomendacion(platos, perfil, cambio_, moneda, modelos.describir)
+    texto = recomendacion(platos, perfil, cambio_, moneda, modelos.tipicos)
     if moneda is None and any(p.precio is not None for p in platos):
         texto += frases["sin_moneda"]
     foto = marcar(imagen, marcas, ruta_salida(audio, "jpg", carpeta_salidas, imagen))

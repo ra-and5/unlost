@@ -56,16 +56,16 @@ El sistema SHALL mostrar el precio de cada plato convertido a la moneda del perf
 - **THEN** usa el cambio fijo del código, sigue funcionando y el registro apunta que el cambio salió del código («fijo») y su fecha
 
 ### Requirement: Recomendación hablada
-El sistema SHALL contestar por voz, en el idioma del perfil, recomendando platos verdes de la carta que son típicos del sitio, con una línea por plato que diga qué es y de dónde viene, y por qué le va bien al viajero. La línea que aporta el modelo de lenguaje MUST decir solo qué es el plato y de dónde viene, nunca sus ingredientes ni sus alérgenos. Por qué le va bien (sin gluten, vegetariano, precio) MUST salir de la carta y del perfil.
+El sistema SHALL contestar por voz, en el idioma del perfil, diciendo todos los platos verdes de la carta, primero los típicos del destino, y por qué le va bien al viajero a cada uno. El modelo de lenguaje MUST solo decir qué platos son típicos. Todo lo que se dice, también «típico de Roma», MUST escribirlo el código con lo que pone la carta y el perfil.
 
 #### Scenario: 7. Recomendación hablada
 - **GIVEN** que soy Lucía, mi destino es Roma y la carta tiene un cacio e pepe verde
 - **WHEN** Unlost contesta
-- **THEN** me dice algo como «Te recomiendo el cacio e pepe, pasta típica de Roma: es vegetariano, sin gluten según la carta y cuesta 12 €», y si soy Tom me lo dice en inglés
+- **THEN** me dice «Te recomiendo Cacio e pepe, típico de Roma: es vegetariano y no lleva gluten según la carta, y cuesta 12 €», y si soy Tom me lo dice en inglés
 
 #### Scenario: 8. La recomendación no habla de ingredientes
-- **WHEN** el modelo de lenguaje describe un plato recomendado
-- **THEN** la línea solo dice qué es y de dónde viene («un plato típico de pasta romana»), y si nombra un ingrediente («con queso y pimienta»), un alérgeno o la dieta del perfil, se descarta y el plato se recomienda sin ella
+- **WHEN** el modelo de lenguaje responde qué platos son típicos, aunque añada algo como «tonnarellis italianos con queso y pimienta»
+- **THEN** la voz solo dice lo que escribe el código, así que nunca nombra un ingrediente
 
 ### Requirement: Foto que no vale
 Si la foto está borrosa o no es una carta, el sistema SHALL decirlo en el idioma del perfil y pedir otra foto, sin pintar ni inventarse ningún plato.
