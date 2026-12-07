@@ -70,7 +70,7 @@ def _plato(grupo: list[Linea]) -> Plato:
     número ni el precio, y la caja es la unión de las cajas."""
     con_letras = [l for l in grupo if re.search(r"[^\W\d_]", l.texto)]
     primera = con_letras[0].texto if con_letras else grupo[0].texto
-    nombre = _PRECIO.sub("", _NUMERO.sub("", primera)).strip(" .-–·")
+    nombre = sin_listas_de_alergenos(_PRECIO.sub("", _NUMERO.sub("", primera))).strip(" .-–·")
     precios = [p for l in grupo if (p := precio_de(l.texto))]
     caja = (min(l.caja[0] for l in grupo), min(l.caja[1] for l in grupo),
             max(l.caja[2] for l in grupo), max(l.caja[3] for l in grupo))
@@ -203,6 +203,14 @@ PALABRAS_LEYENDA = {
 # Hay leyenda si una línea habla de alérgenos o del reglamento.
 _CABECERA_LEYENDA = re.compile(r"allerg|alérg|alerg|1169", re.IGNORECASE)
 NUMERO_MAXIMO_ALERGENO = 14  # el reglamento numera 14
+# Una entrada de leyenda, «(7) latte» o «7. Latte».
+_ENTRADA_CUALQUIERA = re.compile(r"(?:\(\d{1,2}\)|(?<![\d,])\d{1,2}[.)])\s*[^\W\d_]{3,}")
+
+
+def es_de_la_leyenda(texto: str) -> bool:
+    """La cabecera de la leyenda o una línea con dos o más entradas. No son de
+    ningún plato, y si se juntaran con el último, sus números lo dejarían en rojo."""
+    return bool(_CABECERA_LEYENDA.search(texto)) or len(_ENTRADA_CUALQUIERA.findall(texto)) >= 2
 
 
 def _entrada_de_leyenda(palabras: list[str]) -> re.Pattern:
@@ -235,17 +243,30 @@ _LISTA_ENTRE_PARENTESIS = re.compile(r"\(\s*(\d{1,2}(?:\s*[,.;]\s*\d{1,2})*)\s*\
 _LISTA_TRAS_GUION = re.compile(r"(?:^|\s)[-–]\s*(\d{1,2}(?:\s*,\s*\d{1,2})*)(?![\d.,])")
 
 
-def numeros_de_alergenos(texto: str) -> tuple[set[int], str] | None:
-    """Los números de alérgenos del plato y las listas tal cual, o None si no
-    tiene ninguna. Una lista con un número fuera del 1 al 14 no cuenta, y así
-    «(2pz)» o «- 7,00» no pasan por alérgenos."""
-    numeros, listas = set(), []
+def _listas_validas(texto: str):
+    # Una lista con un número fuera del 1 al 14 no cuenta, y así «(2pz)» o
+    # «- 7,00» no pasan por alérgenos.
     for patron in (_LISTA_ENTRE_PARENTESIS, _LISTA_TRAS_GUION):
         for m in patron.finditer(texto):
             lista = {int(n) for n in re.findall(r"\d+", m.group(1))}
             if all(1 <= n <= NUMERO_MAXIMO_ALERGENO for n in lista):
-                numeros |= lista
-                listas.append(m.group(0).strip())
+                yield m, lista
+
+
+def sin_listas_de_alergenos(texto: str) -> str:
+    """El texto sin «(1, 7)» ni «- 3, 7», para que no salgan en el nombre del plato."""
+    for m, _ in sorted(_listas_validas(texto), key=lambda par: par[0].start(), reverse=True):
+        texto = texto[:m.start()] + texto[m.end():]
+    return " ".join(texto.split())
+
+
+def numeros_de_alergenos(texto: str) -> tuple[set[int], str] | None:
+    """Los números de alérgenos del plato y las listas tal cual, o None si no
+    tiene ninguna."""
+    numeros, listas = set(), []
+    for m, lista in sorted(_listas_validas(texto), key=lambda par: par[0].start()):
+        numeros |= lista
+        listas.append(m.group(0).strip())
     return (numeros, " ".join(listas)) if listas else None
 
 

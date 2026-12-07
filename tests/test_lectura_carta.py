@@ -7,6 +7,7 @@ from unlost.lectura_carta import (
     Linea,
     agrupar_platos,
     aplicar_leyenda,
+    es_de_la_leyenda,
     json_de,
     leer_lo_que_dice,
     leyenda_de_alergenos,
@@ -16,6 +17,7 @@ from unlost.lectura_carta import (
     numeros_de_alergenos,
     por_que_no_vale,
     precio_de,
+    sin_listas_de_alergenos,
 )
 from unlost.perfil import PERFILES_DEMO, Perfil
 
@@ -365,3 +367,25 @@ def test_lo_que_ya_decia_que_no_lo_lleva_se_queda_con_su_cita():
                   citas={"gluten": "senza glutine"})
     aplicar_leyenda([plato], LEYENDA_GLUTEN)
     assert plato.citas == {"gluten": "senza glutine"}
+
+
+@pytest.mark.parametrize("texto", VOGLIA_DI_PIZZA + RIONE_13[:2] + ["(1) gluten (2) crustaceans (3) eggs"])
+def test_las_lineas_de_la_leyenda_no_son_de_platos(texto):
+    assert es_de_la_leyenda(texto)
+
+
+@pytest.mark.parametrize("texto", [
+    "1. Carciofi alla giudia  9,00 €",
+    "Pizza 4 formaggi (1) con 2 uova 9",
+    "Rigatone alla carbonara (1, 3, 7, 10, 12) 13",
+    "10 - Mais, Uovo, Carote, Burrata - 3, 7",
+])
+def test_las_lineas_de_platos_no_son_de_la_leyenda(texto):
+    assert not es_de_la_leyenda(texto)
+
+
+def test_el_nombre_del_plato_va_sin_sus_numeros_de_alergenos():
+    assert sin_listas_de_alergenos("Tiramisù - 3, 7") == "Tiramisù"
+    assert sin_listas_de_alergenos("Caramelle di scamorza (4pz) (7) 8") == "Caramelle di scamorza (4pz) 8"
+    platos, _ = agrupar_platos(lineas("1. Tiramisù - 3, 7  7 €", "2. Polpette (1, 3, 7)  15 €", "3. Frutta  5 €"))
+    assert [p.nombre for p in platos] == ["Tiramisù", "Polpette", "Frutta"]

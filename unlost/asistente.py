@@ -9,7 +9,7 @@ from unlost.cambio import cambio, importe, pedir_a_la_web, precio_convertido
 from unlost.carta import FRASES, GRIS, pintar, preguntas_camarero, recomendacion
 from unlost.clasificador import MODELO_LLM, decidir, mensaje, puntuar_opciones
 from unlost.imagen import Marca, marcar
-from unlost.lectura_carta import agrupar_con_qwen, agrupar_platos, describir_con_qwen, extraer_con_qwen, leer_lo_que_dice, leer_texto, moneda_de_la_carta, notas_generales, por_que_no_vale
+from unlost.lectura_carta import agrupar_con_qwen, agrupar_platos, aplicar_leyenda, describir_con_qwen, es_de_la_leyenda, extraer_con_qwen, leer_lo_que_dice, leer_texto, leyenda_de_alergenos, moneda_de_la_carta, notas_generales, por_que_no_vale
 from unlost.perfil import Perfil
 from unlost.registro import RUTA_REGISTRO, registrar
 from unlost.voz import MODELO_VOZ, MODELO_WHISPER, hablar, transcribir
@@ -56,8 +56,12 @@ def ver_carta(audio: str, imagen: str, perfil: Perfil, modelos: ModelosCarta, ca
     if fallo:
         return frases["no_vale"], None, {"foto_no_vale": fallo}
 
-    platos, metodo = agrupar_platos(lineas, modelos.agrupar)
-    idioma_carta = leer_lo_que_dice(platos, notas_generales(lineas, platos), perfil, modelos.extraer)
+    # La leyenda de alérgenos se lee de todas las líneas, pero no es de ningún plato.
+    de_los_platos = [l for l in lineas if not es_de_la_leyenda(l.texto)]
+    platos, metodo = agrupar_platos(de_los_platos, modelos.agrupar)
+    idioma_carta = leer_lo_que_dice(platos, notas_generales(de_los_platos, platos), perfil, modelos.extraer)
+    leyenda = leyenda_de_alergenos(lineas, perfil)
+    aplicar_leyenda(platos, leyenda)
     moneda = moneda_de_la_carta(lineas)
     cambio_ = cambio(moneda, perfil.moneda, modelos.pedir_cambio) if moneda else None
     pintar(platos, perfil, cambio_)
@@ -82,6 +86,7 @@ def ver_carta(audio: str, imagen: str, perfil: Perfil, modelos: ModelosCarta, ca
         "metodo_platos": metodo,
         "idioma_carta": idioma_carta,
         "moneda_carta": moneda,
+        "leyenda": {alergia: entrada for alergia, (_, entrada) in leyenda.items()},
         "cambio": {"origen": cambio_.origen, "fecha": cambio_.fecha, "tipo": cambio_.tipo} if cambio_ else None,
         "platos": registro_platos,
         "foto_no_vale": None,

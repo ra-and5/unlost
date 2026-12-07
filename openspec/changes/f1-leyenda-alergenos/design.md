@@ -27,12 +27,14 @@ Las dos leyendas reales de la demo son así:
 3. **Los números del plato, entre paréntesis o detrás de un guion (supuesto 3).** Se leen las listas «(1, 7, 12)» y «- 3, 7» del texto del plato. Una lista con algún número fuera del 1 al 14 no cuenta, y así «(2pz)», «- 7,00» o «14,50» no pasan por lista de alérgenos. Si un plato tiene varias listas, se juntan.
 4. **Cómo se aplica, con la salud primero (supuesto 4).** Para cada alergia del perfil que está en la leyenda y cada plato con lista, el código decide «no apto» si el número está y «apto» si no está. «No apto» siempre se apunta. «Apto» solo se apunta si el plato estaba en «no dice», así que si el LLM citó que lo lleva, gana lo que lo lleva. La cita es la lista del plato y la entrada de la leyenda, por ejemplo «(1, 7) · (1) glutine».
 5. **Plato sin números, «no dice» (supuesto 5).** Un plato sin lista sigue como estaba. Puede que no lleve ningún alérgeno, pero también que el OCR no haya leído sus números, y adivinar sería verde sin que la carta lo diga.
-6. **Dónde va.** Tres funciones en `lectura_carta.py`, `leyenda_de_alergenos(lineas, perfil)`, `numeros_de_alergenos(texto)` y `aplicar_leyenda(platos, leyenda)`, y `ver_carta` llama a la última justo después de `leer_lo_que_dice`. El registro de la carta gana el campo `leyenda`, con cada alergia y su entrada, o vacío si no hay leyenda.
+6. **Las líneas de la leyenda no son platos.** La cabecera y las líneas con dos o más entradas («(7) latte (8) frutta guscio») se apartan antes de agrupar los platos, porque en una carta numerada se juntarían con el último plato y sus números lo dejarían en rojo. Una entrada de la leyenda que el OCR lea sola en su línea sí puede caer en un plato, pero no trae lista de números entre paréntesis y no cambia su color. Las listas de números también se quitan del nombre del plato, para que la voz no diga «Tiramisù - 3, 7».
+7. **Dónde va.** Tres funciones en `lectura_carta.py`, `leyenda_de_alergenos(lineas, perfil)`, `numeros_de_alergenos(texto)` y `aplicar_leyenda(platos, leyenda)`, y `ver_carta` llama a la última justo después de `leer_lo_que_dice`. El registro de la carta gana el campo `leyenda`, con cada alergia y su entrada, o vacío si no hay leyenda.
 
 ## Risks / Trade-offs
 
 - [El OCR lee «(I)» o «(l)» en vez de «(1)»] → esa entrada no se encuentra y el plato sigue gris. Se mira en Colab con las dos cartas reales.
-- [Las cartas de varias columnas mezclan líneas al agruparse los platos por posición] → la leyenda se busca en todas las líneas, no en los platos, así que no le afecta. Si las líneas de la leyenda caen dentro de un plato, sus números («(1) … (2) …») lo dejan en rojo, que es el fallo seguro.
+- [Las cartas de varias columnas mezclan líneas al agruparse los platos por posición] → la leyenda se busca en todas las líneas, no en los platos, así que no le afecta. Si una línea de la leyenda se cuela en un plato, sus números lo dejan en rojo, que es el fallo seguro.
+- [Una carta pone los alérgenos detrás de un guion, «- 3, 7», sin precio en la línea] → el último número puede leerse como precio (pasa en `carta_voglia_di_pizza.jpg`, que pone un precio por sección). Se mira en Colab y queda como límite si pasa.
 - [Un plato con un número que es otra cosa, como «(2)» de dos personas] → como mucho sale rojo de más, nunca verde de más.
 
 ## Migration Plan

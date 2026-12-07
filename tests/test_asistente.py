@@ -342,3 +342,46 @@ def test_otra_funcionalidad_no_lee_la_carta(tmp_path, foto_carta):
                         modelos_carta=ModelosCarta(leer=lambda i: pytest.fail("no es la carta")))
     assert respuesta.imagen_respuesta is None
     assert lineas_del_registro(tmp_path)[0]["carta"] is None
+
+
+# Una carta con la leyenda numerada de alérgenos, como la de Voglia di Pizza.
+
+CARTA_CON_LEYENDA = [
+    "1. Tiramisù - 3, 7  7 €",
+    "2. Bruschetta (1, 7)  6 €",
+    "3. Torta della nonna (1, 3, 7, 8)  6 €",
+    "4. Frutta di stagione  5 €",
+    "Allergeni",
+    "(1) glutine (2) crostacei (3) uova (4) pesce (5) arachidi (6) soia",
+    "(7) latte (8) frutta guscio (9) sedano (10) senape",
+]
+
+
+def test_criterio_6_leyenda_con_colores_y_citas_en_el_registro(tmp_path, foto_carta):
+    # El LLM de mentira no cita nada de estos platos, así que todo lo que no es
+    # gris sale de la leyenda.
+    _, entrada = pedir_carta(TOM, tmp_path, foto_carta, modelos_carta(CARTA_CON_LEYENDA))
+    carta = entrada["carta"]
+    assert carta["leyenda"] == {"frutos secos": "(8) frutta guscio"}
+    platos = {p["nombre"]: p for p in carta["platos"]}
+    assert platos["Tiramisù"]["color"] == "verde"
+    assert platos["Tiramisù"]["citas"] == {"frutos secos": "- 3, 7 · (8) frutta guscio"}
+    assert platos["Bruschetta"]["color"] == "verde"
+    assert platos["Torta della nonna"]["color"] == "rojo"
+    # Las líneas de la leyenda no se juntan con el último plato.
+    assert platos["Frutta di stagione"]["color"] == "gris"
+    assert len(platos) == 4
+
+
+def test_lucia_con_leyenda_sale_rojo_lo_que_tiene_el_1(tmp_path, foto_carta):
+    _, entrada = pedir_carta(LUCIA, tmp_path, foto_carta, modelos_carta(CARTA_CON_LEYENDA))
+    assert entrada["carta"]["leyenda"] == {"gluten": "(1) glutine"}
+    motivos = [p["motivo"] for p in entrada["carta"]["platos"]]
+    # El tiramisù no tiene el 1, pero la carta no dice si es vegetariano.
+    assert motivos[0] == "gris: la carta no dice si es vegetariana"
+    assert motivos[1] == "rojo: la carta dice que lleva gluten"
+
+
+def test_sin_leyenda_el_registro_la_deja_vacia(tmp_path, foto_carta):
+    _, entrada = pedir_carta(LUCIA, tmp_path, foto_carta)
+    assert entrada["carta"]["leyenda"] == {}
