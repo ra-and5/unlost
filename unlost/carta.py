@@ -139,6 +139,9 @@ FRASES = {
                   " Hay {n} que puedes comer pero se pasan de tu presupuesto."),
         "grises": (" Hay 1 que la carta no aclara y puedes preguntar al camarero.",
                    " Hay {n} que la carta no aclara y puedes preguntar al camarero."),
+        "sin_moneda": " No sé en qué moneda están los precios de la carta.",
+        "sin_foto": "Para mirar la carta necesito verla. Mírala con las gafas y vuelve a preguntarme.",
+        "no_vale": "No veo una carta en la foto. ¿Puedes hacer otra?",
     },
     "en": {
         "recomiendo": "I recommend {nombre}, {linea}: {porque}.",
@@ -154,6 +157,9 @@ FRASES = {
                   " There are {n} you can eat but they go over your budget."),
         "grises": (" There is 1 the menu doesn't make clear, and you can ask the waiter.",
                    " There are {n} the menu doesn't make clear, and you can ask the waiter."),
+        "sin_moneda": " I don't know which currency the menu prices are in.",
+        "sin_foto": "To check the menu I need to see it. Look at it with the glasses and ask me again.",
+        "no_vale": "I can't see a menu in the photo. Can you take another one?",
     },
 }
 

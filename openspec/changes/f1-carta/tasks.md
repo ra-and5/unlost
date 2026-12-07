@@ -22,7 +22,7 @@ Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `sc
 ## 4. Foto marcada y asistente
 
 - [x] 4.1 `unlost/imagen.py` pinta un recuadro del color de cada plato, el «?» de los grises y el precio convertido, y guarda la foto en `salidas/<nombre del audio>.jpg`. Hecho cuando `tests/test_imagen.py` pasa con una imagen pequeña generada en el test, comprobando el color de un píxel del borde de cada recuadro y la ruta de salida.
-- [ ] 4.2 `atender` llama a `ver_carta` cuando la elección es `carta` y hay imagen, `Respuesta` gana `imagen_respuesta` y el registro gana el bloque `carta` (decisiones 10 y 11, supuesto 8). Hecho cuando `tests/test_asistente.py` pasa con una petición de carta con todos los modelos de mentira (respuesta hablada, foto marcada y criterio 10 con cada plato, su color y su motivo en el registro), la carta sin imagen y los tests de antes sin cambios.
+- [x] 4.2 `atender` llama a `ver_carta` cuando la elección es `carta` y hay imagen, `Respuesta` gana `imagen_respuesta` y el registro gana el bloque `carta` (decisiones 10 y 11, supuesto 8). Hecho cuando `tests/test_asistente.py` pasa con una petición de carta con todos los modelos de mentira (respuesta hablada, foto marcada y criterio 10 con cada plato, su color y su motivo en el registro), la carta sin imagen y los tests de antes en verde (los cuatro que esperaban «Vale, miro la carta.» sin foto pasan a esperar que Unlost pida verla, por el supuesto 8).
 
 ## 5. Demo y documentación
 
