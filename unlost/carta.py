@@ -4,7 +4,7 @@ lo que la carta no dice no se adivina."""
 
 from dataclasses import dataclass, field
 
-from unlost.cambio import Cambio, importe
+from unlost.cambio import Cambio, importe, precio_convertido
 from unlost.perfil import Perfil
 
 # Lo que dice la carta de cada alérgeno o dieta del perfil, para un plato.
@@ -23,6 +23,8 @@ class Plato:
     caja: tuple | None = None        # (x0, y0, x1, y1) en la foto
     dice: dict = field(default_factory=dict)   # restricción → APTO, NO_APTO o NO_DICE
     citas: dict = field(default_factory=dict)  # restricción → frase de la carta que lo dice
+    color: str | None = None         # lo pone pintar()
+    motivo: str = ""
 
 
 def restricciones(perfil: Perfil) -> list[str]:
@@ -62,6 +64,13 @@ def color_del_plato(plato: Plato, perfil: Perfil, cambio: Cambio | None) -> tupl
     if convertido <= perfil.presupuesto_plato:
         return VERDE, f"verde: puede comerlo y {precio} no pasa de {presupuesto}"
     return AMARILLO, f"amarillo: puede comerlo pero {precio} pasa de {presupuesto}"
+
+
+
+def pintar(platos: list[Plato], perfil: Perfil, cambio: Cambio | None) -> list[Plato]:
+    for plato in platos:
+        plato.color, plato.motivo = color_del_plato(plato, perfil, cambio)
+    return platos
 
 
 # La pregunta para el camarero cuando la carta no aclara algo, en el idioma de
@@ -106,3 +115,121 @@ def preguntas_camarero(plato: Plato, perfil: Perfil, idioma_carta: str) -> list[
         plantillas = PREGUNTAS_CAMARERO[r]
         preguntas.append(plantillas.get(idioma_carta, plantillas[IDIOMA_POR_DEFECTO]))
     return preguntas
+
+
+# La recomendación hablada. El LLM solo dice qué es cada plato y de dónde viene
+# (describir); el porqué le va bien lo escribe el código con lo que pone la carta.
+MAXIMO_RECOMENDADOS = 3
+NOMBRES_EN = {"gluten": "gluten", "frutos secos": "nuts", "vegetariana": "vegetarian"}
+# La dieta dicha del plato, no de la persona («es vegetariano»).
+DIETA_DEL_PLATO = {"es": {"vegetariana": "vegetariano", "vegana": "vegano"}, "en": {"vegana": "vegan"}}
+
+FRASES = {
+    "es": {
+        "recomiendo": "Te recomiendo {nombre}, {linea}: {porque}.",
+        "recomiendo_sin_linea": "Te recomiendo {nombre}: {porque}.",
+        "sin_alergeno": "no lleva {r}",
+        "dieta": "es {r}",
+        "segun": " según la carta",
+        "cuesta": "cuesta {precio}",
+        "y": " y ",
+        "y_precio": ", y ",
+        "ninguno": "No veo ningún plato que la carta deje claro que puedas comer.",
+        "caros": (" Hay 1 que puedes comer pero se pasa de tu presupuesto.",
+                  " Hay {n} que puedes comer pero se pasan de tu presupuesto."),
+        "grises": (" Hay 1 que la carta no aclara y puedes preguntar al camarero.",
+                   " Hay {n} que la carta no aclara y puedes preguntar al camarero."),
+    },
+    "en": {
+        "recomiendo": "I recommend {nombre}, {linea}: {porque}.",
+        "recomiendo_sin_linea": "I recommend {nombre}: {porque}.",
+        "sin_alergeno": "it has no {r}",
+        "dieta": "it's {r}",
+        "segun": " according to the menu",
+        "cuesta": "it costs {precio}",
+        "y": " and ",
+        "y_precio": ", and ",
+        "ninguno": "I can't see any dish that the menu makes clear you can eat.",
+        "caros": (" There is 1 you can eat but it goes over your budget.",
+                  " There are {n} you can eat but they go over your budget."),
+        "grises": (" There is 1 the menu doesn't make clear, and you can ask the waiter.",
+                   " There are {n} the menu doesn't make clear, and you can ask the waiter."),
+    },
+}
+
+
+def _nombre(r: str, idioma: str) -> str:
+    return NOMBRES_EN.get(r, r) if idioma == "en" else r
+
+
+def _porque(plato: Plato, perfil: Perfil, cambio: Cambio | None, moneda: str | None) -> str:
+    """«es vegetariano y no lleva gluten según la carta, y cuesta 12 €». Sale
+    solo de lo que la carta deja claro y del precio, nunca del LLM."""
+    frases = FRASES[perfil.idioma]
+    aptos = []
+    for r in restricciones(perfil):
+        if r == perfil.dieta:
+            dieta = DIETA_DEL_PLATO.get(perfil.idioma, {}).get(r, _nombre(r, perfil.idioma))
+            aptos.insert(0, frases["dieta"].format(r=dieta))
+        else:
+            aptos.append(frases["sin_alergeno"].format(r=_nombre(r, perfil.idioma)))
+    texto = frases["y"].join(aptos) + frases["segun"] if aptos else ""
+    if plato.precio is not None and moneda:
+        precio = frases["cuesta"].format(precio=precio_convertido(plato.precio, moneda, cambio, perfil.idioma))
+        texto = texto + frases["y_precio"] + precio if texto else precio
+    return texto
+
+
+def linea_valida(linea, plato: Plato, perfil: Perfil) -> bool:
+    """La línea del LLM no puede hablar de alérgenos ni de la dieta del perfil
+    ni repetir lo que la carta cita del plato (criterio 8), y tiene que ser corta."""
+    if not isinstance(linea, str) or not linea.strip() or len(linea) > 100:
+        return False
+    texto = linea.lower()
+    prohibidas = set(restricciones(perfil)) | {NOMBRES_EN.get(r, r) for r in restricciones(perfil)}
+    prohibidas |= {cita.lower() for cita in plato.citas.values() if cita}
+    return not any(p.lower() in texto for p in prohibidas)
+
+
+def recomendacion(platos: list[Plato], perfil: Perfil, cambio: Cambio | None, moneda: str | None, describir) -> str:
+    """Lo que Unlost dice por voz. describir(nombres, destino, idioma) devuelve,
+    por cada nombre, {"tipico": bool, "linea": str}."""
+    frases = FRASES[perfil.idioma]
+    verdes = [p for p in platos if p.color == VERDE]
+    if not verdes:
+        texto = frases["ninguno"]
+        caros = sum(p.color == AMARILLO for p in platos)
+        grises = sum(p.color == GRIS for p in platos)
+        if caros:
+            texto += frases["caros"][caros > 1].format(n=caros)
+        if grises:
+            texto += frases["grises"][grises > 1].format(n=grises)
+        return texto
+
+    try:
+        descripciones = describir([p.nombre for p in verdes], perfil.destino, perfil.idioma)
+        if not isinstance(descripciones, dict):
+            descripciones = {}
+    except Exception:
+        descripciones = {}  # sin descripciones se recomienda igual, sin decir que es típico
+
+    def de(p):
+        d = descripciones.get(p.nombre)
+        return d if isinstance(d, dict) else {}
+
+    tipicos = [p for p in verdes if de(p).get("tipico") is True]
+    if tipicos:
+        elegidos = tipicos[:MAXIMO_RECOMENDADOS]
+    else:
+        # Si ninguno es típico, los dos más baratos (los que no tienen precio, al final).
+        elegidos = sorted(verdes, key=lambda p: (p.precio is None, p.precio or 0))[:2]
+
+    partes = []
+    for p in elegidos:
+        porque = _porque(p, perfil, cambio, moneda)
+        linea = de(p).get("linea") if p in tipicos else None
+        if linea_valida(linea, p, perfil):
+            partes.append(frases["recomiendo"].format(nombre=p.nombre, linea=linea.strip().rstrip("."), porque=porque))
+        else:
+            partes.append(frases["recomiendo_sin_linea"].format(nombre=p.nombre, porque=porque))
+    return " ".join(partes)

@@ -1,5 +1,7 @@
 """Las reglas de la carta con platos ya leídos, sin OCR ni LLM (Historia 2)."""
 
+import pytest
+
 from unlost.cambio import Cambio
 from unlost.carta import (
     AMARILLO,
@@ -12,7 +14,9 @@ from unlost.carta import (
     VERDE,
     Plato,
     color_del_plato,
+    pintar,
     preguntas_camarero,
+    recomendacion,
 )
 from unlost.perfil import PERFILES_DEMO, Perfil
 
@@ -121,3 +125,109 @@ def test_idioma_sin_plantilla_pregunta_en_ingles():
 def test_restriccion_sin_plantilla_no_se_inventa():
     marisco = Perfil("es", "EUR", ["marisco"], None, 20.0, "Lisboa", 3, "cabina")
     assert preguntas_camarero(plato("Arroz", 15), marisco, "pt") == []
+
+
+ROMA = {"tipico": True, "linea": "pasta típica de Roma"}
+
+
+def describe(respuestas):
+    """LLM de mentira que apunta lo que le preguntan y devuelve lo que se le da."""
+    def describir(nombres, destino, idioma):
+        describir.preguntado = (nombres, destino, idioma)
+        return respuestas
+    return describir
+
+
+def verde(nombre, precio, perfil=LUCIA, cambio=EUROS):
+    dice = {r: APTO for r in (["gluten", "vegetariana"] if perfil is LUCIA else ["frutos secos"])}
+    return pintar([Plato(nombre, precio=precio, dice=dice)], perfil, cambio)[0]
+
+
+def test_criterio_7_recomendacion_en_espanol():
+    platos = [verde("Cacio e pepe", 12)]
+    texto = recomendacion(platos, LUCIA, EUROS, "EUR", describe({"Cacio e pepe": ROMA}))
+    assert texto == (
+        "Te recomiendo Cacio e pepe, pasta típica de Roma: "
+        "es vegetariano y no lleva gluten según la carta, y cuesta 12 €."
+    )
+
+
+def test_criterio_7_tom_en_ingles_con_el_precio_en_libras():
+    platos = [verde("Bacalhau à Brás", 14, TOM, A_LIBRAS)]
+    describir = describe({"Bacalhau à Brás": {"tipico": True, "linea": "a classic Lisbon cod dish"}})
+    texto = recomendacion(platos, TOM, A_LIBRAS, "EUR", describir)
+    assert texto == (
+        "I recommend Bacalhau à Brás, a classic Lisbon cod dish: "
+        "it has no nuts according to the menu, and it costs 14 € ≈ 11.68 £."
+    )
+    assert describir.preguntado == (["Bacalhau à Brás"], "Lisboa", "en")
+
+
+def test_solo_se_recomiendan_los_verdes():
+    rojo = pintar([Plato("Carbonara", precio=12, dice={"gluten": NO_APTO})], LUCIA, EUROS)[0]
+    describir = describe({"Cacio e pepe": ROMA, "Carbonara": ROMA})
+    texto = recomendacion([rojo, verde("Cacio e pepe", 12)], LUCIA, EUROS, "EUR", describir)
+    assert "Carbonara" not in texto
+    assert describir.preguntado[0] == ["Cacio e pepe"]
+
+
+@pytest.mark.parametrize("linea", [
+    "pasta típica de Roma, sin gluten",      # habla de un alérgeno del perfil
+    "plato vegetariana de la casa",           # habla de su dieta
+    "pasta romana con senza glutine",         # repite lo que la carta cita
+    "x" * 101,                                # demasiado larga
+])
+def test_criterio_8_la_linea_que_habla_de_ingredientes_se_descarta(linea):
+    plato = verde("Cacio e pepe", 12)
+    plato.citas = {"gluten": "senza glutine"}
+    texto = recomendacion([plato], LUCIA, EUROS, "EUR", describe({"Cacio e pepe": {"tipico": True, "linea": linea}}))
+    assert texto == "Te recomiendo Cacio e pepe: es vegetariano y no lleva gluten según la carta, y cuesta 12 €."
+
+
+def test_como_mucho_tres_recomendaciones():
+    platos = [verde(f"Plato {i}", 10) for i in range(5)]
+    texto = recomendacion(platos, LUCIA, EUROS, "EUR", describe({p.nombre: ROMA for p in platos}))
+    assert texto.count("Te recomiendo") == 3
+
+
+def test_sin_tipicos_recomienda_los_dos_verdes_mas_baratos():
+    platos = [verde("Caro", 14), verde("Sin precio", None), verde("Barato", 9), verde("Medio", 11)]
+    texto = recomendacion(platos, LUCIA, EUROS, "EUR", describe({}))
+    assert texto.startswith("Te recomiendo Barato:")
+    assert "Te recomiendo Medio:" in texto
+    assert texto.count("Te recomiendo") == 2
+
+
+def test_si_el_llm_falla_recomienda_igual_sin_decir_que_es_tipico():
+    def describir_roto(nombres, destino, idioma):
+        raise RuntimeError("sin memoria en la GPU")
+
+    texto = recomendacion([verde("Cacio e pepe", 12)], LUCIA, EUROS, "EUR", describir_roto)
+    assert texto.startswith("Te recomiendo Cacio e pepe: ")
+
+
+def test_sin_verdes_lo_dice_y_cuenta_los_caros_y_los_grises():
+    platos = pintar([
+        Plato("Risotto", precio=18, dice={"gluten": APTO, "vegetariana": APTO}),
+        Plato("Tagliatelle", precio=11, dice={"vegetariana": APTO}),
+        Plato("Gnocchi", precio=10),
+    ], LUCIA, EUROS)
+    texto = recomendacion(platos, LUCIA, EUROS, "EUR", describe({}))
+    assert texto == (
+        "No veo ningún plato que la carta deje claro que puedas comer. "
+        "Hay 1 que puedes comer pero se pasa de tu presupuesto. "
+        "Hay 2 que la carta no aclara y puedes preguntar al camarero."
+    )
+
+
+def test_sin_verdes_en_ingles_y_en_plural():
+    platos = pintar([
+        Plato("A", precio=40, dice={"frutos secos": APTO}),
+        Plato("B", precio=50, dice={"frutos secos": APTO}),
+        Plato("C", precio=10),
+    ], TOM, A_LIBRAS)
+    assert recomendacion(platos, TOM, A_LIBRAS, "EUR", describe({})) == (
+        "I can't see any dish that the menu makes clear you can eat. "
+        "There are 2 you can eat but they go over your budget. "
+        "There is 1 the menu doesn't make clear, and you can ask the waiter."
+    )
