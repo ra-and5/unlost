@@ -21,7 +21,7 @@ from unlost.carta import (
 from unlost.perfil import PERFILES_DEMO, Perfil
 
 LUCIA = PERFILES_DEMO["lucia"]  # gluten, vegetariana, 15 € por plato
-TOM = PERFILES_DEMO["tom"]      # frutos secos, sin dieta, 25 £ por plato
+TOM = PERFILES_DEMO["tom"]      # frutos secos, sin dieta, 12 £ por plato (≈ 14,40 €)
 
 EUROS = Cambio("EUR", "EUR", 1.0, "sin cambio", None)
 A_LIBRAS = Cambio("EUR", "GBP", 0.83413, "web", "2026-12-04")
@@ -73,10 +73,10 @@ def test_rojo_va_antes_que_gris():
 
 
 def test_criterio_5_tom_decide_con_el_precio_en_libras():
-    # 30 € son 25,02 £, y pasa de sus 25 £. 29 € son 24,19 £ y no pasa.
-    caro = plato("Bacalhau", 30, frutos_secos=APTO)
-    barato = plato("Bacalhau", 29, frutos_secos=APTO)
-    assert color_del_plato(caro, TOM, A_LIBRAS) == (AMARILLO, "amarillo: puede comerlo pero 25,02 £ pasa de 25 £")
+    # 15 € son 12,51 £, y pasa de sus 12 £. 14 € son 11,68 £ y no pasa.
+    caro = plato("Bacalhau", 15, frutos_secos=APTO)
+    barato = plato("Bacalhau", 14, frutos_secos=APTO)
+    assert color_del_plato(caro, TOM, A_LIBRAS) == (AMARILLO, "amarillo: puede comerlo pero 12,51 £ pasa de 12 £")
     assert color_del_plato(barato, TOM, A_LIBRAS)[0] == VERDE
 
 

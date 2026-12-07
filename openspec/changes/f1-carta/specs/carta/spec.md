@@ -46,9 +46,9 @@ El sistema SHALL guardar la foto de la carta con un recuadro del color de cada p
 El sistema SHALL mostrar el precio de cada plato convertido a la moneda del perfil («12 € ≈ 10,01 £») y MUST decidir entre verde y amarillo con el precio convertido frente al presupuesto por plato del perfil. El cambio MUST pedirse a un servicio web con el cambio del día. Si el servicio no responde, MUST usarse un cambio fijo guardado en el código, con su fecha, y Unlost MUST seguir funcionando.
 
 #### Scenario: 5. Precio en su moneda
-- **GIVEN** que soy Tom (libras, 25 £ por plato) y miro una carta con precios en euros
+- **GIVEN** que soy Tom (libras, 12 £ por plato, unos 14,40 €) y miro una carta con precios en euros
 - **WHEN** Unlost pinta los platos
-- **THEN** cada precio aparece también en libras («12 € ≈ … £») y el verde o el amarillo se decide con ese precio frente a mis 25 £
+- **THEN** cada precio aparece también en libras («12 € ≈ … £») y el verde o el amarillo se decide con ese precio frente a mis 12 £
 
 #### Scenario: 6. Cambio con reserva
 - **GIVEN** que el servicio web del cambio no responde

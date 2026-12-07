@@ -156,6 +156,7 @@ Para la demo hay **dos viajeros inventados**, a propósito muy distintos. Con la
 |---|---|---|
 | Idioma y moneda | español, euros | inglés, libras |
 | Alergias y dieta | gluten, vegetariana | frutos secos, sin dieta |
+| Presupuesto por plato | 15 € | 12 £ (unos 14,40 €) |
 | Viaje | Roma, 4 días, cabina | Lisboa, 10 días, facturada |
 
 **Por qué inventados.** El repo será público algún día y no debe llevar datos de nadie real.
