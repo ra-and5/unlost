@@ -11,6 +11,7 @@ Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `sc
 
 - [x] 2.1 `leer_lo_que_dice` pregunta solo por lo que falta y acepta solo citas que nombran la restricción (decisión 7, supuesto 4). Hecho cuando `tests/test_lectura_carta.py` pasa con el criterio 5, un plato en rojo por el que no se pregunta y los tests de antes en verde.
 - [x] 2.2 `ver_carta` lee primero la tabla, las notas y la leyenda, y después Qwen para lo que falta (decisión 8). Hecho cuando `tests/test_asistente.py` pasa con el criterio 6, las líneas reales del OCR de la carta preparada, Lucía y Tom, y un LLM que no responde.
+- [x] 2.3 Pasar a Qwen las notas generales de la carta, no solo los platos. Sale de la comparación de modelos de la 6.2, donde Tom sacaba 0 de 7 con los tres Qwen. La nota del pie es lo único que dice que los platos del 1 al 6 no llevan frutos secos, y Qwen no la veía. Con la nota, Qwen 1.5B sigue dando 0 de 7 en la CPU, porque responde con los nombres de los platos como claves en vez de «frutos secos». Hecho cuando `tests/test_lectura_carta.py` pasa con la nota en lo que recibe el LLM y en el prompt de Qwen.
 
 ## 3. Notebook y documentación
 

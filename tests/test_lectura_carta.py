@@ -130,8 +130,9 @@ LUCIA = PERFILES_DEMO["lucia"]
 
 
 def llm_que_dice(idioma, *por_plato):
-    def extraer(textos, buscadas):
+    def extraer(textos, buscadas, notas=()):
         extraer.preguntado = (textos, buscadas)
+        extraer.notas = list(notas)
         return {"idioma": idioma, "platos": list(por_plato)}
     return extraer
 
@@ -471,7 +472,7 @@ def test_no_se_pregunta_por_un_plato_ya_en_rojo_ni_por_uno_ya_aclarado():
 
 def test_si_la_tabla_lo_aclara_todo_no_se_pregunta_al_llm():
     claro = Plato("Cacio", texto="Cacio senza glutine vegetariano", dice={"gluten": APTO, "vegetariana": APTO})
-    assert leer_lo_que_dice([claro], [], LUCIA, lambda t, b: pytest.fail("no hacía falta el LLM")) is None
+    assert leer_lo_que_dice([claro], [], LUCIA, lambda t, b, n: pytest.fail("no hacía falta el LLM")) is None
 
 
 def test_el_prompt_de_la_descripcion_prohibe_los_ingredientes(monkeypatch):
@@ -492,3 +493,25 @@ def test_el_numero_del_plato_con_o_sin_espacio_antes_del_punto(texto):
     platos, metodo = agrupar_platos(lineas("5. Risotto 18 €", "6. Abbacchio 32 €", texto + " 7 €"))
     assert metodo == "E"
     assert [p.nombre for p in platos] == ["Risotto", "Abbacchio", "Tiramisù"]
+
+
+def test_a_qwen_se_le_pasan_las_notas_generales():
+    # En la comparación de modelos de la 6.2, Tom sacaba 0 de 7 con los tres
+    # Qwen. La nota del pie era lo único que decía que no hay frutos secos, y
+    # no se le pasaba.
+    plato = Plato("Carciofi", texto="1. Carciofi alla giudia 9 €")
+    nota = "Nessun piatto contiene frutta a guscio, tranne il n 7 ."
+    extraer = llm_que_dice("it", {"frutos secos": apto(nota)})
+    leer_lo_que_dice([plato], [nota], TOM, extraer)
+    assert extraer.notas == [nota]
+    assert plato.dice["frutos secos"] == APTO
+
+
+def test_el_prompt_de_qwen_lleva_las_notas(monkeypatch):
+    import unlost.lectura_carta as lectura
+
+    preguntado = {}
+    monkeypatch.setattr(lectura, "preguntar_al_llm",
+                        lambda instrucciones, contenido, maximo_tokens: preguntado.update(c=contenido))
+    lectura.extraer_con_qwen(["1. Carciofi 9 €"], ["frutos secos"], ["Nessun piatto contiene frutta a guscio"])
+    assert preguntado["c"] == "0: 1. Carciofi 9 €\nNotas generales de la carta:\nNessun piatto contiene frutta a guscio"

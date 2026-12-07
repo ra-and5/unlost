@@ -223,7 +223,7 @@ def modelos_carta(textos=CARTA_ROMANA, confianza=0.95, cambio_falla=False):
     def leer(imagen):
         return [Linea(t, (20, 40 * i + 10, 380, 40 * i + 40), confianza) for i, t in enumerate(textos)]
 
-    def extraer(textos_platos, buscadas):
+    def extraer(textos_platos, buscadas, notas=()):
         return {"idioma": "it", "platos": [{r: lo_que_dice(t)[r] for r in buscadas} for t in textos_platos]}
 
     def describir(nombres, destino, idioma):

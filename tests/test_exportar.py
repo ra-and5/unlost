@@ -391,7 +391,7 @@ def test_comparar_modelos_saca_aciertos_y_tiempo_de_carga(monkeypatch, capsys):
     espacio = {n: getattr(lectura, n) for n in dir(lectura) if not n.startswith("__")}
     espacio.update({n: getattr(asistente, n) for n in dir(asistente) if not n.startswith("__")})
 
-    def extraer(textos, buscadas):
+    def extraer(textos, buscadas, notas=()):
         if espacio["_llm"] == "malo":
             return {"platos": []}
         notas = ["Nessun piatto contiene frutta a guscio, tranne il n 7 ."]
