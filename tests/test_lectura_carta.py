@@ -6,12 +6,14 @@ from unlost.carta import APTO, NO_APTO, NO_DICE, Plato
 from unlost.lectura_carta import (
     Linea,
     agrupar_platos,
+    aplicar_leyenda,
     json_de,
     leer_lo_que_dice,
     leyenda_de_alergenos,
     lineas_de_easyocr,
     moneda_de_la_carta,
     notas_generales,
+    numeros_de_alergenos,
     por_que_no_vale,
     precio_de,
 )
@@ -286,3 +288,80 @@ def test_un_numero_fuera_del_reglamento_no_cuenta():
 def test_una_alergia_sin_palabras_de_leyenda_no_se_busca():
     marisco = Perfil("es", "EUR", ["marisco"], None, 20.0, "Roma", 3, "cabina")
     assert leyenda_de_alergenos(lineas(*VOGLIA_DI_PIZZA), marisco) == {}
+
+
+@pytest.mark.parametrize("texto, esperado", [
+    ("Polpette al pomodoro della Nonna (1, 3, 7) 15", ({1, 3, 7}, "(1, 3, 7)")),
+    ("Tiramisù - 3, 7", ({3, 7}, "- 3, 7")),
+    ("1 - Mais, Tonno (sweet corn, tuna fish) - 4", ({4}, "- 4")),
+    ("Margherita storica (1) 8", ({1}, "(1)")),
+    ("Caramelle di scamorza (4pz) (7) 8", ({7}, "(7)")),
+    ("Suppli con ragù (1pz) 3", None),
+    ("Pane (bread) € 3,00", None),
+    ("Dolci - 7,00", None),
+    ("Lattuga, Rucola €14,50", None),
+    ("Tagliere (1, 7) per 2 persone (21)", ({1, 7}, "(1, 7)")),
+])
+def test_numeros_de_alergenos_del_plato(texto, esperado):
+    assert numeros_de_alergenos(texto) == esperado
+
+
+def test_varias_listas_en_un_plato_se_juntan():
+    assert numeros_de_alergenos("Pizza (1, 7) con pistacchi - 8") == ({1, 7, 8}, "(1, 7) - 8")
+
+
+LEYENDA_GLUTEN = {"gluten": (1, "(1) glutine")}
+LEYENDA_NUECES = {"frutos secos": (8, "8. Frutta a guscio")}
+
+
+def test_criterio_1_sin_el_numero_la_carta_dice_que_no_lo_lleva():
+    plato = Plato("Tiramisù", texto="Tiramisù - 3, 7")
+    aplicar_leyenda([plato], LEYENDA_GLUTEN)
+    assert plato.dice == {"gluten": APTO}
+    assert plato.citas == {"gluten": "- 3, 7 · (1) glutine"}
+
+
+def test_criterio_2_con_el_numero_la_carta_dice_que_lo_lleva():
+    from unlost.carta import ROJO, color_del_plato
+
+    plato = Plato("La gialla", texto="La gialla: datterini, pistacchi (1, 7, 8) 11", precio=11)
+    aplicar_leyenda([plato], LEYENDA_NUECES)
+    assert plato.dice == {"frutos secos": NO_APTO}
+    assert color_del_plato(plato, TOM, None) == (ROJO, "rojo: la carta dice que lleva frutos secos")
+
+
+def test_criterio_3_sin_leyenda_sigue_sin_decir_nada():
+    plato = Plato("Gnocchi", texto="Gnocchi con pomodoro (1, 7) 15", dice={"gluten": NO_DICE})
+    aplicar_leyenda([plato], {})
+    assert plato.dice == {"gluten": NO_DICE}
+
+
+def test_criterio_4_un_plato_sin_numeros_sigue_sin_decir_nada():
+    plato = Plato("Frutta del giorno", texto="Frutta del giorno 6", dice={"gluten": NO_DICE})
+    aplicar_leyenda([plato], LEYENDA_GLUTEN)
+    assert plato.dice == {"gluten": NO_DICE}
+    assert plato.citas == {}
+
+
+def test_criterio_5_lo_que_lleva_gana_a_lo_que_no_lleva():
+    # El LLM citó «pistacchi» como que lleva frutos secos, y la lista no tiene el 8.
+    plato = Plato("Gelato", texto="Gelato ai pistacchi (3, 7) 6", dice={"frutos secos": NO_APTO},
+                  citas={"frutos secos": "pistacchi"})
+    aplicar_leyenda([plato], LEYENDA_NUECES)
+    assert plato.dice == {"frutos secos": NO_APTO}
+    assert plato.citas == {"frutos secos": "pistacchi"}
+
+
+def test_la_leyenda_que_dice_que_lo_lleva_gana_al_llm():
+    plato = Plato("Pizza", texto="Pizza senza glutine (1, 7) 9", dice={"gluten": APTO},
+                  citas={"gluten": "senza glutine"})
+    aplicar_leyenda([plato], LEYENDA_GLUTEN)
+    assert plato.dice == {"gluten": NO_APTO}
+    assert plato.citas == {"gluten": "(1, 7) · (1) glutine"}
+
+
+def test_lo_que_ya_decia_que_no_lo_lleva_se_queda_con_su_cita():
+    plato = Plato("Risotto", texto="Risotto senza glutine (7) 14", dice={"gluten": APTO},
+                  citas={"gluten": "senza glutine"})
+    aplicar_leyenda([plato], LEYENDA_GLUTEN)
+    assert plato.citas == {"gluten": "senza glutine"}

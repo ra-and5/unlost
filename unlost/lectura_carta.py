@@ -230,6 +230,42 @@ def leyenda_de_alergenos(lineas: list[Linea], perfil: Perfil) -> dict[str, tuple
     return leyenda
 
 
+# Los números de alérgenos al lado del plato, «(1, 7, 12)» o «- 3, 7».
+_LISTA_ENTRE_PARENTESIS = re.compile(r"\(\s*(\d{1,2}(?:\s*[,.;]\s*\d{1,2})*)\s*\)")
+_LISTA_TRAS_GUION = re.compile(r"(?:^|\s)[-–]\s*(\d{1,2}(?:\s*,\s*\d{1,2})*)(?![\d.,])")
+
+
+def numeros_de_alergenos(texto: str) -> tuple[set[int], str] | None:
+    """Los números de alérgenos del plato y las listas tal cual, o None si no
+    tiene ninguna. Una lista con un número fuera del 1 al 14 no cuenta, y así
+    «(2pz)» o «- 7,00» no pasan por alérgenos."""
+    numeros, listas = set(), []
+    for patron in (_LISTA_ENTRE_PARENTESIS, _LISTA_TRAS_GUION):
+        for m in patron.finditer(texto):
+            lista = {int(n) for n in re.findall(r"\d+", m.group(1))}
+            if all(1 <= n <= NUMERO_MAXIMO_ALERGENO for n in lista):
+                numeros |= lista
+                listas.append(m.group(0).strip())
+    return (numeros, " ".join(listas)) if listas else None
+
+
+def aplicar_leyenda(platos: list[Plato], leyenda: dict[str, tuple[int, str]]) -> list[Plato]:
+    """Lo que la leyenda dice de cada plato con números. Con el número de la
+    alergia, la lleva (no apto). Sin él, no la lleva (apto), pero solo si nada
+    decía lo contrario, porque la salud va primero. Un plato sin números se
+    queda como estaba, porque el OCR pudo no leerlos."""
+    for plato in platos:
+        del_plato = numeros_de_alergenos(plato.texto)
+        if not del_plato:
+            continue
+        numeros, listas = del_plato
+        for alergia, (numero, entrada) in leyenda.items():
+            dice = NO_APTO if numero in numeros else APTO
+            if dice == NO_APTO or plato.dice.get(alergia, NO_DICE) == NO_DICE:
+                plato.dice[alergia], plato.citas[alergia] = dice, f"{listas} · {entrada}"
+    return platos
+
+
 # Los modelos de verdad, que solo corren en Colab. Cada uno detrás de una
 # función pequeña, y con el import dentro para probar lo demás sin instalarlos.
 
