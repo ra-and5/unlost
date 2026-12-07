@@ -481,3 +481,6 @@ def test_el_prompt_de_la_descripcion_prohibe_los_ingredientes(monkeypatch):
     lectura.describir_con_qwen(["Tonnarelli cacio e pepe"], "Roma", "es")
     assert "No nombres ningún ingrediente" in preguntado["i"]
     assert "un plato típico de pasta romana" in preguntado["i"]
+    lectura.describir_con_qwen(["Tonnarelli cacio e pepe"], "Lisboa", "en")
+    assert "a typical Roman pasta dish" in preguntado["i"]
+    assert "un plato típico" not in preguntado["i"]

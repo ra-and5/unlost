@@ -190,8 +190,9 @@ def _porque(plato: Plato, perfil: Perfil, cambio: Cambio | None, moneda: str | N
 
 # La línea del LLM solo dice qué es el plato y de dónde viene («un plato típico
 # de pasta romana»), nunca con qué está hecho (criterio 8). Va en el idioma del
-# perfil, así que bastan español e inglés. «con» y «with» delatan una lista de
-# ingredientes aunque el ingrediente no esté en la tabla.
+# perfil, español o inglés, y se añaden los ingredientes italianos que Qwen
+# copia del nombre del plato. «con» y «with» delatan una lista de ingredientes
+# aunque el ingrediente no esté en la tabla.
 INGREDIENTES_LINEA = {
     "es": ["con", "relleno", "rellena", "queso", "quesos", "pimienta", "tomate", "tomates", "huevo", "huevos",
            "nata", "crema", "mantequilla", "aceite", "ajo", "cebolla", "harina", "leche", "carne", "pescado",
@@ -206,7 +207,27 @@ INGREDIENTES_LINEA = {
            "artichoke", "artichokes", "aubergine", "eggplant", "zucchini", "courgette", "potato", "potatoes",
            "pecorino", "parmesan", "mozzarella", "ricotta", "basil", "pistachio", "nuts", "almonds", "chocolate",
            "sugar", "sauce", "prawns", "shrimp", "truffle", "spices", "herbs"],
+    # El LLM copia a veces palabras italianas del nombre del plato («baccalà»).
+    "it": ["formaggio", "pecorino", "parmigiano", "pepe", "pomodoro", "uovo", "uova", "panna", "burro", "olio",
+           "aglio", "cipolla", "farina", "latte", "carne", "pesce", "baccalà", "tonno", "acciughe", "alici",
+           "guanciale", "pancetta", "prosciutto", "salsiccia", "funghi", "carciofi", "carciofo", "melanzane",
+           "zucchine", "patate", "basilico", "pistacchio", "noci", "mandorle", "nocciole", "tartufo", "ragù",
+           "sugo", "agnello", "manzo", "maiale", "pollo", "vitello"],
 }
+# Palabras que delatan el idioma de la línea. La voz habla en el idioma del
+# perfil, y Qwen 1.5B a veces copia el idioma del ejemplo del prompt.
+PALABRAS_DEL_IDIOMA = {
+    "es": {"un", "una", "plato", "típico", "típica", "del", "de", "la", "el", "receta", "clásico", "postre"},
+    "en": {"a", "an", "the", "dish", "typical", "from", "of", "classic", "recipe", "dessert"},
+}
+
+
+def en_otro_idioma(linea: str, idioma: str) -> bool:
+    """Si la línea tiene más palabras de otro idioma de la voz que del suyo."""
+    palabras = re.findall(r"[^\W\d_]+", linea.lower())
+    propias = sum(p in PALABRAS_DEL_IDIOMA.get(idioma, set()) for p in palabras)
+    return any(sum(p in otras for p in palabras) > propias
+               for otro, otras in PALABRAS_DEL_IDIOMA.items() if otro != idioma)
 
 
 def _plano(texto: str) -> str:
@@ -222,11 +243,11 @@ def nombra_un_ingrediente(linea: str) -> bool:
 def linea_valida(linea, plato: Plato, perfil: Perfil) -> bool:
     """La línea del LLM solo puede decir qué es el plato y de dónde viene
     (criterio 8). No puede nombrar ingredientes, ni alérgenos ni la dieta del
-    perfil, ni repetir lo que la carta cita del plato, y tiene que ser corta. Si
-    no vale, el plato se recomienda sin ella."""
+    perfil, ni repetir lo que la carta cita del plato, tiene que ser corta y
+    estar en el idioma de la voz. Si no vale, el plato se recomienda sin ella."""
     if not isinstance(linea, str) or not linea.strip() or len(linea) > 100:
         return False
-    if nombra_un_ingrediente(linea):
+    if nombra_un_ingrediente(linea) or en_otro_idioma(linea, perfil.idioma):
         return False
     texto = linea.lower()
     prohibidas = set(restricciones(perfil)) | {NOMBRES_EN.get(r, r) for r in restricciones(perfil)}
