@@ -1,0 +1,59 @@
+# Decisiones de Unlost
+
+Una fila por decisión, para la presentación y la defensa. El detalle (alternativas descartadas, riesgos y supuestos) está en el `design.md` de cada cambio. Al unir cada rama a `main`, quien la ha hecho añade aquí sus decisiones. Las pruebas que salieron mal también entran, porque explican por qué se decidió lo que vino después.
+
+## Cambio común, las cuatro funcionalidades (06/12)
+
+Detalle en [`design.md`](../openspec/changes/archive/2026-12-07-cuatro-funcionalidades/design.md).
+
+| Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
+|---|---|---|---|---|
+| 06/12 | El clasificador elige entre `carta`, `cinta`, `preparar` y `album`, más `ninguna` y `duda` | Son las cuatro funcionalidades elegidas el 04/12. `preparar` y no `maleta`, para que la palabra «maleta» de la frase no empuje hacia la cinta | Una palabra corta y distinta por opción hace falta porque el LLM puntúa esa palabra | Decisión 1 |
+| 06/12 | La cinta y preparar se separan por la situación (esperar la maleta en el aeropuerto o hacerla en casa), no por palabras clave | Las palabras clave no generalizan, y las dos hablan de maletas | | Decisión 2 |
+| 06/12 | `atender` recibe una sola `imagen`, foto o vídeo, y cada funcionalidad decide cómo leerla | La base no necesita saber qué es | | Decisión 3 |
+| 06/12 | Cada salida se guarda con el nombre de su audio en `salidas/` | Antes cada petición pisaba la anterior, y la entrega necesita la salida de cada ejemplo | Con la carta se añadió el nombre de la foto, porque la misma pregunta va con varias cartas | Decisión 4 |
+| 06/12 | ❌ Primera prueba en Colab, sumando los tokens de cada opción | | 6 de 9 criterios y 1 de 5 a ciegas. Tiraba a carta y cinta | Decisión 7 |
+| 06/12 | Puntuar solo el primer token de cada opción | Es una sola pasada del modelo | ❌ No arregló nada, dio las mismas seguridades que sumando. La hipótesis de que la suma castigaba a las opciones largas era falsa. Se quedó por ser más simple | Decisión 7 |
+| 06/12 | Diez frases resueltas en la pregunta al LLM (few-shot), ninguna de la demo ni de la prueba a ciegas | Marcan las fronteras que fallaban, cinta frente a preparar y ninguna frente a carta | 8 de 9 criterios y 3 de 5 a ciegas | Decisión 8 |
+| 06/12 | ❌ «Mira mi maleta» sale cinta con 1,00 en vez de duda, y se queda como límite conocido | No se ajusta la pregunta al caso que se evalúa | Un LLM pequeño puede equivocarse con mucha seguridad. El umbral no lo frena, pero queda en el registro | Risks |
+
+## La carta sin sustos (`f1-carta`, 07/12)
+
+Detalle en [`design.md`](../openspec/changes/f1-carta/design.md).
+
+| Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
+|---|---|---|---|---|
+| 07/12 | La carta en cuatro piezas pequeñas, `cambio.py`, `carta.py`, `lectura_carta.py` e `imagen.py` | Cada modelo detrás de una función pequeña y nada de archivos larguísimos | | Decisión 1 |
+| 07/12 | Los platos se juntan por su número (E), con el LLM si no hay números (A) y por posición si el LLM falla (B) | El número lo sugirió el profesor, y la reserva por posición evita quedarse sin platos | | Decisión 2 |
+| 07/12 | El color lo deciden reglas en código, primero la salud y después el precio, y lo que la carta no aclara sale gris con la pregunta para el camarero | La salud no puede depender de lo que el modelo crea saber | | Decisiones 3, 4 y 7 |
+| 07/12 | Cambio de moneda con Frankfurter y una tabla fija de reserva con su fecha | Gratis y sin clave, y sin internet Unlost sigue funcionando | | Decisión 5 |
+| 07/12 | La recomendación hablada la escribe el código, y el LLM solo dice qué es cada plato y de dónde viene | Que la voz no hable de ingredientes que la carta no dice | | Decisión 8 |
+| 07/12 | Tom pasa de 25 £ a 12 £ por plato | Con 25 £ todo le salía verde y no se veía el amarillo | | Criterio 5 |
+| 07/12 | ❌ Primera prueba de EasyOCR con la carta preparada | | Los precios caían en el plato anterior (el OCR los deja unos píxeles más altos que el nombre), el «7» se leía aparte de su plato y el último plato se llevaba la nota del pie. Se arregló leyendo por renglones, juntando trozos cercanos y cortando el plato en un hueco grande | Tarea 3.5 |
+| 07/12 | Reconocer la moneda escrita con letras («16,00 euro») | La carta de Da Enzo no tenía ningún precio legible | | Tarea 3.6 |
+| 07/12 | El cuaderno de la carta en dos partes, cómo funciona con una carta preparada por nosotros y pruebas con cuatro cartas reales de Roma | La carta preparada demuestra cada regla, y las reales enseñan lo que pasa fuera del laboratorio | Las cartas reales fallan por columnas, fotos torcidas, precios por sección e iconos que el OCR no lee | Supuesto 9 |
+
+## La leyenda de alérgenos por números (`f1-leyenda-alergenos`, 07/12)
+
+Detalle en [`design.md`](../openspec/changes/f1-leyenda-alergenos/design.md).
+
+| Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
+|---|---|---|---|---|
+| 07/12 | Si la carta trae la leyenda del Reglamento (UE) 1169/2011, un plato con su lista de números y sin el de la alergia no la lleva, y con el número sí | Dos de las cuatro cartas reales ponen así los alérgenos, y sin leerlos casi todo salía gris | | Decisiones 1 a 4 |
+| 07/12 | El número de cada alergia se lee de la leyenda de la foto, no se supone el orden del reglamento | Algunas cartas lo cambian | | Decisión 1 |
+| 07/12 | Un plato sin números se queda en gris | Puede que el OCR no los haya leído, y adivinar sería verde sin que la carta lo diga | | Decisión 5 |
+| 07/12 | Las líneas de la leyenda se apartan antes de juntar los platos | En una carta numerada se pegaban al último plato y lo dejaban en rojo | Salió en el primer test con una carta entera | Decisión 6 |
+
+## Las frases claras de la carta (`f1-frases-carta`, 07/12)
+
+Detalle en [`design.md`](../openspec/changes/f1-frases-carta/design.md).
+
+| Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
+|---|---|---|---|---|
+| 07/12 | ❌ Qwen 1.5B con toda la carta de golpe | | Devolvió 3 platos de 7 y citó «contiene frutta a guscio» para decir que el carciofi no es vegetariano. A Lucía solo le salió bien un plato, y a Tom ninguno | Proposal |
+| 07/12 | ❌ Qwen 1.5B plato a plato | | Encontraba la frase buena, pero le ponía «no dice» | Proposal |
+| 07/12 | ❌ Qwen 1.5B puntuando sí, no o nada, como el clasificador | | Casi al azar. A «contiene glutine» le dio «no» | Proposal |
+| 07/12 | Las frases claras («senza glutine», «contiene glutine», «vegetariano», «carne», «pistacchio») las lee el código con una tabla en seis idiomas, y Qwen solo completa lo que falta | Un modelo de 1,5B encuentra la frase pero no sabe qué significa, y las frases de salud son pocas y fijas | Con el OCR de verdad y sin LLM, la carta preparada da los 7 colores esperados con Lucía y con Tom | Decisiones 2 a 4 |
+| 07/12 | Las notas que valen para todos los platos se aplican respetando su excepción («tranne il n. 7») | La carta preparada solo dice así lo de los frutos secos | Una nota con excepción y sin números no se usa | Decisión 5 |
+| 07/12 | La cita de Qwen tiene que nombrar la restricción | Qwen citaba frases de la carta que hablaban de otra cosa | | Decisión 7 |
+| 07/12 | Una celda compara Qwen 1.5B, 3B y 7B en 4 bits con la carta preparada, sin cambiar la base | Saber cuánto aporta un modelo mayor antes de decidir nada | Pendiente de ejecutar en Colab | Decisión 10 |

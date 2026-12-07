@@ -82,6 +82,10 @@ Archivar el cambio (las specs pasan a openspec/specs/, "lo que Unlost ya hace")
 
 **Por qué así.** Cada criterio de aceptación de la historia se convierte en un escenario de la spec, cada escenario en un test y cada test prueba un trozo de código. Así se puede seguir el hilo desde «lo que pide el viajero» hasta la línea de código que lo cumple, y eso es justo lo que hay que contar en la defensa. Además, `git log` cuenta la historia del proyecto tarea a tarea.
 
+### Cada decisión, en `docs/decisiones.md`
+
+El detalle de cada decisión (alternativas, riesgos y supuestos) está en el `design.md` de su cambio. Para la presentación y la defensa hay un archivo común, `docs/decisiones.md`, con una fila por decisión: fecha, qué se decidió, por qué, lo que aprendimos y el enlace a su `design.md`. Las pruebas que salieron mal también entran. **Al unir cada rama a `main`, quien la ha hecho resume ahí sus decisiones.** Rares lo hace con la carta, y Nikolas hace lo mismo con sus ramas (la cinta y la que elija).
+
 ### Los tests usan modelos de mentira
 
 Whisper, el LLM y gTTS solo corren en Colab. Para poder comprobar la lógica en el portátil en segundos, cada modelo está detrás de una función pequeña, y en los tests se cambia por una función «de mentira» que devuelve una respuesta fija. Así se prueba **lo que decide nuestro código**. Lo que **no** prueban es que el modelo real acierte, y eso se comprueba aparte, en Colab, con audios de verdad.
@@ -99,7 +103,8 @@ unlost/
 │   ├── clasificador.py         decidir qué pide (el LLM puntúa, el código decide)
 │   ├── cambio.py               el cambio de moneda, con Frankfurter y una tabla de reserva
 │   ├── carta.py                el color de cada plato, la pregunta al camarero y la recomendación
-│   ├── lectura_carta.py        de la foto a los platos (EasyOCR y Qwen)
+│   ├── frases_carta.py         las frases claras de la carta, leídas con una tabla en seis idiomas
+│   ├── lectura_carta.py        de la foto a los platos (EasyOCR y Qwen) y la leyenda de alérgenos
 │   ├── imagen.py               pintar los recuadros de la foto de salida
 │   └── asistente.py            junta todo en una sola función, atender()
 ├── tests/                      un archivo de tests por archivo de unlost/
@@ -112,6 +117,7 @@ unlost/
 │   ├── specs/                  lo que Unlost ya hace, una carpeta por capacidad
 │   └── changes/                lo que se está construyendo, y en archive/ lo ya terminado
 ├── docs/guia.md                esta guía
+├── docs/decisiones.md          una fila por decisión, para la presentación
 ├── requirements-dev.txt        lo que hace falta en el portátil (solo pytest)
 └── pytest.ini                  configuración de los tests
 ```
@@ -251,15 +257,17 @@ Es la Historia 2 del diario, con 10 criterios. Están en `openspec/changes/f1-ca
 
 ```
  foto ─► EasyOCR ─► ¿vale? ─► platos ─► qué dice ─► color ─► foto marcada + recomendación por voz
-          (líneas    (precios  (E, A     la carta    (reglas   (salidas/<audio>.jpg)
-          con caja)  y nitidez) o B)     (Qwen cita) en código)
+          (líneas    (precios  (E, A     la carta    (reglas   (salidas/<audio>_<foto>.jpg)
+          con caja)  y nitidez) o B)     (tabla,     en código)
+                                          leyenda
+                                          y Qwen)
 ```
 
 **1. ¿La foto vale?** (`lectura_carta.py`). Si el OCR no lee ningún precio (un cartel del metro) o lee con poca confianza (una foto movida), Unlost dice que no ve una carta y pide otra. No se inventa platos.
 
 **2. De líneas a platos.** El OCR da líneas sueltas, y un plato son varias (nombre, descripción y precio). Si la carta numera los platos, se agrupa de un número al siguiente (E, lo que sugirió el profesor). Si no, Qwen dice qué líneas van juntas (A). Si su respuesta no vale (deja fuera una línea con precio, repite una o no es JSON), se agrupa por posición hasta cada precio (B). El registro apunta qué método se usó.
 
-**3. Qué dice la carta de cada plato.** Qwen dice, por cada alérgeno y la dieta del perfil, si la carta lo da por apto, por no apto o no lo dice, **y tiene que citar las palabras de la carta** («senza glutine»). El código comprueba que esa cita está tal cual en el plato o en una nota general. Si no está, cuenta como «no dice». **Por qué.** Un LLM pequeño se equivoca con mucha seguridad (lo vimos con «Mira mi maleta»), y lo que afecta a la salud no puede salir de lo que el modelo crea saber del plato.
+**3. Qué dice la carta de cada plato** (`frases_carta.py`, cambio `f1-frases-carta`). Primero lo lee **el código** con una tabla de frases en seis idiomas (italiano, español, inglés, francés, alemán y portugués). «senza glutine» o «gluten free» dicen que no lleva gluten, «contiene glutine» o nombrar el gluten sin negarlo dicen que sí. Nombrar un fruto seco («pistacchio») es decir que lo lleva. «vegetariano» dice que es vegetariano, y la carne o el pescado que se nombran («carne», «guanciale») que no. Lo negado no cuenta («pasta senza glutine», «senza carne»), y si hay una frase de cada tipo, gana que lo lleva. Las notas que valen para todos los platos («Nessun piatto contiene frutta a guscio, tranne il n. 7») se aplican donde el plato no dice nada, menos a los de la excepción. El idioma de la carta sale de esas mismas frases. **Después, Qwen**, solo para los platos que aún pueden cambiar de color y solo en lo que la tabla no aclara. Tiene que citar las palabras de la carta, la cita tiene que estar tal cual en el plato o en una nota y además nombrar la restricción («glutine», «vegetariano»…). Si no, cuenta como «no dice». **Por qué.** El 07/12 probamos Qwen 1.5B con la carta preparada de tres formas y falló en las tres (está en el notebook y en `docs/decisiones.md`). Encuentra la frase pero no sabe qué significa, y lo que afecta a la salud no puede depender de eso. Con el OCR de verdad y sin LLM, la carta preparada da los 7 colores esperados con Lucía y con Tom.
 
 **3 bis. La leyenda de alérgenos por números** (cambio `f1-leyenda-alergenos`). Muchas cartas italianas no escriben «senza glutine» en cada plato. Ponen al lado los números de sus alérgenos, «(1, 7, 12)» o «- 3, 7», y al pie la leyenda de los 14 del Reglamento (UE) 1169/2011, «(1) glutine … (8) frutta guscio». Si la foto trae esa leyenda (una línea habla de alérgenos o del 1169), **el código** busca en ella el número de cada alergia del perfil, con una tabla fija de cómo se escribe en seis idiomas. Lee el número de la foto y no supone el orden del reglamento. Después mira la lista de cada plato.
 

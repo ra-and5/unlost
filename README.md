@@ -29,11 +29,12 @@ Cada funcionalidad se escribe primero como una historia con criterios de aceptac
 | `openspec/specs/` | Lo que Unlost ya hace, una carpeta por capacidad |
 | `openspec/changes/` | Lo que se está construyendo, un cambio por carpeta |
 | `unlost/` y `tests/` | El código, un archivo por pieza, y sus tests |
-| `ejemplos/` | Los audios de la demo, con lo que debería elegir Unlost en cada uno |
+| `ejemplos/` | Los audios y las fotos de la demo, con lo que debería salir en cada uno |
+| `docs/` | La guía, explicada desde cero, y las decisiones, una fila por cada una |
 | `salidas/` | La respuesta hablada de cada petición, con el nombre de su audio. Se genera al ejecutar y no se sube |
 | `scripts/exportar_notebook.py` | Junta el código en el notebook que se entrega, `entrega/unlost.ipynb` |
 
-Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](docs/guia.md).
+Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](docs/guia.md). Cada decisión, con lo que aprendimos y las pruebas que salieron mal, en [decisiones](docs/decisiones.md).
 
 ## Estado
 
@@ -42,7 +43,7 @@ Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](doc
 | Reglas del proyecto y flujo de trabajo | ✅ |
 | Base (perfil, elegir funcionalidad, voz, registro y notebook de entrega) | ✅ Hecha, con tests y probada en Colab |
 | Cambio común (el clasificador elige entre `carta`, `cinta`, `preparar` y `album`, `atender` recibe la imagen de las gafas y cada respuesta queda en `salidas/`) | ✅ Hecho con tests, probado en Colab y archivado, con 8 de 9 criterios y 3 de 5 a ciegas. «Mira mi maleta» sale cinta en vez de duda y queda como límite conocido |
-| La carta sin sustos | ✅ Hecha con tests en la rama `f1-carta`, también con las cartas que ponen los alérgenos por números con su leyenda al pie. El notebook la enseña en dos partes, con una carta preparada por nosotros y con cuatro cartas reales de Roma. Falta probarla en Colab |
+| La carta sin sustos | ✅ Hecha con tests en la rama `f1-carta`. Las frases claras de la carta las lee el código con una tabla en seis idiomas, porque Qwen 1.5B no sabía leerlas, y también entiende los alérgenos por números con su leyenda al pie. El notebook la enseña en dos partes, con una carta preparada por nosotros y con cuatro cartas reales de Roma. Falta probarla en Colab |
 | Tu maleta en la cinta, haz la maleta y álbum del viaje | Pendientes |
 
 ## Autores

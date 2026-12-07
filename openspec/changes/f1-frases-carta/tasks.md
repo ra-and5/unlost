@@ -15,7 +15,7 @@ Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `sc
 ## 3. Notebook y documentación
 
 - [x] 3.1 El intento con Qwen 1.5B y la celda de comparación de modelos en el notebook (decisiones 9 y 10, supuesto 5). Hecho cuando `tests/test_exportar.py` pasa con la celda del intento antes de los ejemplos de la carta y la comparación ejecutada con modelos de mentira (la tabla de modelo, aciertos y tiempo de carga).
-- [ ] 3.2 README, `docs/guia.md` y `docs/decisiones.md` con la tabla de frases. Hecho cuando la guía tiene el apartado y decisiones.md la fila.
+- [x] 3.2 README, `docs/guia.md` y `docs/decisiones.md` con la tabla de frases. Hecho cuando la guía tiene el apartado y decisiones.md la fila.
 
 ## 4. Comprobación a mano (la marca el autor)
 
