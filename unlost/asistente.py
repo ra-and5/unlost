@@ -8,6 +8,7 @@ from pathlib import Path
 from unlost.cambio import cambio, importe, pedir_a_la_web, precio_convertido
 from unlost.carta import FRASES, GRIS, pintar, preguntas_camarero, recomendacion
 from unlost.clasificador import MODELO_LLM, decidir, mensaje, puntuar_opciones
+from unlost.frases_carta import idioma_de_las_frases, leer_frases, leer_notas
 from unlost.imagen import Marca, marcar
 from unlost.lectura_carta import agrupar_con_qwen, agrupar_platos, aplicar_leyenda, describir_con_qwen, en_renglones, es_de_la_leyenda, extraer_con_qwen, leer_lo_que_dice, leer_texto, leyenda_de_alergenos, moneda_de_la_carta, notas_generales, por_que_no_vale
 from unlost.perfil import Perfil
@@ -61,9 +62,15 @@ def ver_carta(audio: str, imagen: str, perfil: Perfil, modelos: ModelosCarta, ca
     # La leyenda de alérgenos se lee de todas las líneas, pero no es de ningún plato.
     de_los_platos = [l for l in lineas if not es_de_la_leyenda(l.texto)]
     platos, metodo = agrupar_platos(de_los_platos, modelos.agrupar)
-    idioma_carta = leer_lo_que_dice(platos, notas_generales(de_los_platos, platos), perfil, modelos.extraer)
+    notas = notas_generales(de_los_platos, platos)
+    # Primero lo que lee el código (las frases claras, las notas para todos y la
+    # leyenda de los números) y después Qwen, solo para lo que falta.
+    leer_frases(platos, perfil)
+    leer_notas(platos, notas, perfil)
     leyenda = leyenda_de_alergenos(lineas, perfil)
     aplicar_leyenda(platos, leyenda)
+    idioma_del_llm = leer_lo_que_dice(platos, notas, perfil, modelos.extraer)
+    idioma_carta = idioma_de_las_frases([p.texto for p in platos] + notas) or idioma_del_llm
     moneda = moneda_de_la_carta(lineas)
     cambio_ = cambio(moneda, perfil.moneda, modelos.pedir_cambio) if moneda else None
     pintar(platos, perfil, cambio_)
