@@ -97,6 +97,10 @@ unlost/
 │   ├── registro.py             apuntar cada petición
 │   ├── voz.py                  oír (Whisper) y hablar (gTTS)
 │   ├── clasificador.py         decidir qué pide (el LLM puntúa, el código decide)
+│   ├── cambio.py               el cambio de moneda, con Frankfurter y una tabla de reserva
+│   ├── carta.py                el color de cada plato, la pregunta al camarero y la recomendación
+│   ├── lectura_carta.py        de la foto a los platos (EasyOCR y Qwen)
+│   ├── imagen.py               pintar los recuadros de la foto de salida
 │   └── asistente.py            junta todo en una sola función, atender()
 ├── tests/                      un archivo de tests por archivo de unlost/
 ├── scripts/exportar_notebook.py  genera el notebook de entrega
@@ -234,7 +238,48 @@ Después viene la **prueba a ciegas**, cinco audios de `ejemplos/libres.json` qu
 
 ### Los tests
 
-Hay 85, uno o varios por cada escenario de las specs. En `tests/test_asistente.py` hay un test por cada criterio de la historia (del 1 al 10), con Lucía y Tom, más uno de que dos peticiones no se pisan en `salidas/` y otro de que la imagen llega al registro.
+Hay 184, uno o varios por cada escenario de las specs. En `tests/test_asistente.py` hay un test por cada criterio de la historia (del 1 al 10), con Lucía y Tom, más uno de que dos peticiones no se pisan en `salidas/` y otro de que la imagen llega al registro. Los de la carta están en `test_cambio.py`, `test_carta.py`, `test_lectura_carta.py`, `test_imagen.py` y al final de `test_asistente.py`, con OCR, LLM y cambio de mentira.
+
+### La carta sin sustos, pieza a pieza (rama `f1-carta`)
+
+> Como viajero que no entiende la carta de un restaurante, quiero mirarla con las gafas y preguntar «¿Qué puedo pedir?» para saber de un vistazo qué puedo comer, cuánto me cuesta en mi moneda y qué es típico del sitio, sin jugarme la salud.
+
+Es la Historia 2 del diario, con 10 criterios. Están en `openspec/changes/f1-carta/specs/carta/`. Los supuestos del design se aceptaron de forma provisional el 07/12 y se revisan después de probarla en Colab.
+
+**El recorrido.** Cuando el clasificador elige `carta` y llega una foto, `atender` llama a `ver_carta`:
+
+```
+ foto ─► EasyOCR ─► ¿vale? ─► platos ─► qué dice ─► color ─► foto marcada + recomendación por voz
+          (líneas    (precios  (E, A     la carta    (reglas   (salidas/<audio>.jpg)
+          con caja)  y nitidez) o B)     (Qwen cita) en código)
+```
+
+**1. ¿La foto vale?** (`lectura_carta.py`). Si el OCR no lee ningún precio (un cartel del metro) o lee con poca confianza (una foto movida), Unlost dice que no ve una carta y pide otra. No se inventa platos.
+
+**2. De líneas a platos.** El OCR da líneas sueltas, y un plato son varias (nombre, descripción y precio). Si la carta numera los platos, se agrupa de un número al siguiente (E, lo que sugirió el profesor). Si no, Qwen dice qué líneas van juntas (A). Si su respuesta no vale (deja fuera una línea con precio, repite una o no es JSON), se agrupa por posición hasta cada precio (B). El registro apunta qué método se usó.
+
+**3. Qué dice la carta de cada plato.** Qwen dice, por cada alérgeno y la dieta del perfil, si la carta lo da por apto, por no apto o no lo dice, **y tiene que citar las palabras de la carta** («senza glutine»). El código comprueba que esa cita está tal cual en el plato o en una nota general. Si no está, cuenta como «no dice». **Por qué.** Un LLM pequeño se equivoca con mucha seguridad (lo vimos con «Mira mi maleta»), y lo que afecta a la salud no puede salir de lo que el modelo crea saber del plato.
+
+**4. El color, con reglas en código.** Primero la salud y después el precio.
+
+| Color | Cuándo | Ejemplo con Lucía (celíaca, vegetariana, 15 €) |
+|---|---|---|
+| 🔴 Rojo | La carta dice que lleva algo que no puede comer | Carbonara, «guanciale» |
+| ⚪ Gris con «?» | La carta no aclara un alérgeno o la dieta | Tagliatelle ai funghi, sin nada del gluten. Debajo, «Questo piatto contiene glutine?» |
+| 🟢 Verde | Puede comerlo y no pasa de su presupuesto | Cacio e pepe, «senza glutine, vegetariano», 12 € |
+| 🟡 Amarillo | Puede comerlo pero se pasa | Risotto ai funghi, 18 € |
+
+La pregunta al camarero sale de frases fijas en seis idiomas (y en inglés para los demás), porque afecta a la salud y no queremos que el LLM la traduzca mal.
+
+**5. El precio en tu moneda** (`cambio.py`). Se pide el cambio del día a **Frankfurter** (tipos del Banco Central Europeo, gratis y sin clave, comprobado el 07/12). Si no responde, se usa una tabla fija con su fecha y Unlost sigue funcionando. El registro apunta si el cambio salió de la web o de la tabla. Se ve como «12 € ≈ 10,01 £».
+
+**6. La recomendación por voz** (`carta.py`). De los platos verdes, Qwen dice cuáles son típicos del destino del perfil y da una línea de qué es cada uno. El resto de la frase (vegetariano, sin gluten según la carta, el precio) lo escribe el código. Si la línea de Qwen habla de un alérgeno, de la dieta o de lo que cita la carta, se descarta. Como mucho, tres platos.
+
+> «Te recomiendo Cacio e pepe, pasta típica de Roma: es vegetariano y no lleva gluten según la carta, y cuesta 12 €.»
+
+**7. La foto marcada** (`imagen.py`). Un recuadro del color de cada plato con su precio, o con el «?» y la pregunta, en `salidas/<nombre del audio>.jpg`. `imagen.py` no sabe nada de cartas, así que lo pueden usar las demás funcionalidades.
+
+**Lo que no hace.** No sabe si un plato lleva un alérgeno cuando la carta no lo dice, no entiende las leyendas de alérgenos por números del pie de la carta, no lee la carta en voz alta sin foto y no elige restaurante.
 
 ---
 
@@ -248,8 +293,9 @@ Para ser conscientes de dónde estamos de verdad.
 | **Whisper, Qwen y gTTS de verdad** | ✅ **Probados en Colab el 03/12, en tres vueltas** (abajo). Queda abierto el criterio 6 |
 | Audios de la demo | ✅ Grabados, los 9 de los criterios (con los tres nuevos del 06/12) y 5 libres para la prueba a ciegas |
 | Cambio común (06/12) | ✅ Hecho con tests y probado en Colab en tres vueltas. Al final, 8 de 9 criterios y 3 de 5 a ciegas. **c6 queda como límite conocido** (abajo) |
-| Usar la imagen | ❌ `atender` la recibe y la apunta en el registro, pero la base elige solo por la frase. Cada funcionalidad la lee en su rama |
-| **Las cuatro funcionalidades** | ❌ **Sin empezar.** Ya están en el clasificador. Son lo que más puntúa |
+| Usar la imagen | 🟡 La base elige solo por la frase. La carta ya lee la foto en `f1-carta` |
+| **La carta sin sustos** | 🟡 **Hecha con tests en `f1-carta`.** Falta probarla en Colab con fotos de verdad (6.1 y 6.2) |
+| **Las otras tres funcionalidades** | ❌ **Sin empezar.** Ya están en el clasificador. Son lo que más puntúa |
 
 ### Lo que dijo el profesor en la S2 (03/12)
 

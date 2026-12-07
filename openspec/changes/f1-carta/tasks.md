@@ -27,7 +27,7 @@ Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `sc
 ## 5. Demo y documentación
 
 - [ ] 5.1 Los ejemplos de la carta en `ejemplos/ejemplos.json`, con `imagen`, perfil y lo esperado (supuesto 9), y `ver_ejemplo` enseñando la foto marcada. Hecho cuando `tests/test_exportar.py` pasa (los archivos de cada ejemplo existen) y el notebook regenerado tiene una celda por ejemplo de la carta. Se hace después de la 6.1.
-- [ ] 5.2 README y `docs/guia.md` con la carta (qué hace, las piezas nuevas, las reglas del color, el cambio con reserva y lo que no hace). Hecho cuando la guía tiene el apartado de la carta con sus decisiones y el README pone la carta como hecha con tests.
+- [x] 5.2 README y `docs/guia.md` con la carta (qué hace, las piezas nuevas, las reglas del color, el cambio con reserva y lo que no hace). Hecho cuando la guía tiene el apartado de la carta con sus decisiones y el README pone la carta como hecha con tests.
 
 ## 6. Comprobación a mano (la marca el autor)
 
