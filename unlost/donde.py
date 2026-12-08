@@ -89,6 +89,7 @@ def frase_del_sitio(ciudad: str | None, zona: str | None, idioma: str) -> str:
     return frases["zona"].format(ciudad=ciudad, zona=zona)
 
 
+MODELO_GEO = "GeoCLIP 1.3.0"
 _geoclip = None  # se carga la primera vez que hace falta
 
 

@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from unlost.asistente import ModelosCarta, atender
+from unlost.asistente import ModelosCarta, ModelosDonde, atender
+from unlost.clasificador import Decision
 from unlost.carta import FRASES
 from unlost.lectura_carta import Linea
 from unlost.perfil import PERFILES_DEMO
@@ -423,3 +424,110 @@ def test_la_carta_preparada_explica_cada_color_con_la_carta(tmp_path):
     carciofi = tom["carta"]["platos"][0]
     assert carciofi["citas"] == {"frutos secos": "Nessun piatto contiene frutta a guscio, tranne il n 7 ."}
     assert tom["carta"]["platos"][6]["citas"] == {"frutos secos": "pistacchio"}
+
+
+# ¿Dónde estoy? El clasificador todavía no conoce `donde` (llega con la tarea
+# 1.1), así que estos tests hacen que decida `donde` directamente.
+
+PANTEON = [(41.8986, 12.4769, 0.012), (41.8992, 12.4731, 0.008), (41.9009, 12.4833, 0.006)]
+TRASTEVERE = [(50.94, 6.96, 0.004), (41.889, 12.469, 0.004), (48.85, 2.35, 0.003)]
+
+
+def nominatim_de_roma(lat, lon, idioma):
+    return {"address": {"quarter": "Pigna", "city": {"es": "Roma", "en": "Rome"}[idioma]}}
+
+
+def modelos_donde(puntos=PANTEON, pedir_nombre=nominatim_de_roma, pinta=True):
+    def pintar(puntos_, salida):
+        if not pinta:
+            raise OSError("sin conexión")
+        Path(salida).write_bytes(b"png")
+        return salida
+
+    return ModelosDonde(lambda foto: list(puntos), pedir_nombre, pintar)
+
+
+def pedir_donde(perfil, tmp_path, monkeypatch, modelos=None, imagen="ejemplos/panteon.jpg", frase="¿Dónde estoy?"):
+    monkeypatch.setattr("unlost.asistente.decidir", lambda s: Decision("donde", "donde con 0.90, por encima del umbral 0.7"))
+    voz = Modelos(frase, SEGURIDADES["carta"])
+    respuesta = atender(
+        "ejemplos/c10_donde_estoy.wav", perfil, imagen=imagen,
+        transcribir=voz.transcribir, puntuar=voz.puntuar, hablar=voz.hablar,
+        ruta_registro=str(tmp_path / "registro.jsonl"), carpeta_salidas=str(tmp_path / "salidas"),
+        modelos_donde=modelos or modelos_donde(),
+    )
+    return respuesta, voz
+
+
+def test_donde_criterio_2_lucia_en_el_panteon(tmp_path, monkeypatch):
+    respuesta, voz = pedir_donde(LUCIA, tmp_path, monkeypatch)
+    assert respuesta.eleccion == "donde"
+    assert respuesta.texto == "Estás en Roma, cerca de Pigna."
+    assert voz.dicho == ("Estás en Roma, cerca de Pigna.", "es")
+    assert respuesta.imagen_respuesta == str(tmp_path / "salidas" / "c10_donde_estoy_panteon.png")
+    assert Path(respuesta.imagen_respuesta).is_file()
+
+
+def test_donde_criterio_2_tom_en_ingles(tmp_path, monkeypatch):
+    respuesta, voz = pedir_donde(TOM, tmp_path, monkeypatch, frase="Where am I?")
+    assert voz.dicho == ("You're in Rome, near Pigna.", "en")
+
+
+def test_donde_criterio_4_duda_sin_nombrar_ningun_sitio_y_con_mapa(tmp_path, monkeypatch):
+    modelos = modelos_donde(TRASTEVERE, pedir_nombre=lambda *a: pytest.fail("no se pide nombre si duda"))
+    respuesta, _ = pedir_donde(LUCIA, tmp_path, monkeypatch, modelos, imagen="ejemplos/callejon.jpg")
+    assert respuesta.texto.startswith("No estoy seguro de dónde estás.")
+    assert respuesta.imagen_respuesta is not None
+    (linea,) = lineas_del_registro(tmp_path)
+    assert linea["donde"]["duda"] is True
+    assert "más de 25 km" in linea["donde"]["motivo"]
+
+
+def test_donde_criterio_7_el_registro_guarda_los_puntos_la_duda_y_el_nombre(tmp_path, monkeypatch):
+    pedir_donde(LUCIA, tmp_path, monkeypatch)
+    (linea,) = lineas_del_registro(tmp_path)
+    assert linea["eleccion"] == "donde"
+    bloque = linea["donde"]
+    assert bloque["puntos"] == [{"lat": lat, "lon": lon, "probabilidad": p} for lat, lon, p in PANTEON]
+    assert bloque["duda"] is False and "km o menos" in bloque["motivo"]
+    assert bloque["distancia_max_km"] < 1
+    assert (bloque["ciudad"], bloque["zona"], bloque["error_nombre"]) == ("Roma", "Pigna", None)
+    assert bloque["mapa"].endswith("c10_donde_estoy_panteon.png") and bloque["error_mapa"] is None
+    assert bloque["modelo"] == "GeoCLIP 1.3.0"
+    assert linea["carta"] is None
+
+
+def test_donde_sin_nominatim_dice_estas_aqui_con_el_mapa(tmp_path, monkeypatch):
+    def falla(lat, lon, idioma):
+        raise OSError("sin conexión")
+
+    respuesta, _ = pedir_donde(LUCIA, tmp_path, monkeypatch, modelos_donde(pedir_nombre=falla))
+    assert respuesta.texto == "Estás aquí."
+    assert respuesta.imagen_respuesta is not None
+    (linea,) = lineas_del_registro(tmp_path)
+    assert linea["donde"]["error_nombre"] == "Nominatim falló, OSError: sin conexión"
+
+
+def test_donde_sin_mapa_contesta_igual_y_dice_por_que(tmp_path, monkeypatch):
+    respuesta, voz = pedir_donde(LUCIA, tmp_path, monkeypatch, modelos_donde(pinta=False))
+    assert voz.dicho == ("Estás en Roma, cerca de Pigna.", "es")
+    assert respuesta.imagen_respuesta is None
+    (linea,) = lineas_del_registro(tmp_path)
+    assert (linea["donde"]["mapa"], linea["donde"]["error_mapa"]) == (None, "OSError: sin conexión")
+
+
+def test_donde_sin_foto_la_pide(tmp_path, monkeypatch):
+    modelos = ModelosDonde(lambda foto: pytest.fail("sin foto no hay GeoCLIP"))
+    respuesta, _ = pedir_donde(LUCIA, tmp_path, monkeypatch, modelos, imagen=None)
+    assert respuesta.texto == "Hazle una foto a lo que tienes delante y te digo dónde estás."
+    (linea,) = lineas_del_registro(tmp_path)
+    assert linea["donde"] is None
+
+
+def test_otra_funcionalidad_no_mira_donde_estoy(tmp_path):
+    voz = Modelos("¿qué puedo comer aquí?", SEGURIDADES["carta"])
+    atender("ejemplos/c1.wav", LUCIA, imagen=None, transcribir=voz.transcribir, puntuar=voz.puntuar,
+            hablar=voz.hablar, ruta_registro=str(tmp_path / "registro.jsonl"),
+            carpeta_salidas=str(tmp_path / "salidas"),
+            modelos_donde=ModelosDonde(lambda foto: pytest.fail("no es dónde estoy")))
+    assert lineas_del_registro(tmp_path)[0]["donde"] is None
