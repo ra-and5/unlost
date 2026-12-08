@@ -2,7 +2,7 @@
 
 import pytest
 
-from unlost.donde import UMBRAL_DUDA_KM, distancia_km, duda
+from unlost.donde import AGENTE, UMBRAL_DUDA_KM, URL_NOMBRE, distancia_km, duda, nombre_del_punto
 
 ROMA = (41.9028, 12.4964)
 MADRID = (40.4168, -3.7038)
@@ -36,3 +36,53 @@ def test_justo_por_debajo_y_por_encima_del_umbral(km, dudo):
     # Un grado de latitud son unos 111,2 km.
     otro = (ROMA[0] + km / 111.19, ROMA[1])
     assert duda([ROMA, ROMA, otro])[0] is dudo
+
+
+# Respuestas de Nominatim de mentira, con los campos que da en cada ciudad.
+def nominatim(direccion):
+    return lambda lat, lon, idioma: {"address": dict(direccion, country="x")}
+
+
+def nominatim_que_falla(lat, lon, idioma):
+    raise OSError("sin conexión")
+
+
+def test_criterio_2_ciudad_y_barrio_de_roma():
+    pedir = nominatim({"quarter": "Pigna", "suburb": "Municipio Roma I", "city": "Roma"})
+    assert nombre_del_punto(41.8986, 12.4769, "es", pedir) == ("Roma", "Pigna", None)
+
+
+def test_el_barrio_mas_pequeno_va_primero():
+    pedir = nominatim({"neighbourhood": "Sol", "suburb": "Centro", "city": "Madrid"})
+    assert nombre_del_punto(40.4168, -3.7038, "es", pedir)[1] == "Sol"
+
+
+def test_criterio_3_madrid_en_ingles_y_sin_barrio():
+    recibido = []
+
+    def pedir(lat, lon, idioma):
+        recibido.append(idioma)
+        return {"address": {"city": "Madrid", "country": "Spain"}}
+
+    assert nombre_del_punto(40.4168, -3.7038, "en", pedir) == ("Madrid", None, None)
+    assert recibido == ["en"]
+
+
+def test_un_pueblo_cuenta_como_ciudad():
+    assert nombre_del_punto(0, 0, "es", nominatim({"town": "Sintra"}))[0] == "Sintra"
+
+
+def test_sin_red_no_hay_nombre_y_se_dice_por_que():
+    ciudad, zona, error = nombre_del_punto(41.9, 12.5, "es", nominatim_que_falla)
+    assert (ciudad, zona) == (None, None)
+    assert error == "Nominatim falló, OSError: sin conexión"
+
+
+def test_sin_ciudad_en_la_respuesta_no_hay_nombre():
+    assert nombre_del_punto(0, 0, "es", nominatim({"suburb": "Alfama"})) == (None, None, "Nominatim no dio ninguna ciudad")
+
+
+def test_la_consulta_va_en_el_idioma_del_perfil_y_con_agente():
+    url = URL_NOMBRE.format(lat=41.9, lon=12.5, idioma="en")
+    assert "accept-language=en" in url and "zoom=14" in url
+    assert AGENTE and "@" not in AGENTE
