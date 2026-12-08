@@ -1,3 +1,5 @@
+"""OWLv2 sin el modelo: las cuentas de las cajas y de la mejor coincidencia."""
+
 import sys
 
 from unlost.owl import MODELO_OWL, caja_en_pixeles, mejor_caja
