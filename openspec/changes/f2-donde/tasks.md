@@ -16,12 +16,12 @@ Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `sc
 
 ## 3. Demo y documentación
 
-- [ ] 3.1 `ejemplos/donde.json` con las fotos, los audios, el perfil y las coordenadas reales, y la parte de «¿Dónde estoy?» del cuaderno con la foto, el mapa, los km al sitio real y los límites del criterio 5 (decisión 9, supuesto 8). Hecho cuando `tests/test_exportar.py` pasa (los archivos de cada ejemplo existen, una celda por ejemplo y el texto de los límites está).
+- [x] 3.1 `ejemplos/donde.json` con las fotos, los audios, el perfil y las coordenadas reales, y la parte de «¿Dónde estoy?» del cuaderno con la foto, el mapa, los km al sitio real y los límites del criterio 5 (decisión 9, supuesto 8). Hecho cuando `tests/test_exportar.py` pasa (los archivos de cada ejemplo existen, una celda por ejemplo y el texto de los límites está).
 - [ ] 3.2 README, `docs/guia.md`, `docs/decisiones.md` y el contexto de `openspec/config.yaml` con «¿Dónde estoy?» en lugar del álbum (qué hace, las piezas, la regla de duda, el nombre con Nominatim y lo que no hace). Hecho cuando la guía tiene su apartado, decisiones.md tiene las decisiones de este cambio con las opciones descartadas y ningún documento nombra el álbum como funcionalidad.
 
 ## 4. Comprobación a mano (la marca el autor)
 
-- [ ] 4.1 Grabar `c10_donde_estoy.wav` (Lucía) y `c14_where_am_i.wav` (Tom), guardar en `ejemplos/` las fotos del Panteón, Trevi, la Puerta del Sol, el tranvía 28 en Alfama y el callejón de Trastevere, y borrar `c10_diario_del_viaje.wav`.
+- [ ] 4.1 Grabar `c10_donde_estoy.wav` (Lucía) y `c14_where_am_i.wav` (Tom), guardar en `ejemplos/` las fotos del Panteón, Trevi, el tranvía 28 en Alfama, el Vicolo del Cedro, Callao y Brașov, y borrar `c10_diario_del_viaje.wav`.
 - [ ] 4.2 Ejecutar el notebook en Colab con GPU y comprobar que los criterios 1 a 10 de la base siguen dando lo esperado con `donde`, que los criterios 2 a 4 de la Historia 3 dan lo esperado con las fotos reales, que el umbral de 25 km separa bien las fotos que aciertan del callejón, que el mapa queda en `salidas/` y que GeoCLIP cabe en la T4 con Whisper, Qwen y EasyOCR.
 
 ## Workflow follow-up

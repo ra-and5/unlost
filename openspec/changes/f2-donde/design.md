@@ -4,7 +4,7 @@
 
 Ver proposal.md, «Why». En `main` están la base y la carta. `atender(audio, perfil, imagen=None)` transcribe, el clasificador elige entre `carta`, `cinta`, `control`, `album` y `ninguna` (el control sustituyó a `preparar` el 08/12) con Qwen y un umbral de 0,7, y la carta se resuelve en `ver_carta`, que devuelve el texto, la foto marcada y su bloque del registro. Las salidas van a `salidas/` con `ruta_salida`, y los modelos se cargan la primera vez que hacen falta, detrás de funciones pequeñas que los tests sustituyen.
 
-Lo que el autor probó en local el 08/12 con GeoCLIP 1.3.0 (Python 3.12). `GeoCLIP().predict(ruta, top_k=3)` da 3 puntos y sus probabilidades. En CPU tarda 2 min 45 s por foto, y en Colab hay que pasar el modelo a `cuda`. El Panteón cayó a 0,6 km, Trevi a 2,2 km, la Puerta del Sol a 0,4 km, el tranvía 28 en Alfama a 0,8 km y un callejón genérico de Trastevere en Alemania, a 1.067 km. La probabilidad del primero siempre sale entre 0,006 y 0,012, así que no sirve para saber si fiarse.
+Lo que el autor probó en local el 08/12 con GeoCLIP 1.3.0 (Python 3.12). `GeoCLIP().predict(ruta, top_k=3)` da 3 puntos y sus probabilidades. En CPU tarda 2 min 45 s por foto, y en Colab hay que pasar el modelo a `cuda`. El Panteón cayó a 0,6 km, Trevi a 2,2 km y el tranvía 28 en Alfama a 0,8 km. Dos pruebas no valen. La de la Puerta del Sol (0,4 km) era la foto del azulejo con el nombre escrito, que CLIP puede leer, y la del callejón de Trastevere (1.067 km, en Alemania) era una captura del mapa de OpenStreetMap, no una foto. Las dos se cambiaron el 08/12. La probabilidad del primero siempre sale entre 0,006 y 0,012, así que no sirve para saber si fiarse.
 
 ## Goals / Non-Goals
 
@@ -49,7 +49,7 @@ Lo que el autor probó en local el 08/12 con GeoCLIP 1.3.0 (Python 3.12). `GeoCL
 
 ## Risks / Trade-offs
 
-- [Un sitio genérico con los 3 puntos juntos y lejos de verdad (seguro y equivocado)] → la regla no lo caza. Se enseña en el cuaderno como límite si el callejón de Trastevere sale así, y es la razón de pedir una foto de algo reconocible.
+- [Un sitio genérico con los 3 puntos juntos y lejos de verdad (seguro y equivocado)] → la regla no lo caza. Se enseña en el cuaderno como límite si el Vicolo del Cedro sale así, y es la razón de pedir una foto de algo reconocible.
 - [Las fotos famosas pueden estar en el entrenamiento de GeoCLIP y el acierto ser memoria] → se cuenta en el cuaderno (criterio 5), y la demo incluye fotos hechas por nosotros, no sacadas de internet.
 - [Nominatim cambia el campo del barrio según el país (en Roma «Rione IX Pigna» o «Municipio Roma I»)] → se toma el primero de la lista de la decisión 4 y se ajusta el orden con las respuestas reales en Colab.
 - [La política de Nominatim pide User-Agent propio y una consulta por segundo] → una consulta por petición, con un User-Agent genérico de la práctica, sin datos de nadie.
@@ -70,4 +70,4 @@ Se hace en la rama `f2-donde`, desde `main` con la carta ya unida, con los tests
 5. **El mapa, un PNG con `staticmap` y el fondo de OpenStreetMap** en `salidas/<audio>_<foto>.png`, y sin mapa si no hay red (decisión 5).
 6. **Las frases, plantillas fijas por idioma** (español e inglés, los de los perfiles), sin nada por sitio (decisión 6).
 7. **Sin foto no hay sitio.** Unlost pide la foto, como la carta.
-8. **Las fotos de la demo** son las que probó el autor (Panteón, Trevi, Puerta del Sol, tranvía 28 en Alfama y el callejón de Trastevere), con sus coordenadas reales en `ejemplos/donde.json` solo para enseñar los km en el cuaderno (decisión 9).
+8. **Las fotos de la demo** (cambiadas el 08/12) son cuatro de Wikimedia Commons con su autor y su licencia (Panteón, Trevi y Vicolo del Cedro con Lucía, tranvía 28 en Alfama con Tom) y dos nuestras que no están en internet (una azotea de Callao en Madrid y la ladera de Tâmpa en Brașov), con sus coordenadas reales en `ejemplos/donde.json` solo para enseñar los km en el cuaderno (decisión 9).

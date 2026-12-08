@@ -25,6 +25,7 @@ INSTALACION = "!pip install -q openai-whisper gTTS easyocr geoclip==1.3.0 static
 EJEMPLOS = Path("ejemplos") / "ejemplos.json"
 LIBRES = Path("ejemplos") / "libres.json"  # sin frase, el audio va sin la carpeta delante
 CARTA = Path("ejemplos") / "carta.json"
+DONDE = Path("ejemplos") / "donde.json"
 
 # Si en Colab no está la carpeta ejemplos/, se piden los audios y las fotos y se guardan ahí.
 SUBIR_EJEMPLOS = '''import os
@@ -48,14 +49,18 @@ if not os.path.isdir("ejemplos"):
 # vídeo si el ejemplo lo tiene), enseña lo que decidió, reproduce la respuesta,
 # que queda en salidas/, enseña la foto marcada si la hay y debajo su línea de
 # registro.jsonl. Con los colores esperados de una carta, los compara plato a
-# plato, en orden, porque el OCR puede leer mal alguna letra del nombre.
+# plato, en orden, porque el OCR puede leer mal alguna letra del nombre. Con el
+# sitio real de una foto de dónde estoy, enseña la foto y a cuántos km cae el
+# punto más probable.
 VER_EJEMPLO = '''import json
 from IPython.display import Audio, Image, display
 
 
-def ver_ejemplo(audio, perfil, esperado, imagen=None, colores=None):
+def ver_ejemplo(audio, perfil, esperado, imagen=None, colores=None, real=None):
     print("Pregunta")
     display(Audio(audio))
+    if real:
+        display(Image(filename=imagen, width=400))
     respuesta = atender(audio, PERFILES_DEMO[perfil], imagen=imagen)
     print(f"Oído: {respuesta.oido}")
     print(f"Elección: {respuesta.eleccion} (se esperaba {esperado})")
@@ -74,6 +79,9 @@ def ver_ejemplo(audio, perfil, esperado, imagen=None, colores=None):
             marca = "✓" if sale and sale["color"] == color else "✗"
             leido = f"{sale['nombre']}, {sale['color']}" if sale else "no leído"
             print(f"  {marca} {i + 1}. {nombre}: se esperaba {color}, sale {leido}")
+    if real and ultima.get("donde"):
+        punto = ultima["donde"]["puntos"][0]
+        print(f"El punto más probable cae a {distancia_km((punto['lat'], punto['lon']), real):.1f} km del sitio real")
     print("Registro")
     print(json.dumps(ultima, ensure_ascii=False, indent=2))
 '''
@@ -272,11 +280,12 @@ def celda_codigo(codigo: str) -> dict:
 
 
 def llamada_ver_ejemplo(audio: str, perfil: str, esperado: str, imagen: str | None = None,
-                        colores: list | None = None) -> str:
-    """Código de la celda de un ejemplo. La imagen y los colores solo se pasan si el ejemplo los tiene."""
+                        colores: list | None = None, real: list | None = None) -> str:
+    """Código de la celda de un ejemplo. La imagen, los colores y el sitio real solo se pasan si el ejemplo los tiene."""
     con_imagen = f", imagen={imagen!r}" if imagen else ""
     con_colores = f", colores={[tuple(c) for c in colores]!r}" if colores else ""
-    return f"ver_ejemplo({audio!r}, {perfil!r}, esperado={esperado!r}{con_imagen}{con_colores})"
+    con_real = f", real={tuple(real)!r}" if real else ""
+    return f"ver_ejemplo({audio!r}, {perfil!r}, esperado={esperado!r}{con_imagen}{con_colores}{con_real})"
 
 
 EMOJI = {"verde": "🟢", "amarillo": "🟡", "rojo": "🔴", "gris": "⚪"}
@@ -346,6 +355,43 @@ def celdas_de_la_carta(raiz: Path) -> list[dict]:
         "No es una carta, así que Unlost lo tiene que decir y pedir otra foto, sin inventarse platos."
     ))
     celdas.append(celda_codigo(llamada_ver_ejemplo(cartel["audio"], cartel["perfil"], "carta", cartel["imagen"])))
+    return celdas
+
+
+DONDE_INTRO = (
+    "## ¿Dónde estoy?\n\n"
+    "El viajero hace una foto de lo que tiene delante y pregunta dónde está, sin GPS. GeoCLIP da los 3 "
+    "puntos más probables de la foto. Si alguno de los otros dos cae a más de 25 km del primero, Unlost "
+    "duda y pide una foto de algo reconocible. Si no, Nominatim (OpenStreetMap) pone nombre al primer "
+    "punto, la ciudad y el barrio en el idioma del perfil, y el mapa con los 3 puntos queda en `salidas/`. "
+    "La probabilidad de GeoCLIP no sirve para dudar, porque sale baja siempre (de 0,006 a 0,012).\n\n"
+    "Las coordenadas reales de cada foto solo las usa este cuaderno, para decir a cuántos km cae el punto. "
+    "Unlost no las conoce."
+)
+DONDE_LIMITES = (
+    "### Límites de ¿Dónde estoy?\n\n"
+    "**Acierta la zona, no la calle.** GeoCLIP elige entre 100.000 puntos de su galería y se equivoca "
+    "en uno o dos km aunque acierte, así que Unlost dice el barrio y nunca el monumento más cercano.\n\n"
+    "**Con un sitio genérico se pierde.** Una calle sin nada propio, como el Vicolo del Cedro, se "
+    "parece a muchas otras. Si los 3 puntos caen lejos, Unlost duda. Si caen juntos pero en otro sitio, "
+    "dice un sitio equivocado sin dudar, y la regla de los 25 km no lo puede cazar.\n\n"
+    "**Las fotos famosas pueden estar en su entrenamiento.** GeoCLIP aprendió con millones de fotos de "
+    "internet con su posición, y las del Panteón, Trevi o el tranvía 28 son de Wikimedia Commons. "
+    "Acertarlas puede ser memoria. Por eso hay dos fotos nuestras, la de Callao y la de Brașov, que no "
+    "están en internet y GeoCLIP no ha podido ver al entrenarse."
+)
+
+
+def celdas_de_donde(raiz: Path) -> list[dict]:
+    """¿Dónde estoy?, una celda por foto con su crédito, y al final los límites (criterio 5)."""
+    celdas = [celda_markdown(DONDE_INTRO)]
+    for ejemplo in json.loads((raiz / DONDE).read_text(encoding="utf-8")):
+        credito = f"Foto de {ejemplo['credito']}." if ejemplo["credito"] else "Foto nuestra, que no está en internet."
+        celdas.append(celda_markdown(
+            f"#### Criterio {ejemplo['criterio']} · {ejemplo['sitio']} · {NOMBRES[ejemplo['perfil']]}\n\n{credito}"))
+        celdas.append(celda_codigo(llamada_ver_ejemplo(
+            ejemplo["audio"], ejemplo["perfil"], "donde", ejemplo["imagen"], real=ejemplo["real"])))
+    celdas.append(celda_markdown(DONDE_LIMITES))
     return celdas
 
 
@@ -427,6 +473,7 @@ def construir_notebook(raiz: Path = RAIZ) -> dict:
         )
 
     celdas += celdas_de_la_carta(raiz)
+    celdas += celdas_de_donde(raiz)
 
     celdas.append(
         celda_markdown(

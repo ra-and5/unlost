@@ -4,6 +4,7 @@ import types
 from pathlib import Path
 
 from exportar_notebook import (
+    DONDE,
     INSTALACION,
     CARTA,
     COMPARACION_EN_LA_ENTREGA,
@@ -484,3 +485,42 @@ def test_las_cartas_reales_cuentan_sus_limites(tmp_path):
 
 def test_la_instalacion_trae_geoclip_y_staticmap():
     assert "geoclip==1.3.0" in INSTALACION and "staticmap" in INSTALACION
+
+
+def ejemplos_donde():
+    return json.loads((RAIZ / DONDE).read_text(encoding="utf-8"))
+
+
+def test_donde_cada_foto_y_audio_existen_y_el_perfil_vale():
+    for ejemplo in ejemplos_donde():
+        assert (RAIZ / ejemplo["audio"]).is_file(), ejemplo["audio"]
+        assert (RAIZ / ejemplo["imagen"]).is_file(), ejemplo["imagen"]
+        assert ejemplo["perfil"] in PERFILES_DEMO
+        lat, lon = ejemplo["real"]
+        assert -90 <= lat <= 90 and -180 <= lon <= 180
+
+
+def test_donde_cubre_los_criterios_2_3_4_y_6_y_alfama_es_de_tom():
+    ejemplos = ejemplos_donde()
+    assert {e["criterio"] for e in ejemplos} == {2, 3, 4, 6}
+    assert [e["perfil"] for e in ejemplos if "Alfama" in e["sitio"]] == ["tom"]
+    assert {e["audio"] for e in ejemplos if e["perfil"] == "tom"} == {"ejemplos/c14_where_am_i.wav"}
+
+
+def test_donde_una_celda_por_foto_con_su_credito_y_los_limites(tmp_path):
+    celdas = leer_notebook(tmp_path)["cells"]
+    codigo = celdas_de_codigo({"cells": celdas})
+    texto = "".join("".join(c["source"]) for c in celdas if c["cell_type"] == "markdown")
+    for ejemplo in ejemplos_donde():
+        llamada = llamada_ver_ejemplo(ejemplo["audio"], ejemplo["perfil"], "donde", ejemplo["imagen"], real=ejemplo["real"])
+        assert codigo.count(llamada) == 1
+        assert (ejemplo["credito"] or "Foto nuestra, que no está en internet") in texto
+    # Criterio 5
+    for limite in ("Acierta la zona, no la calle", "Con un sitio genérico se pierde",
+                   "Las fotos famosas pueden estar en su entrenamiento"):
+        assert limite in texto
+
+
+def test_ver_ejemplo_con_sitio_real_dice_los_km():
+    assert "real=(41.8986, 12.4769)" in llamada_ver_ejemplo("a.wav", "lucia", "donde", "f.jpg", real=[41.8986, 12.4769])
+    assert "del sitio real" in VER_EJEMPLO
