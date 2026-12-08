@@ -4,6 +4,15 @@ import types
 from pathlib import Path
 
 from exportar_notebook import (
+    CARTA,
+    COMPARACION_EN_LA_ENTREGA,
+    construir_comparacion,
+    COMPARAR_MODELOS,
+    INSTALAR_4_BITS,
+    INTENTO_QWEN,
+    LIMITE_CLASIFICADOR_CIEGAS,
+    LIMITE_CLASIFICADOR_DEMO,
+    RESULTADO_COMPARACION,
     EJEMPLOS,
     LIBRES,
     ORDEN,
@@ -137,6 +146,7 @@ def test_ver_ejemplo_enseña_la_respuesta_y_su_linea_de_registro(tmp_path, monke
     reproducidos = []
     ipython = types.ModuleType("IPython.display")
     ipython.Audio = lambda ruta: ruta
+    ipython.Image = lambda filename: filename
     ipython.display = reproducidos.append
     monkeypatch.setitem(sys.modules, "IPython", types.ModuleType("IPython"))
     monkeypatch.setitem(sys.modules, "IPython.display", ipython)
@@ -149,7 +159,7 @@ def test_ver_ejemplo_enseña_la_respuesta_y_su_linea_de_registro(tmp_path, monke
         registro.write_text(json.dumps({"eleccion": "carta", "oido": "¿qué puedo comer aquí?"}) + "\n")
         return types.SimpleNamespace(
             oido="¿qué puedo comer aquí?", eleccion="carta",
-            texto="Vale, miro la carta.", audio="salidas/c1.mp3",
+            texto="Vale, miro la carta.", audio="salidas/c1.mp3", imagen_respuesta=None,
         )
 
     espacio = {"atender": atender_de_mentira, "PERFILES_DEMO": PERFILES_DEMO, "RUTA_REGISTRO": str(registro)}
@@ -242,3 +252,221 @@ def test_los_audios_se_piden_antes_del_primer_ejemplo(tmp_path):
     codigos = celdas_de_codigo(leer_notebook(tmp_path))
     primera_demo = next(i for i, c in enumerate(codigos) if c.startswith("ver_ejemplo("))
     assert SUBIR_EJEMPLOS in codigos[:primera_demo]
+
+
+def test_ningun_nombre_de_primer_nivel_se_repite_entre_archivos():
+    # En el notebook todo comparte espacio de nombres, y un nombre repetido
+    # pisaría al de un archivo anterior sin avisar.
+    import ast
+    from collections import defaultdict
+
+    donde = defaultdict(list)
+    for nombre in ORDEN:
+        for nodo in ast.parse((RAIZ / "unlost" / f"{nombre}.py").read_text(encoding="utf-8")).body:
+            if isinstance(nodo, (ast.FunctionDef, ast.ClassDef)):
+                donde[nodo.name].append(nombre)
+            elif isinstance(nodo, (ast.Assign, ast.AnnAssign)):
+                objetivos = nodo.targets if isinstance(nodo, ast.Assign) else [nodo.target]
+                donde.update({t.id: donde[t.id] + [nombre] for t in objetivos if isinstance(t, ast.Name)})
+    assert {n: a for n, a in donde.items() if len(a) > 1} == {}
+
+
+def carta():
+    return json.loads((RAIZ / CARTA).read_text(encoding="utf-8"))
+
+
+def ejemplos_de_la_carta():
+    c = carta()
+    return c["como_funciona"] + c["cartas_reales"] + [c["cartel"]]
+
+
+def test_existen_las_fotos_y_los_audios_de_la_carta():
+    for ejemplo in ejemplos_de_la_carta():
+        assert (RAIZ / ejemplo["audio"]).is_file(), ejemplo["audio"]
+        assert (RAIZ / ejemplo["imagen"]).is_file(), ejemplo["imagen"]
+        assert ejemplo["perfil"] in PERFILES_DEMO
+
+
+def test_como_funciona_con_la_carta_preparada_y_los_colores_decididos():
+    lucia, tom = carta()["como_funciona"]
+    assert lucia["imagen"] == tom["imagen"] == "ejemplos/carta_preparada.png"
+    assert (lucia["perfil"], lucia["audio"]) == ("lucia", "ejemplos/c11_que_puedo_pedir.wav")
+    assert (tom["perfil"], tom["audio"]) == ("tom", "ejemplos/c12_what_can_i_order.wav")
+    # Lo que decidió el autor el 07/12, plato a plato.
+    assert [c for _, c in lucia["esperado"]] == ["verde", "verde", "gris", "rojo", "amarillo", "rojo", "rojo"]
+    assert [c for _, c in tom["esperado"]] == ["verde", "verde", "verde", "verde", "amarillo", "amarillo", "rojo"]
+
+
+def test_las_cartas_reales_de_roma_y_el_cartel():
+    c = carta()
+    assert [(r["imagen"], r["perfil"]) for r in c["cartas_reales"]] == [
+        ("ejemplos/carta_rione_13.jpg", "lucia"), ("ejemplos/carta_rione_13.jpg", "tom"),
+        ("ejemplos/carta_da_enzo.jpg", "lucia"), ("ejemplos/carta_voglia_di_pizza.jpg", "lucia"),
+        ("ejemplos/carta_mama_eat.jpg", "lucia"),
+    ]
+    rione_tom = c["cartas_reales"][1]
+    assert rione_tom["audio"] == "ejemplos/c12_what_can_i_order.wav"
+    assert c["cartel"]["criterio"] == 9
+    assert c["cartel"]["imagen"] == "ejemplos/cartel_metro_roma.jpg"
+    assert c["cartel"]["audio"] == "ejemplos/c13_que_puedo_pedir_cartel.wav"
+
+
+def test_la_carta_en_el_notebook_en_dos_partes_y_el_cartel_al_final(tmp_path):
+    notebook = leer_notebook(tmp_path)
+    titulos = ["".join(c["source"]).splitlines()[0] for c in notebook["cells"] if c["cell_type"] == "markdown"]
+    inicio = titulos.index("## La carta sin sustos")
+    assert titulos[inicio + 1] == "### Cómo funciona"
+    assert "### Pruebas con cartas reales de Roma" in titulos
+    assert titulos.index("### Pruebas con cartas reales de Roma") < titulos.index("### Criterio 9 · Un cartel del metro")
+    textos = ["".join(c["source"]) for c in notebook["cells"]]
+    assert any("hecha por nosotros" in t for t in textos)
+    assert any("icono de hoja" in t for t in textos)
+
+
+def test_hay_una_celda_por_ejemplo_de_la_carta(tmp_path):
+    celdas = [c for c in celdas_de_seccion(leer_notebook(tmp_path), "## La carta sin sustos")
+              if c.startswith("ver_ejemplo(")]
+    assert len(celdas) == len(ejemplos_de_la_carta())
+    for celda, ejemplo in zip(celdas, ejemplos_de_la_carta()):
+        assert celda == llamada_ver_ejemplo(
+            ejemplo["audio"], ejemplo["perfil"], "carta", ejemplo["imagen"], ejemplo.get("esperado")
+        )
+
+
+def test_ver_ejemplo_enseña_la_foto_marcada_y_compara_los_colores(tmp_path, monkeypatch, capsys):
+    reproducidos = []
+    ipython = types.ModuleType("IPython.display")
+    ipython.Audio = lambda ruta: ("audio", ruta)
+    ipython.Image = lambda filename: ("imagen", filename)
+    ipython.display = reproducidos.append
+    monkeypatch.setitem(sys.modules, "IPython", types.ModuleType("IPython"))
+    monkeypatch.setitem(sys.modules, "IPython.display", ipython)
+
+    registro = tmp_path / "registro.jsonl"
+    platos = [{"nombre": "Carciof alla giudia", "color": "verde"}, {"nombre": "Tonnarelli", "color": "gris"}]
+    registro.write_text(json.dumps({"carta": {"platos": platos}}) + "\n")
+
+    def atender_de_mentira(audio, perfil, imagen=None):
+        return types.SimpleNamespace(oido="¿qué puedo pedir?", eleccion="carta", texto="Te recomiendo…",
+                                     audio="salidas/c11.mp3", imagen_respuesta="salidas/c11_carta.jpg")
+
+    espacio = {"atender": atender_de_mentira, "PERFILES_DEMO": PERFILES_DEMO, "RUTA_REGISTRO": str(registro)}
+    exec(VER_EJEMPLO, espacio)
+    esperado = [("Carciofi alla giudia", "verde"), ("Tonnarelli cacio e pepe", "verde"), ("Tiramisù", "rojo")]
+    espacio["ver_ejemplo"]("ejemplos/c11.wav", "lucia", esperado="carta", imagen="ejemplos/carta.png", colores=esperado)
+
+    assert ("imagen", "salidas/c11_carta.jpg") in reproducidos
+    salida = capsys.readouterr().out
+    assert "Colores (2 platos leídos, 3 esperados)" in salida
+    assert "✓ 1. Carciofi alla giudia: se esperaba verde, sale Carciof alla giudia, verde" in salida
+    assert "✗ 2. Tonnarelli cacio e pepe: se esperaba verde, sale Tonnarelli, gris" in salida
+    assert "✗ 3. Tiramisù: se esperaba rojo, sale no leído" in salida
+
+
+def test_la_celda_pasa_los_colores_esperados():
+    assert llamada_ver_ejemplo("ejemplos/c11.wav", "lucia", "carta", "ejemplos/c.png", [["A", "verde"]]) == (
+        "ver_ejemplo('ejemplos/c11.wav', 'lucia', esperado='carta', imagen='ejemplos/c.png', colores=[('A', 'verde')])"
+    )
+
+
+def test_el_intento_con_qwen_va_antes_de_los_ejemplos_de_la_carta(tmp_path):
+    celdas = leer_notebook(tmp_path)["cells"]
+    textos = ["".join(c["source"]) for c in celdas]
+    intento = textos.index(INTENTO_QWEN)
+    primer_ejemplo = next(i for i, t in enumerate(textos) if "carta_preparada.png" in t and t.startswith("ver_ejemplo("))
+    como_funciona = next(i for i, t in enumerate(textos) if t.startswith("### Cómo funciona"))
+    assert como_funciona < intento < primer_ejemplo
+    for fallo in ("De 7 platos devolvió 3", "contiene frutta a guscio", "le puso «no dice»", "casi al azar"):
+        assert fallo in INTENTO_QWEN
+
+
+def test_la_comparacion_de_modelos_no_va_en_el_cuaderno_de_entrega(tmp_path):
+    entrega = leer_notebook(tmp_path)
+    codigos = celdas_de_codigo(entrega)
+    assert not any("comparar_modelos(" in c or "bitsandbytes" in c for c in codigos)
+    textos = ["".join(c["source"]) for c in entrega["cells"] if c["cell_type"] == "markdown"]
+    assert COMPARACION_EN_LA_ENTREGA in textos
+    assert "cuadernos/comparar_modelos.ipynb" in COMPARACION_EN_LA_ENTREGA
+
+
+def test_el_cuaderno_aparte_lleva_el_codigo_y_la_comparacion(tmp_path):
+    ruta = exportar(tmp_path / "comparar_modelos.ipynb", construir=construir_comparacion)
+    codigos = celdas_de_codigo(json.loads(ruta.read_text(encoding="utf-8")))
+    for nombre in ORDEN:  # todo el código de unlost, para que el cuaderno funcione solo
+        assert sin_imports_internos((RAIZ / "unlost" / f"{nombre}.py").read_text(encoding="utf-8")) in codigos
+    assert codigos[-3:] == [SUBIR_EJEMPLOS, INSTALAR_4_BITS, COMPARAR_MODELOS + "\n\ncomparar_modelos()\n"]
+
+
+def test_comparar_modelos_saca_aciertos_y_tiempo_de_carga(monkeypatch, capsys):
+    # Con modelos de mentira: el «bueno» lee la carta como la tabla de frases y
+    # el «malo» no aclara nada. El OCR es el de verdad de la carta preparada.
+    import unlost.asistente as asistente
+    import unlost.carta as carta_
+    import unlost.lectura_carta as lectura
+    from datos_ocr import OCR_CARTA_PREPARADA
+    from unlost.frases_carta import lo_que_dice
+
+    monkeypatch.chdir(RAIZ)
+    espacio = {n: getattr(lectura, n) for n in dir(lectura) if not n.startswith("__")}
+    espacio.update({n: getattr(asistente, n) for n in dir(asistente) if not n.startswith("__")})
+    espacio.update({n: getattr(carta_, n) for n in dir(carta_) if not n.startswith("__")})
+
+    def extraer(textos, buscadas, notas=()):
+        if espacio["_llm"] == "malo":
+            return {"platos": []}
+        notas = ["Nessun piatto contiene frutta a guscio, tranne il n 7 ."]
+        platos = []
+        for t in textos:
+            dato = {}
+            for r in buscadas:
+                dice, cita = lo_que_dice(t, r)
+                if dice == "no dice" and r == "frutos secos" and not t.startswith("7"):
+                    dice, cita = "apto", notas[0]
+                dato[r] = {"dice": dice, "cita": cita}
+            platos.append(dato)
+        return {"idioma": "it", "platos": platos}
+
+    def sin_red(de, a):
+        raise OSError("sin red")
+
+    espacio.update({
+        "leer_texto": lambda imagen: list(OCR_CARTA_PREPARADA),
+        "pedir_a_la_web": sin_red, "_llm": None,
+        "PERFILES_DEMO": PERFILES_DEMO,
+    })
+    exec(COMPARAR_MODELOS, espacio)
+    espacio["extraer_con_qwen"] = extraer  # Qwen de mentira en lugar del de la celda
+    cargados = []
+
+    def cargar(nombre, en_4_bits):
+        cargados.append((nombre, en_4_bits))
+        return "bueno" if "7B" in nombre else "malo"
+
+    filas = espacio["comparar_modelos"](cargar=cargar)
+
+    assert cargados == [("Qwen/Qwen2.5-1.5B-Instruct", False), ("Qwen/Qwen2.5-3B-Instruct", False),
+                        ("Qwen/Qwen2.5-7B-Instruct", True)]
+    assert [(etiqueta, aciertos) for etiqueta, aciertos, _ in filas] == [
+        # Todo gris acierta solo las tagliatelle de Lucía, que tienen que salir grises.
+        ("Qwen2.5-1.5B", [1, 0]), ("Qwen2.5-3B", [1, 0]), ("Qwen2.5-7B en 4 bits", [7, 7])]
+    assert espacio["_llm"] is None  # al acabar, la base vuelve a cargar su modelo
+    salida = capsys.readouterr().out
+    assert "| Modelo | lucia, aciertos de 7 | tom, aciertos de 7 | Carga (s) |" in salida
+    assert "| Qwen2.5-7B en 4 bits | 7 | 7 |" in salida
+
+
+def test_los_limites_del_clasificador_van_en_el_texto_del_cuaderno(tmp_path):
+    textos = ["".join(c["source"]) for c in leer_notebook(tmp_path)["cells"] if c["cell_type"] == "markdown"]
+    demo = next(t for t in textos if t.startswith("## Demo"))
+    ciegas = next(t for t in textos if t.startswith("## Prueba a ciegas"))
+    assert LIMITE_CLASIFICADOR_DEMO in demo and "Mira mi maleta" in LIMITE_CLASIFICADOR_DEMO
+    assert LIMITE_CLASIFICADOR_CIEGAS in ciegas and "libre_2" in LIMITE_CLASIFICADOR_CIEGAS
+
+
+def test_la_comparacion_lleva_el_resultado_de_colab_y_explica_el_cero_de_tom(tmp_path):
+    textos = ["".join(c["source"]) for c in leer_notebook(tmp_path)["cells"] if c["cell_type"] == "markdown"]
+    comparacion = next(t for t in textos if t.startswith("#### Comparación de modelos"))
+    assert RESULTADO_COMPARACION in comparacion
+    for dato in ("| Qwen2.5-1.5B | 1 | 0 | 7 |", "| Qwen2.5-3B | 3 | 0 | 108 |", "| Qwen2.5-7B en 4 bits | 2 | 0 | 406 |",
+                 "Por qué Tom saca 0", "Un modelo mayor no arregla la lectura"):
+        assert dato in RESULTADO_COMPARACION
