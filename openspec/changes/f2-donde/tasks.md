@@ -17,7 +17,7 @@ Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `sc
 ## 3. Demo y documentación
 
 - [x] 3.1 `ejemplos/donde.json` con las fotos, los audios, el perfil y las coordenadas reales, y la parte de «¿Dónde estoy?» del cuaderno con la foto, el mapa, los km al sitio real y los límites del criterio 5 (decisión 9, supuesto 8). Hecho cuando `tests/test_exportar.py` pasa (los archivos de cada ejemplo existen, una celda por ejemplo y el texto de los límites está).
-- [ ] 3.2 README, `docs/guia.md`, `docs/decisiones.md` y el contexto de `openspec/config.yaml` con «¿Dónde estoy?» en lugar del álbum (qué hace, las piezas, la regla de duda, el nombre con Nominatim y lo que no hace). Hecho cuando la guía tiene su apartado, decisiones.md tiene las decisiones de este cambio con las opciones descartadas y ningún documento nombra el álbum como funcionalidad.
+- [x] 3.2 README, `docs/guia.md`, `docs/decisiones.md` y el contexto de `openspec/config.yaml` con «¿Dónde estoy?» en lugar del álbum (qué hace, las piezas, la regla de duda, el nombre con Nominatim y lo que no hace). Hecho cuando la guía tiene su apartado, decisiones.md tiene las decisiones de este cambio con las opciones descartadas y ningún documento nombra el álbum como funcionalidad.
 
 ## 4. Comprobación a mano (la marca el autor)
 
