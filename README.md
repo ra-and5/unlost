@@ -14,7 +14,7 @@ Cuando viajas a un país cuyo idioma no conoces, lo difícil no es traducir. Lo 
 
 | Funcionalidad | Qué le preguntas | Qué te responde |
 |---|---|---|
-| **La carta sin sustos** | "¿Qué puedo pedir?", mirando una carta en cualquier idioma | Cada plato recuadrado en verde, amarillo o rojo según tus alergias y tu dieta, con el precio en tu moneda |
+| **La carta sin sustos** | "¿Qué puedo pedir?", mirando una carta en cualquier idioma | Cada plato recuadrado en verde, amarillo o rojo según tus alergias, tu dieta y tu presupuesto, en gris con la pregunta para el camarero si la carta no lo aclara, y el precio en tu moneda. Por voz, los platos típicos que puedes comer |
 | **Tu maleta en la cinta** | "¿Ya sale la mía?", mirando la cinta de equipajes | Tu maleta recuadrada en el vídeo en cuanto aparece, y un aviso por voz |
 | **El control de seguridad** | "¿Está todo en la bandeja?", al dejarla en el escáner y al recogerla | Cada objeto de la bandeja en verde si sigue ahí y en rojo si falta, y un aviso por voz de lo que te dejas |
 | **Álbum del viaje** | "Hazme el diario", con las fotos del viaje | Cada foto con su etiqueta (museo, playa, comida) y el diario del viaje montado |
@@ -29,11 +29,12 @@ Cada funcionalidad se escribe primero como una historia con criterios de aceptac
 | `openspec/specs/` | Lo que Unlost ya hace, una carpeta por capacidad |
 | `openspec/changes/` | Lo que se está construyendo, un cambio por carpeta |
 | `unlost/` y `tests/` | El código, un archivo por pieza, y sus tests |
-| `ejemplos/` | Los audios de la demo, con lo que debería elegir Unlost en cada uno |
+| `ejemplos/` | Los audios y las fotos de la demo, con lo que debería salir en cada uno |
+| `docs/` | La guía, explicada desde cero, y las decisiones, una fila por cada una |
 | `salidas/` | La respuesta hablada de cada petición, con el nombre de su audio. Se genera al ejecutar y no se sube |
-| `scripts/exportar_notebook.py` | Junta el código en el notebook que se entrega, `entrega/unlost.ipynb` |
+| `scripts/exportar_notebook.py` | Junta el código en el notebook que se entrega, `entrega/unlost.ipynb`, y en `cuadernos/comparar_modelos.ipynb`, la comparación de modelos, que no se entrega |
 
-Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](docs/guia.md).
+Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](docs/guia.md). Cada decisión, con lo que aprendimos y las pruebas que salieron mal, en [decisiones](docs/decisiones.md).
 
 ## Estado
 
@@ -42,7 +43,7 @@ Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](doc
 | Reglas del proyecto y flujo de trabajo | ✅ |
 | Base (perfil, elegir funcionalidad, voz, registro y notebook de entrega) | ✅ Hecha, con tests y probada en Colab |
 | Cambio común (el clasificador elige entre `carta`, `cinta`, `preparar` y `album`, `atender` recibe la imagen de las gafas y cada respuesta queda en `salidas/`) | ✅ Hecho con tests, probado en Colab y archivado, con 8 de 9 criterios y 3 de 5 a ciegas. «Mira mi maleta» sale cinta en vez de duda y queda como límite conocido |
-| La carta sin sustos | Pendiente |
+| La carta sin sustos | ✅ Hecha con tests en la rama `f1-carta`. Las frases claras de la carta las lee el código con una tabla en seis idiomas, porque Qwen 1.5B no sabía leerlas, y también entiende los alérgenos por números con su leyenda al pie. El notebook la enseña en dos partes, con una carta preparada por nosotros y con cuatro cartas reales de Roma. Falta probarla en Colab |
 | Cambio del control (`preparar` pasa a ser `control`, 08/12) | Hecho con tests. Faltan sus audios y probarlo en Colab |
 | Tu maleta en la cinta, el control de seguridad y álbum del viaje | Pendientes |
 

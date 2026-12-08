@@ -47,10 +47,10 @@ PREGUNTA = (
     + "Responde solo con una palabra: carta, cinta, control, album o ninguna."
 )
 
-_llm = None  # (tokenizador, modelo), se carga la primera vez que hace falta
+_llm = None  # (tokenizador, modelo), se carga la primera vez que hace falta y lo comparte la carta
 
 
-def _cargar_llm():
+def cargar_llm():
     global _llm
     if _llm is None:
         # Import aquí dentro para que el resto de Unlost se pueda usar y probar
@@ -79,7 +79,7 @@ def logprobs_llm(frase: str) -> dict:
     No genera texto, mira cuánto espera el primer token de cada opción justo después."""
     import torch
 
-    tokenizador, modelo = _cargar_llm()
+    tokenizador, modelo = cargar_llm()
     conversacion = [
         {"role": "system", "content": PREGUNTA},
         {"role": "user", "content": frase},
