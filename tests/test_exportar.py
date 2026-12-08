@@ -89,7 +89,7 @@ def test_hay_un_ejemplo_por_criterio_del_1_al_7_y_el_10():
 
 
 def test_cada_funcionalidad_tiene_su_ejemplo():
-    assert {e["esperado"] for e in ejemplos()} >= {"carta", "cinta", "preparar", "album"}
+    assert {e["esperado"] for e in ejemplos()} >= {"carta", "cinta", "control", "album"}
 
 
 def test_ya_no_quedan_ejemplos_del_timo():
@@ -99,7 +99,7 @@ def test_ya_no_quedan_ejemplos_del_timo():
     assert not audios & {"c2_me_estan_timando.wav", "c2_pagando_de_mas.wav", "c6_merece_la_pena.wav"}
 
 
-def test_criterio_6_duda_entre_cinta_y_preparar():
+def test_criterio_6_duda_entre_cinta_y_control():
     (criterio_6,) = [e for e in ejemplos() if e["criterio"] == 6]
     assert criterio_6["frase"] == "Mira mi maleta"
     assert criterio_6["esperado"] == "duda"
@@ -205,8 +205,9 @@ def test_hay_una_celda_por_audio_libre_en_la_prueba_a_ciegas(tmp_path):
 def test_la_prueba_a_ciegas_usa_las_opciones_nuevas():
     # Supuesto 4 del design. «Me están choriendo» ya no tiene funcionalidad, y
     # libre_5, «¿Está bien el precio que me cobra por este plato?», es de la
-    # carta ahora que no existe el timo.
-    assert [l["esperado"] for l in libres()] == ["carta", "ninguna", "preparar", "ninguna", "carta"]
+    # carta ahora que no existe el timo. libre_3 pide preparar la maleta, y
+    # desde que el control sustituye a preparar lo correcto es ninguna.
+    assert [l["esperado"] for l in libres()] == ["carta", "ninguna", "ninguna", "ninguna", "carta"]
 
 
 def colab_de_mentira(monkeypatch, subidos):
