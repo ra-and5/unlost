@@ -89,7 +89,7 @@ def test_hay_un_ejemplo_por_criterio_del_1_al_7_y_el_10():
 
 
 def test_cada_funcionalidad_tiene_su_ejemplo():
-    assert {e["esperado"] for e in ejemplos()} >= {"carta", "cinta", "control", "album"}
+    assert {e["esperado"] for e in ejemplos()} >= {"carta", "cinta", "control", "donde"}
 
 
 def test_ya_no_quedan_ejemplos_del_timo():

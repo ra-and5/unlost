@@ -2,7 +2,7 @@
 
 ## Context
 
-Ver proposal.md, «Why». En `main` están la base y la carta. `atender(audio, perfil, imagen=None)` transcribe, el clasificador elige entre `carta`, `cinta`, `preparar`, `album` y `ninguna` con Qwen y un umbral de 0,7, y la carta se resuelve en `ver_carta`, que devuelve el texto, la foto marcada y su bloque del registro. Las salidas van a `salidas/` con `ruta_salida`, y los modelos se cargan la primera vez que hacen falta, detrás de funciones pequeñas que los tests sustituyen.
+Ver proposal.md, «Why». En `main` están la base y la carta. `atender(audio, perfil, imagen=None)` transcribe, el clasificador elige entre `carta`, `cinta`, `control`, `album` y `ninguna` (el control sustituyó a `preparar` el 08/12) con Qwen y un umbral de 0,7, y la carta se resuelve en `ver_carta`, que devuelve el texto, la foto marcada y su bloque del registro. Las salidas van a `salidas/` con `ruta_salida`, y los modelos se cargan la primera vez que hacen falta, detrás de funciones pequeñas que los tests sustituyen.
 
 Lo que el autor probó en local el 08/12 con GeoCLIP 1.3.0 (Python 3.12). `GeoCLIP().predict(ruta, top_k=3)` da 3 puntos y sus probabilidades. En CPU tarda 2 min 45 s por foto, y en Colab hay que pasar el modelo a `cuda`. El Panteón cayó a 0,6 km, Trevi a 2,2 km, la Puerta del Sol a 0,4 km, el tranvía 28 en Alfama a 0,8 km y un callejón genérico de Trastevere en Alemania, a 1.067 km. La probabilidad del primero siempre sale entre 0,006 y 0,012, así que no sirve para saber si fiarse.
 

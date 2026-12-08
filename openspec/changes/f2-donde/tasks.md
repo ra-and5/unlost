@@ -4,7 +4,7 @@ Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `sc
 
 ## 1. Clasificador
 
-- [ ] 1.1 `album` pasa a `donde` en `unlost/clasificador.py` (opciones, pregunta al LLM, ejemplos resueltos y mensajes) y en `ejemplos/ejemplos.json`, con el criterio 10 como «¿Dónde estoy?» y un ejemplo nuevo de Tom con «Where am I?» (decisión 7, supuesto 1). Hecho cuando `tests/test_clasificador.py` y `tests/test_asistente.py` pasan con `donde` en lugar de `album`, los mensajes nuevos en español y en inglés, y ninguna aparición de `album` en `unlost/` ni en `tests/`.
+- [x] 1.1 Las opciones de partida son `carta`, `cinta`, `control` y `album` (las deja así el cambio `control-en-vez-de-preparar`, unido el 08/12), y `album` pasa a `donde` en `unlost/clasificador.py` (opciones, pregunta al LLM, ejemplos resueltos y mensajes) y en `ejemplos/ejemplos.json`, con el criterio 10 como «¿Dónde estoy?» (Lucía) y otro con «Where am I?» (Tom) (decisión 7, supuesto 1). La spec quita «Elegir la funcionalidad por la frase», que deja el control, y la añade como «Elegir la funcionalidad por lo que pide el viajero». Hecho cuando `tests/test_clasificador.py` y `tests/test_asistente.py` pasan con `donde` en lugar de `album` (con sus tokens de Qwen, `don` · `de`), los mensajes nuevos en español y en inglés, ninguna aparición de `album` en `unlost/` ni en `tests/`, los audios `c10_donde_estoy.wav` y `c14_where_am_i.wav` en `ejemplos/` y `openspec validate f2-donde --strict` en verde.
 
 ## 2. Dónde estoy
 
@@ -25,6 +25,8 @@ Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `sc
 - [ ] 4.2 Ejecutar el notebook en Colab con GPU y comprobar que los criterios 1 a 10 de la base siguen dando lo esperado con `donde`, que los criterios 2 a 4 de la Historia 3 dan lo esperado con las fotos reales, que el umbral de 25 km separa bien las fotos que aciertan del callejón, que el mapa queda en `salidas/` y que GeoCLIP cabe en la T4 con Whisper, Qwen y EasyOCR.
 
 ## Workflow follow-up
+
+- Archivar antes `control-en-vez-de-preparar`, porque la spec de este cambio quita el requisito que añade el control.
 
 - Abrir el PR de `f2-donde` a `main` para que lo revise Nikolas.
 - Archivar el cambio cuando 4.2 esté marcada y el PR unido.
