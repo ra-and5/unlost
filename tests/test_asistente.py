@@ -14,12 +14,12 @@ LUCIA = PERFILES_DEMO["lucia"]  # español
 TOM = PERFILES_DEMO["tom"]      # inglés
 
 SEGURIDADES = {
-    "carta": {"carta": 0.90, "cinta": 0.03, "preparar": 0.03, "album": 0.02, "ninguna": 0.02},
-    "cinta": {"carta": 0.02, "cinta": 0.85, "preparar": 0.08, "album": 0.02, "ninguna": 0.03},
-    "preparar": {"carta": 0.02, "cinta": 0.03, "preparar": 0.90, "album": 0.02, "ninguna": 0.03},
-    "album": {"carta": 0.02, "cinta": 0.02, "preparar": 0.02, "album": 0.89, "ninguna": 0.05},
-    "ninguna": {"carta": 0.04, "cinta": 0.04, "preparar": 0.04, "album": 0.03, "ninguna": 0.85},
-    "duda": {"carta": 0.02, "cinta": 0.48, "preparar": 0.45, "album": 0.02, "ninguna": 0.03},
+    "carta": {"carta": 0.90, "cinta": 0.03, "control": 0.03, "album": 0.02, "ninguna": 0.02},
+    "cinta": {"carta": 0.02, "cinta": 0.85, "control": 0.08, "album": 0.02, "ninguna": 0.03},
+    "control": {"carta": 0.02, "cinta": 0.03, "control": 0.90, "album": 0.02, "ninguna": 0.03},
+    "album": {"carta": 0.02, "cinta": 0.02, "control": 0.02, "album": 0.89, "ninguna": 0.05},
+    "ninguna": {"carta": 0.04, "cinta": 0.04, "control": 0.04, "album": 0.03, "ninguna": 0.85},
+    "duda": {"carta": 0.02, "cinta": 0.48, "control": 0.45, "album": 0.02, "ninguna": 0.03},
 }
 
 
@@ -76,10 +76,10 @@ def test_criterio_2_cinta(tmp_path):
     assert respuesta.texto == "Vale, miro la cinta hasta que salga tu maleta."
 
 
-@pytest.mark.parametrize("frase", ["preparar la mochila", "preparar la maleta"])
-def test_criterio_3_preparar(frase, tmp_path):
-    respuesta, _ = pedir(frase, "preparar", LUCIA, tmp_path)
-    assert respuesta.eleccion == "preparar"
+@pytest.mark.parametrize("frase", ["mira la bandeja", "¿está todo en la bandeja?"])
+def test_criterio_3_control(frase, tmp_path):
+    respuesta, _ = pedir(frase, "control", LUCIA, tmp_path)
+    assert respuesta.eleccion == "control"
 
 
 def test_criterio_4_carta_en_ingles(tmp_path):
@@ -93,7 +93,7 @@ def test_criterio_5_ninguna(tmp_path):
     respuesta, _ = pedir("¿qué tiempo hace mañana?", "ninguna", LUCIA, tmp_path)
     assert respuesta.eleccion == "ninguna"
     assert respuesta.texto.startswith("Eso no lo sé hacer.")
-    for cosa in ("carta", "cinta", "maleta", "diario"):
+    for cosa in ("carta", "cinta", "maleta", "bandeja", "diario"):
         assert cosa in respuesta.texto
 
 
@@ -102,7 +102,7 @@ def test_criterio_6_duda(tmp_path):
     assert respuesta.eleccion == "duda"
     assert respuesta.texto == (
         "No estoy seguro de lo que me pides. "
-        "¿Quieres que mire si ya sale tu maleta o que mire qué te falta en la maleta?"
+        "¿Quieres que mire si ya sale tu maleta o que mire si está todo en tu bandeja?"
     )
 
 
@@ -111,10 +111,10 @@ def test_criterio_7_transcribe_en_espanol(tmp_path):
     assert modelos.idioma_transcripcion == "es"
 
 
-def test_me_falta_algo_para_el_viaje_es_preparar(tmp_path):
+def test_me_he_dejado_algo_en_la_bandeja_es_control(tmp_path):
     # La frase del ejemplo del criterio 7 en la demo (supuesto 2 del design).
-    respuesta, _ = pedir("¿Me falta algo para el viaje a Roma?", "preparar", LUCIA, tmp_path)
-    assert respuesta.eleccion == "preparar"
+    respuesta, _ = pedir("¿Me he dejado algo en la bandeja?", "control", LUCIA, tmp_path)
+    assert respuesta.eleccion == "control"
 
 
 def test_criterio_8_registro(tmp_path):

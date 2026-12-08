@@ -225,9 +225,9 @@ def comparar_modelos(imagen="ejemplos/carta_preparada.png", modelos=MODELOS_A_CO
 # se tocan en la rama de la carta.
 LIMITE_CLASIFICADOR_DEMO = (
     "**Límite conocido del clasificador.** El criterio 6, «Mira mi maleta», sale cinta con seguridad 1,00 "
-    "en vez de duda entre la cinta y preparar. Un LLM pequeño puede equivocarse con mucha seguridad, y el "
+    "en vez de duda entre la cinta y el control. Un LLM pequeño puede equivocarse con mucha seguridad, y el "
     "umbral solo frena los errores con poca. No ajustamos la pregunta al caso que se evalúa. Se arreglaría "
-    "mirando la foto (el aeropuerto o la cama), y queda apuntado en el registro con sus números."
+    "mirando la foto (la cinta o la bandeja), y queda apuntado en el registro con sus números."
 )
 LIMITE_CLASIFICADOR_CIEGAS = (
     "**Límite conocido del clasificador.** libre_2 («Me están choriendo») y libre_4 («¿Eres del Barça o del "

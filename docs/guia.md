@@ -1,6 +1,6 @@
 # Guía de Unlost
 
-Para Rares y Nikolas. Qué hay hecho, por qué está así, cómo estudiarlo y cómo seguir. Escrita el 03/12/2026 y puesta al día el 07/12. La base está terminada y se probó en Colab con los modelos de verdad en tres vueltas, con 12 de 14 ejemplos bien al final (§6). El 06/12 se le hizo el cambio común, con las cuatro funcionalidades en el clasificador, la imagen de las gafas en `atender` y las respuestas en `salidas/`.
+Para Rares y Nikolas. Qué hay hecho, por qué está así, cómo estudiarlo y cómo seguir. Escrita el 03/12/2026 y puesta al día el 08/12. La base está terminada y se probó en Colab con los modelos de verdad en tres vueltas, con 12 de 14 ejemplos bien al final (§6). El 06/12 se le hizo el cambio común, con las cuatro funcionalidades en el clasificador, la imagen de las gafas en `atender` y las respuestas en `salidas/`. El 08/12 la opción `preparar` pasó a ser `control`, el control de seguridad, que es lo que aprobó el profesor para Nikolas.
 
 ## Índice
 
@@ -26,7 +26,7 @@ Tendrá **cuatro funcionalidades, dos cada uno** (elegidas el 04/12):
 |---|---|---|
 | **La carta sin sustos** | Miras una carta en otro idioma y te marca cada plato en verde, amarillo o rojo según tus alergias, tu dieta y tu presupuesto | OCR + traducción + LLM |
 | **Tu maleta en la cinta** | En la cinta de equipajes, te avisa cuando sale tu maleta. Con **vídeo** | OWL + CLIP |
-| **Haz la maleta** | Miras tus cosas encima de la cama y te dice qué falta y qué no puede ir en cabina | OWL (detector de vocabulario abierto) |
+| **El control de seguridad** | Miras la bandeja al dejarla en el escáner y al recogerla, y te dice si falta algo | OWLv2 (detector de vocabulario abierto), por texto y por imagen |
 | **Álbum del viaje** | Etiqueta cada foto del viaje (museo, playa, comida) y monta el diario | CLIP (+ spaCy) |
 
 **Ninguna está hecha todavía.** Lo que hay es **la base** que todas necesitan.
@@ -131,7 +131,7 @@ unlost/
 
 > Como viajero, quiero que Unlost entienda qué le pido para no tener que buscar cada función ni hablarle con palabras exactas.
 
-Tiene 10 criterios de aceptación (están en `openspec/specs/`). En resumen, que Unlost elija bien entre la carta, la cinta, preparar la maleta y el álbum, también en inglés, que diga «eso no lo sé hacer» cuando no toca, que pregunte cuando la frase vale para dos cosas, que oiga y hable en tu idioma y que deje registro de todo.
+Tiene 10 criterios de aceptación (están en `openspec/specs/`). En resumen, que Unlost elija bien entre la carta, la cinta, el control de seguridad y el álbum, también en inglés, que diga «eso no lo sé hacer» cuando no toca, que pregunte cuando la frase vale para dos cosas, que oiga y hable en tu idioma y que deje registro de todo.
 
 ### El recorrido de una petición
 
@@ -153,7 +153,7 @@ Ocho campos, y cada uno está porque alguna pieza lo lee.
 |---|---|
 | `idioma` | Whisper (para oír) y gTTS (para hablar) |
 | `moneda`, `alergias`, `dieta`, `presupuesto_plato` | La carta |
-| `destino`, `dias`, `equipaje` | Haz la maleta |
+| `destino`, `dias`, `equipaje` | El contexto del viaje, para las funcionalidades que lo necesiten |
 
 Si el idioma no es `es` o `en`, o el equipaje no es `cabina` o `facturada`, el perfil se rechaza con un error que dice qué está mal.
 
@@ -177,17 +177,17 @@ Para la demo hay **dos viajeros inventados**, a propósito muy distintos. Con la
 
 Esto es **la lógica del medio** de la base. Va en dos pasos, y la idea clave es que **el LLM interpreta y el código decide**.
 
-**Paso 1, el LLM puntúa.** A un LLM pequeño (**Qwen2.5-1.5B-Instruct**) se le hace una pregunta cerrada, «¿qué pide el viajero? carta, cinta, preparar, album o ninguna», con la frase del viajero. **No le dejamos escribir la respuesta.** Miramos cuánto espera el modelo el primer trozo (*token*) de cada una de las cinco palabras como respuesta (eso es la *log-probabilidad*) y lo convertimos en porcentajes que suman 100 % (eso es el *softmax*).
+**Paso 1, el LLM puntúa.** A un LLM pequeño (**Qwen2.5-1.5B-Instruct**) se le hace una pregunta cerrada, «¿qué pide el viajero? carta, cinta, control, album o ninguna», con la frase del viajero. **No le dejamos escribir la respuesta.** Miramos cuánto espera el modelo el primer trozo (*token*) de cada una de las cinco palabras como respuesta (eso es la *log-probabilidad*) y lo convertimos en porcentajes que suman 100 % (eso es el *softmax*).
 
-**Por qué solo el primer token.** Al principio sumábamos los de toda la palabra. Para Qwen, `album` es un token y `preparar` son tres (`pre`, `par`, `ar`), y tras la primera prueba en Colab del 06/12 pensamos que la suma castigaba a las palabras largas. La segunda vuelta lo desmintió. Sumando y con el primer token salieron las mismas seguridades, así que la suma no castigaba a las largas y el fallo venía de otro sitio. Nos quedamos con el primer token porque es más simple. Basta con una sola pasada del modelo en vez de una por opción. Las cinco opciones empiezan por tokens distintos (`cart`, `c`, `pre`, `album`, `ning`), así que el primero basta para distinguirlas, y el código avisa si un día dos empiezan igual.
+**Por qué solo el primer token.** Al principio sumábamos los de toda la palabra. Para Qwen, `album` es un token y `preparar`, la opción de entonces, eran tres (`pre`, `par`, `ar`), y tras la primera prueba en Colab del 06/12 pensamos que la suma castigaba a las palabras largas. La segunda vuelta lo desmintió. Sumando y con el primer token salieron las mismas seguridades, así que la suma no castigaba a las largas y el fallo venía de otro sitio. Nos quedamos con el primer token porque es más simple. Basta con una sola pasada del modelo en vez de una por opción. Las cinco opciones empiezan por tokens distintos (`cart`, `c`, `control`, `album`, `ning`), así que el primero basta para distinguirlas, y el código avisa si un día dos empiezan igual.
 
-**Ejemplos resueltos (few-shot).** La pregunta lleva diez frases ya resueltas, dos por opción (una en español y otra en inglés), que están en `EJEMPLOS_PREGUNTA`. Enseñan al modelo las dos fronteras que más fallaban. «Estoy en el aeropuerto y todavía no veo mi maleta» es cinta y «Estoy haciendo la maleta para Londres, ¿se me olvida algo?» es preparar, aunque las dos hablen de la maleta. «¿Dónde puedo cenar cerca del hotel?» es ninguna y «¿Cuál de estos platos no lleva lactosa?» es carta, aunque las dos hablen de comer. Ninguna es una frase de la demo ni de la prueba a ciegas, y un test lo comprueba, porque si no le estaríamos dando al modelo la respuesta de lo que evaluamos.
+**Ejemplos resueltos (few-shot).** La pregunta lleva diez frases ya resueltas, dos por opción (una en español y otra en inglés), que están en `EJEMPLOS_PREGUNTA`. Enseñan al modelo las dos fronteras que más fallaban. «Estoy en el aeropuerto y todavía no veo mi maleta» es cinta y «Acabo de pasar el escáner, ¿sigue todo en mi bandeja?» es control, aunque las dos pasen en el aeropuerto. «¿Dónde puedo cenar cerca del hotel?» es ninguna y «¿Cuál de estos platos no lleva lactosa?» es carta, aunque las dos hablen de comer. Ninguna es una frase de la demo ni de la prueba a ciegas, y un test lo comprueba, porque si no le estaríamos dando al modelo la respuesta de lo que evaluamos.
 
 ```
-"¿qué puedo comer aquí?"  →  carta 90 %   cinta 3 %   preparar 3 %   album 2 %   ninguna 2 %
+"¿qué puedo comer aquí?"  →  carta 90 %   cinta 3 %   control 3 %   album 2 %   ninguna 2 %
 ```
 
-**Por qué esas palabras.** El LLM puntúa la palabra de cada opción, así que cada una es corta y distinta. La de hacer la maleta es `preparar` y no `maleta`, para que la palabra «maleta» de la frase no empuje hacia ella cuando en realidad hablas de la cinta. Y la pregunta separa las dos por la situación, no por la palabra. La cinta es estar en el aeropuerto esperando el equipaje, y preparar es hacer la maleta antes del viaje. Por eso «mira mi maleta» (criterio 6) tiene que dudar entre las dos.
+**Por qué esas palabras.** El LLM puntúa la palabra de cada opción, así que cada una es corta y distinta. `control` es un solo token y no empieza como ninguna otra. La pregunta separa la cinta y el control por dónde estás en el aeropuerto, no por la palabra. La cinta es esperar el equipaje facturado, y el control es la bandeja del escáner. La maleta de cabina también pasa por el escáner, así que «mira mi maleta» (criterio 6) tiene que dudar entre las dos.
 
 En la defensa se dice en una frase, «no le pedimos que conteste, miramos qué palabra cree el modelo que va detrás».
 
@@ -204,7 +204,7 @@ En la defensa se dice en una frase, «no le pedimos que conteste, miramos qué p
 | Regla | Qué pasa | Ejemplo |
 |---|---|---|
 | La primera no llega a **0,7** (umbral) | **Duda**. No se fía y pregunta | ninguna 59 %, album 40 % |
-| Si no | Elige la primera, que puede ser **carta, cinta, preparar, album o ninguna** | carta 90 % |
+| Si no | Elige la primera, que puede ser **carta, cinta, control, album o ninguna** | carta 90 % |
 
 **Por qué el umbral es 0,7.** Se ajustó con datos en Colab. Empezó en 0,5, y en la prueba a ciegas «¿Eres del Barça o del Madrid?» salió carta con 0,504, cuando el acierto más flojo dio 0,81. Con 0,7 pasan todos los aciertos y se frena ese caso. Antes había también un margen, lo mínimo que la primera tenía que sacarle a la segunda, pero con un umbral de 0,7 no decidía nada (los porcentajes suman 1) y se quitó.
 
@@ -212,10 +212,10 @@ En la defensa se dice en una frase, «no le pedimos que conteste, miramos qué p
 
 | Caso | Lo que dice (Lucía) |
 |---|---|
-| Ninguna | «Eso no lo sé hacer. Puedo decirte qué puedes comer de una carta, avisarte cuando salga tu maleta en la cinta, decirte qué te falta en la maleta y hacerte el diario del viaje.» |
-| Duda entre dos funcionalidades | «No estoy seguro de lo que me pides. ¿Quieres que mire si ya sale tu maleta o que mire qué te falta en la maleta?» |
+| Ninguna | «Eso no lo sé hacer. Puedo decirte qué puedes comer de una carta, avisarte cuando salga tu maleta en la cinta, mirar que no te dejes nada en la bandeja del control y hacerte el diario del viaje.» |
+| Duda entre dos funcionalidades | «No estoy seguro de lo que me pides. ¿Quieres que mire si ya sale tu maleta o que mire si está todo en tu bandeja?» |
 | Duda entre una funcionalidad y «ninguna» | «No estoy seguro de lo que me pides. ¿Quieres que haga el diario del viaje?» Solo ofrece la que tiene sentido, no una tercera que casi no puntúa |
-| Carta, cinta, preparar o álbum | Una confirmación corta («Vale, miro la carta.»). **Es provisional** hasta que cada funcionalidad exista en su rama |
+| Carta, cinta, control o álbum | Una confirmación corta («Vale, miro la carta.»). **Es provisional** hasta que cada funcionalidad exista en su rama |
 
 ### `registro.py`, dejar rastro de todo
 
@@ -224,7 +224,7 @@ Cada petición añade una línea a `registro.jsonl`.
 ```json
 {"fecha": "2026-12-06T18:20:05", "audio": "ejemplos/c5_que_tiempo_hace.wav", "imagen": null,
  "oido": "¿Qué tiempo hace mañana?", "idioma": "es", "eleccion": "ninguna",
- "seguridades": {"carta": 0.04, "cinta": 0.04, "preparar": 0.04, "album": 0.03, "ninguna": 0.85},
+ "seguridades": {"carta": 0.04, "cinta": 0.04, "control": 0.04, "album": 0.03, "ninguna": 0.85},
  "modelos": {"transcripcion": "whisper-small", "clasificacion": "Qwen/Qwen2.5-1.5B-Instruct", "voz": "gTTS"},
  "motivo": "ninguna con 0.85, por encima del umbral 0.7",
  "respuesta": "Eso no lo sé hacer. ...", "audio_respuesta": "salidas/c5_que_tiempo_hace.mp3", "error_voz": null}
@@ -341,8 +341,8 @@ Para ser conscientes de dónde estamos de verdad.
 | Cuántas | **Cuatro, dos cada uno** («serían dos y dos», S2) |
 | F1 · La carta sin sustos | ✅ Fija. Al profesor le gusta |
 | ¿Me están timando? | ❌ **Se cae**: es leer texto y razonar con el LLM, igual que la carta |
-| Las otras tres | ✅ **Elegidas el 04/12: tu maleta en la cinta, haz la maleta y álbum del viaje.** Fuera «¿qué estoy viendo?» y el control de seguridad |
-| Reparto | ✅ **Rares: la carta y el álbum. Nikolas: haz la maleta y una segunda por cerrar.** Cada uno, sus dos funcionalidades en su propia rama, y al final los dos lo entendemos todo |
+| Las otras tres | ✅ **Tu maleta en la cinta, el control de seguridad y álbum del viaje.** El 04/12 se apuntó «haz la maleta», pero lo que aprobó el profesor para Nikolas es el control (cambiado el 08/12). Fuera «¿qué estoy viendo?» y haz la maleta |
+| Reparto | ✅ **Rares: la carta y el álbum. Nikolas: el control de seguridad y la maleta en la cinta.** Cada uno, sus dos funcionalidades en su propia rama, y al final los dos lo entendemos todo |
 
 **La regla del profesor para elegir:** vale cualquiera, siempre que no repita lo que ya hace otra funcionalidad y tenga **su propio modelo de IA como pieza principal**. Si se puede hacer solo con metadatos o reglas, es ingeniería, no IA.
 
@@ -360,9 +360,9 @@ En la conversación de la S2 hablamos los tres y no siempre queda claro quién d
 
 #### Siguiente paso, los dos
 
-1. ✅ Elegidas y repartidas (04/12): **Rares, la carta y el álbum. Nikolas, haz la maleta y una segunda por cerrar** (¿la cinta?). Cada uno decide y hace las suyas. Ojo: la cinta y la maleta usan las dos OWL, así que la maleta destaca por su lógica (lista según el perfil y el viaje, y lo que no va en cabina), y el álbum tiene que llevar CLIP como pieza principal, no metadatos.
+1. ✅ Elegidas y repartidas: **Rares, la carta y el álbum. Nikolas, el control de seguridad y la maleta en la cinta.** Cada uno hace las suyas. Ojo: la cinta y el control usan las dos OWL. El control destaca por su lógica (comparar la bandeja antes y después del escáner, objeto a objeto), la cinta por CLIP y el vídeo, y el álbum tiene que llevar CLIP como pieza principal, no metadatos.
 2. ✅ **El cambio común en la base, antes de las ramas** (06/12, archivado el 07/12 en `openspec/changes/archive/2026-12-07-cuatro-funcionalidades/`). El clasificador elige entre `carta`, `cinta`, `preparar` y `album`, `atender` recibe la imagen y cada respuesta queda en `salidas/`. Probado en Colab, con c6 como límite conocido.
-3. **Abrir las ramas desde `main`.** ✅ `f1-carta` (07/12). Faltan las de Nikolas.
+3. **Abrir las ramas desde `main`.** ✅ `f1-carta` (07/12). Antes de las de Nikolas, el cambio `control-en-vez-de-preparar` (08/12).
 4. **Cada funcionalidad, su rama** (`f1-carta`, …), con su historia, su `propose` de OpenSpec y su PR, que revisa el otro.
 5. **Código corto y claro.** El profesor avisó de que el código hecho con IA se nota por las comprobaciones de sobra y los archivos larguísimos.
 
@@ -450,8 +450,8 @@ Preguntas que puede hacer el profesor, y la idea de la respuesta.
 |---|---|
 | ¿Dónde está la lógica del medio? | En decidir qué pide el viajero. El LLM da un porcentaje a cada opción y nuestro código decide con un umbral. Si no está claro, pregunta en vez de adivinar |
 | ¿Por qué no palabras clave? | No generalizan a otras formas de pedirlo, a otros idiomas ni a las erratas de Whisper |
-| ¿Cómo sacas la seguridad del LLM? | No le dejo escribir. Miro la probabilidad que da al primer token de cada palabra (carta, cinta, preparar, album, ninguna) y las paso a porcentajes con softmax. Solo el primero, porque da lo mismo que sumarlos todos y basta con una pasada del modelo |
-| ¿Cómo distingue la cinta de hacer la maleta? | Por la situación que describe la pregunta al LLM (en el aeropuerto esperando o en casa antes del viaje), no por la palabra «maleta». Si la frase vale para las dos, pregunta |
+| ¿Cómo sacas la seguridad del LLM? | No le dejo escribir. Miro la probabilidad que da al primer token de cada palabra (carta, cinta, control, album, ninguna) y las paso a porcentajes con softmax. Solo el primero, porque da lo mismo que sumarlos todos y basta con una pasada del modelo |
+| ¿Cómo distingue la cinta del control? | Por dónde está el viajero según la pregunta al LLM (esperando el equipaje en la cinta o en el control de seguridad con la bandeja), no por palabras sueltas. Si la frase vale para las dos, pregunta |
 | ¿Y si el LLM se equivoca? | Si duda, el umbral lo convierte en una pregunta al viajero. Y todo queda en el registro con sus números |
 | ¿Por qué umbral 0,7? | Lo ajustamos con datos. Con 0,5, «¿Eres del Barça o del Madrid?» salía carta con 0,504, y el acierto más flojo daba 0,81 |
 | ¿Por qué Whisper con idioma? | Sin idioma transcribió español como hebreo. El idioma sale del perfil |
