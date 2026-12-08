@@ -8,7 +8,7 @@ Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `sc
 
 ## 1. OWLv2
 
-- [ ] 1.1 `unlost/owl.py` con `detectar` y `buscar`, cajas en píxeles de la imagen original y el modelo cargado la primera vez que hace falta (decisiones 1 y 3). Hecho cuando los tests siguen en verde sin torch ni transformers instalados.
+- [x] 1.1 `unlost/owl.py` con `detectar` y `buscar`, cajas en píxeles de la imagen original y el modelo cargado la primera vez que hace falta (decisiones 1 y 3). Hecho cuando los tests siguen en verde sin torch ni transformers instalados.
 
 ## 2. Lógica del control
 

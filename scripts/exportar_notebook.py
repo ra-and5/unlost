@@ -18,7 +18,7 @@ SALIDA = RAIZ / "entrega" / "unlost.ipynb"
 SALIDA_COMPARACION = RAIZ / "cuadernos" / "comparar_modelos.ipynb"
 
 # Orden en que se usan las piezas. Cada una solo usa las de antes.
-ORDEN = ["perfil", "registro", "voz", "clasificador", "cambio", "carta", "frases_carta", "lectura_carta", "imagen", "asistente"]
+ORDEN = ["perfil", "registro", "voz", "clasificador", "cambio", "carta", "frases_carta", "lectura_carta", "imagen", "owl", "asistente"]
 
 INSTALACION = "!pip install -q openai-whisper gTTS easyocr"
 
