@@ -22,6 +22,7 @@ Ninguna.
 ### Modified Capabilities
 
 - `eleccion-funcionalidad`: la opción `preparar` pasa a ser `control`, con sus escenarios 3 y 6.
+- `registro-peticiones`: la lista de funcionalidades del registro cambia `preparar` por `control`.
 
 ## Fuera de alcance
 
