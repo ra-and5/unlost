@@ -4,6 +4,7 @@ import types
 from pathlib import Path
 
 from exportar_notebook import (
+    INSTALACION,
     CARTA,
     COMPARACION_EN_LA_ENTREGA,
     construir_comparacion,
@@ -478,3 +479,7 @@ def test_las_cartas_reales_cuentan_sus_limites(tmp_path):
     assert "Su leyenda de alérgenos mide unos 8 píxeles" in texto
     assert "Voglia di Pizza sí tiene la leyenda legible" in texto
     assert "«Pollo» que es de otra línea" in texto
+
+
+def test_la_instalacion_trae_geoclip_y_staticmap():
+    assert "geoclip==1.3.0" in INSTALACION and "staticmap" in INSTALACION

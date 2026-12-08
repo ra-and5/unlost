@@ -20,7 +20,7 @@ SALIDA_COMPARACION = RAIZ / "cuadernos" / "comparar_modelos.ipynb"
 # Orden en que se usan las piezas. Cada una solo usa las de antes.
 ORDEN = ["perfil", "registro", "voz", "clasificador", "cambio", "carta", "frases_carta", "lectura_carta", "imagen", "donde", "asistente"]
 
-INSTALACION = "!pip install -q openai-whisper gTTS easyocr"
+INSTALACION = "!pip install -q openai-whisper gTTS easyocr geoclip==1.3.0 staticmap==0.5.7"
 
 EJEMPLOS = Path("ejemplos") / "ejemplos.json"
 LIBRES = Path("ejemplos") / "libres.json"  # sin frase, el audio va sin la carpeta delante

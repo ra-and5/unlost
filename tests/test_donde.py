@@ -1,12 +1,14 @@
 """¿Dónde estoy?, con puntos, servicios y modelos de mentira, sin red ni GPU."""
 
 import re
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from unlost import donde
-from unlost.donde import AGENTE, FRASES_DONDE, UMBRAL_DUDA_KM, URL_NOMBRE, distancia_km, duda, frase_del_sitio, nombre_del_punto
+from unlost.donde import AGENTE, FRASES_DONDE, UMBRAL_DUDA_KM, URL_NOMBRE, distancia_km, duda, frase_del_sitio, nombre_del_punto, pintar_mapa, puntos_geoclip
 
 ROMA = (41.9028, 12.4964)
 MADRID = (40.4168, -3.7038)
@@ -116,3 +118,56 @@ def test_criterio_6_el_codigo_no_tiene_nombres_de_sitios():
     sitios = ["Roma", "Rome", "Madrid", "Lisboa", "Lisbon", "Panteón", "Pantheon", "Trevi", "Sol",
               "Alfama", "Trastevere", "Pigna", "Italia", "Italy", "España", "Spain", "Portugal"]
     assert [s for s in sitios if re.search(rf"\b{s}\b", codigo)] == []
+
+
+def test_los_modelos_de_verdad_no_hacen_falta_para_importar():
+    assert "geoclip" not in sys.modules and "staticmap" not in sys.modules
+
+
+class Tensor(list):
+    def tolist(self):
+        return list(self)
+
+
+def test_puntos_de_geoclip_con_un_modelo_de_mentira(monkeypatch):
+    llamadas = []
+
+    class GeoCLIP:
+        def to(self, dispositivo):
+            llamadas.append(dispositivo)
+            return self
+
+        def predict(self, foto, top_k):
+            llamadas.append((foto, top_k))
+            return Tensor([[41.9, 12.48], [41.8, 12.5], [41.7, 12.4]]), Tensor([0.012, 0.008, 0.006])
+
+    torch = SimpleNamespace(cuda=SimpleNamespace(is_available=lambda: False))
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    monkeypatch.setitem(sys.modules, "geoclip", SimpleNamespace(GeoCLIP=GeoCLIP))
+    monkeypatch.setattr(donde, "_geoclip", None)
+    assert puntos_geoclip("panteon.jpg") == [(41.9, 12.48, 0.012), (41.8, 12.5, 0.008), (41.7, 12.4, 0.006)]
+    assert llamadas == ["cpu", ("panteon.jpg", 3)]
+
+
+def test_el_mapa_pone_los_3_puntos_y_el_primero_encima_en_rojo(monkeypatch, tmp_path):
+    marcas, guardado = [], []
+
+    class StaticMap:
+        def __init__(self, ancho, alto, **opciones):
+            assert opciones["headers"] == {"User-Agent": AGENTE}
+
+        def add_marker(self, marca):
+            marcas.append(marca)
+
+        def render(self):
+            return SimpleNamespace(save=guardado.append)
+
+    staticmap = SimpleNamespace(StaticMap=StaticMap, CircleMarker=lambda *a: a)
+    monkeypatch.setitem(sys.modules, "staticmap", staticmap)
+    salida = str(tmp_path / "mapa.png")
+    puntos = [(41.9, 12.48, 0.012), (41.8, 12.5, 0.008), (41.7, 12.4, 0.006)]
+    assert pintar_mapa(puntos, salida) == salida
+    assert guardado == [salida]
+    # staticmap quiere (lon, lat). El primero se pinta el último, para que quede encima.
+    assert marcas[-1] == ((12.48, 41.9), "#d22828", 18)
+    assert [m[0] for m in marcas[:2]] == [(12.4, 41.7), (12.5, 41.8)]

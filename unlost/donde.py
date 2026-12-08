@@ -87,3 +87,32 @@ def frase_del_sitio(ciudad: str | None, zona: str | None, idioma: str) -> str:
     if zona is None or zona == ciudad:
         return frases["ciudad"].format(ciudad=ciudad)
     return frases["zona"].format(ciudad=ciudad, zona=zona)
+
+
+_geoclip = None  # se carga la primera vez que hace falta
+
+
+def puntos_geoclip(foto: str) -> list[tuple]:
+    """Los 3 puntos más probables de la foto, (lat, lon, probabilidad), el primero el más probable."""
+    global _geoclip
+    if _geoclip is None:
+        # Import aquí dentro para poder probar Unlost sin geoclip ni torch.
+        import torch
+        from geoclip import GeoCLIP
+
+        _geoclip = GeoCLIP().to("cuda" if torch.cuda.is_available() else "cpu")
+    gps, prob = _geoclip.predict(foto, top_k=3)
+    return [(lat, lon, p) for (lat, lon), p in zip(gps.tolist(), prob.tolist())]
+
+
+def pintar_mapa(puntos: list[tuple], salida: str) -> str:
+    """Guarda un mapa de OpenStreetMap con los 3 puntos, el primero en rojo y
+    más grande. El encuadre lo elige staticmap para que quepan los 3."""
+    from staticmap import CircleMarker, StaticMap
+
+    mapa = StaticMap(640, 420, padding_x=40, padding_y=40, headers={"User-Agent": AGENTE})
+    for i in (2, 1, 0):  # el primero, el último, para que quede encima
+        lat, lon, _ = puntos[i]
+        mapa.add_marker(CircleMarker((lon, lat), "#d22828" if i == 0 else "#8c8c8c", 18 if i == 0 else 12))
+    mapa.render().save(salida)
+    return salida
