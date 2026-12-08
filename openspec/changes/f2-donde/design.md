@@ -20,7 +20,7 @@ Lo que el autor probó en local el 08/12 con GeoCLIP 1.3.0 (Python 3.12). `GeoCL
 
 ## Decisions
 
-1. **Una pieza nueva, `unlost/donde.py`.** Tiene `puntos_geoclip(foto)` (el modelo), `duda(puntos)` (la regla), `nombre_del_punto(lat, lon, idioma)` (el nombre), `pintar_mapa(puntos, salida)` (el mapa) y `donde(audio, foto, perfil, modelos, carpeta)`, que junta las cuatro y devuelve el texto, la ruta del mapa y el bloque del registro, igual que `ver_carta`. Los modelos y servicios llegan en un `ModelosDonde` para que los tests pasen unos de mentira.
+1. **Una pieza nueva, `unlost/donde.py`.** Tiene `puntos_geoclip(foto)` (el modelo), `duda(puntos)` (la regla), `nombre_del_punto(lat, lon, idioma)` (el nombre), `frase_del_sitio(...)` (lo que dice) y `pintar_mapa(puntos, salida)` (el mapa). Las junta `ver_donde(audio, foto, perfil, modelos, carpeta)` en `asistente.py`, al lado de `ver_carta` y como ella, porque necesita `ruta_salida` y así `donde.py` no depende del asistente. Devuelve el texto, la ruta del mapa y el bloque del registro. Los modelos y servicios llegan en un `ModelosDonde` para que los tests pasen unos de mentira.
 
 2. **GeoCLIP se carga una vez y va a la GPU si la hay.** `GeoCLIP()` y `.to("cuda")` cuando `torch.cuda.is_available()`, con el import dentro de la función como Whisper y Qwen. `predict(foto, top_k=3)` devuelve tensores que se pasan a listas de `(lat, lon, prob)`.
 
