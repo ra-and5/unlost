@@ -346,8 +346,8 @@ Para ser conscientes de dónde estamos de verdad.
 | Audios de la demo | ✅ Grabados, los 9 de los criterios (con los tres nuevos del 06/12) y 5 libres para la prueba a ciegas |
 | Cambio común (06/12) | ✅ Hecho con tests y probado en Colab en tres vueltas. Al final, 8 de 9 criterios y 3 de 5 a ciegas. **c6 queda como límite conocido** (abajo) |
 | Usar la imagen | 🟡 La base elige solo por la frase. La carta ya lee la foto en `f1-carta` |
-| **La carta sin sustos** | 🟡 **Hecha con tests en `f1-carta`, con la leyenda de alérgenos por números.** Fotos, audios y cuaderno en dos partes hechos (6.1 y 5.1). Falta probarla en Colab (6.2) |
-| **¿Dónde estoy?** | 🟡 **Hecha con tests en `f2-donde`**, con sus audios y sus seis fotos. Falta probarla en Colab, en la misma ejecución que el control |
+| **La carta sin sustos** | 🟡 **Hecha con tests en `f1-carta`, con la leyenda de alérgenos por números.** Fotos, audios y cuaderno en dos partes hechos. ✅ Probada en Colab el 07/12 y archivada |
+| **¿Dónde estoy?** | 🟡 **Hecha con tests en `f2-donde` y probada en Colab el 08/12**, con sus audios y sus seis fotos. Acierta la zona en cinco de seis. Brașov cae en Italia sin dudar y la prueba a ciegas baja a 1 de 5, los dos como límites. Falta unirla a `main` |
 | **La cinta y el control** | 🟡 En sus ramas (`f3-cinta` y `f2-control`), de Nikolas |
 
 ### Lo que dijo el profesor en la S2 (03/12)

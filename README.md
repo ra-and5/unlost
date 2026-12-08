@@ -43,9 +43,9 @@ Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](doc
 | Reglas del proyecto y flujo de trabajo | ✅ |
 | Base (perfil, elegir funcionalidad, voz, registro y notebook de entrega) | ✅ Hecha, con tests y probada en Colab |
 | Cambio común (el clasificador elige entre `carta`, `cinta`, `preparar` y `album`, `atender` recibe la imagen de las gafas y cada respuesta queda en `salidas/`) | ✅ Hecho con tests, probado en Colab y archivado, con 8 de 9 criterios y 3 de 5 a ciegas. «Mira mi maleta» sale cinta en vez de duda y queda como límite conocido |
-| La carta sin sustos | ✅ Hecha con tests en la rama `f1-carta`. Las frases claras de la carta las lee el código con una tabla en seis idiomas, porque Qwen 1.5B no sabía leerlas, y también entiende los alérgenos por números con su leyenda al pie. El notebook la enseña en dos partes, con una carta preparada por nosotros y con cuatro cartas reales de Roma. Falta probarla en Colab |
-| Cambio del control (`preparar` pasa a ser `control`, 08/12) | ✅ Hecho con tests y unido a `main`, con sus audios. Falta probarlo en Colab |
-| ¿Dónde estoy? (sustituye al álbum del viaje, 08/12) | Hecho con tests en la rama `f2-donde`, con seis fotos de ejemplo (dos nuestras que no están en internet). Falta probarlo en Colab |
+| La carta sin sustos | ✅ Hecha con tests, probada en Colab el 07/12 y archivada. Las frases claras de la carta las lee el código con una tabla en seis idiomas, porque Qwen 1.5B no sabía leerlas, y también entiende los alérgenos por números con su leyenda al pie. El notebook la enseña en dos partes, con una carta preparada por nosotros y con cuatro cartas reales de Roma |
+| Cambio del control (`preparar` pasa a ser `control`, 08/12) | ✅ Hecho con tests, probado en Colab el 08/12 y archivado. La frontera entre la cinta y el control va bien |
+| ¿Dónde estoy? (sustituye al álbum del viaje, 08/12) | ✅ Hecho con tests en la rama `f2-donde` y probado en Colab el 08/12, con seis fotos de ejemplo (dos nuestras que no están en internet). Acierta la zona en cinco, de 0,2 a 2,2 km, y manda Brașov a Italia sin dudar, que queda como límite. Con cuatro opciones la prueba a ciegas baja a 1 de 5 |
 | Tu maleta en la cinta y el control de seguridad | En sus ramas, `f3-cinta` y `f2-control` |
 
 ## Autores
