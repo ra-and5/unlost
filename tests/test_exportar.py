@@ -470,3 +470,11 @@ def test_la_comparacion_lleva_el_resultado_de_colab_y_explica_el_cero_de_tom(tmp
     for dato in ("| Qwen2.5-1.5B | 1 | 0 | 7 |", "| Qwen2.5-3B | 3 | 0 | 108 |", "| Qwen2.5-7B en 4 bits | 2 | 0 | 406 |",
                  "Por qué Tom saca 0", "Un modelo mayor no arregla la lectura"):
         assert dato in RESULTADO_COMPARACION
+
+
+def test_las_cartas_reales_cuentan_sus_limites(tmp_path):
+    # Tarea 3.1 de la leyenda, comprobada en Colab el 07/12.
+    texto = "".join("".join(c["source"]) for c in leer_notebook(tmp_path)["cells"] if c["cell_type"] == "markdown")
+    assert "Su leyenda de alérgenos mide unos 8 píxeles" in texto
+    assert "Voglia di Pizza sí tiene la leyenda legible" in texto
+    assert "«Pollo» que es de otra línea" in texto

@@ -329,7 +329,11 @@ def celdas_de_la_carta(raiz: Path) -> list[dict]:
         "y el OCR no lee iconos. Para Lucía la carta no dice que sean vegetarianos y salen grises.\n\n"
         "**Límite conocido.** Rione 13 tiene cuatro columnas y la foto está en ángulo, así que el OCR mezcla "
         "platos de columnas distintas y lee mal los nombres. Su leyenda de alérgenos mide unos 8 píxeles de "
-        "alto y el OCR no la lee ni ampliada, así que los números de los platos no se pueden usar."
+        "alto y el OCR no la lee ni ampliada, así que los números de los platos no se pueden usar.\n\n"
+        "**Límite conocido.** Voglia di Pizza sí tiene la leyenda legible. El OCR lee «(1) glutine» y lo "
+        "aplica al tiramisù, pero a Lucía le sale gris igualmente, porque la carta no dice si es vegetariano "
+        "y la leyenda solo habla de alérgenos. Además la parmigiana sale como no vegetariana, porque el OCR "
+        "le pega un «Pollo» que es de otra línea."
     ))
     for real in carta["cartas_reales"]:
         celdas.append(celda_markdown(f"#### {real['restaurante']} · {NOMBRES[real['perfil']]}"))
