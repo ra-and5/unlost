@@ -516,11 +516,18 @@ def test_donde_una_celda_por_foto_con_su_credito_y_los_limites(tmp_path):
         assert codigo.count(llamada) == 1
         assert (ejemplo["credito"] or "Foto nuestra, que no está en internet") in texto
     # Criterio 5
-    for limite in ("Acierta la zona, no la calle", "Con un sitio genérico se pierde",
-                   "Las fotos famosas pueden estar en su entrenamiento"):
+    for limite in ("Acierta la zona, no la calle", "Con un sitio genérico puede perderse",
+                   "Las fotos famosas pueden estar en su entrenamiento",
+                   "Los 3 puntos salen siempre juntos, también cuando se equivoca",
+                   "Estás en Ciudad del Vaticano"):
         assert limite in texto
 
 
 def test_ver_ejemplo_con_sitio_real_dice_los_km():
     assert "real=(41.8986, 12.4769)" in llamada_ver_ejemplo("a.wav", "lucia", "donde", "f.jpg", real=[41.8986, 12.4769])
     assert "del sitio real" in VER_EJEMPLO
+
+
+def test_la_prueba_a_ciegas_cuenta_el_resultado_del_08_12(tmp_path):
+    texto = "".join("".join(c["source"]) for c in leer_notebook(tmp_path)["cells"] if c["cell_type"] == "markdown")
+    assert "bajó de 3 de 5 a 1 de 5" in texto

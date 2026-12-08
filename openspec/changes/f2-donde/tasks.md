@@ -21,8 +21,8 @@ Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `sc
 
 ## 4. Comprobación a mano (la marca el autor)
 
-- [ ] 4.1 Grabar `c10_donde_estoy.wav` (Lucía) y `c14_where_am_i.wav` (Tom), guardar en `ejemplos/` las fotos del Panteón, Trevi, el tranvía 28 en Alfama, el Vicolo del Cedro, Callao y Brașov, y borrar `c10_diario_del_viaje.wav`.
-- [ ] 4.2 Ejecutar el notebook en Colab con GPU y comprobar que los criterios 1 a 10 de la base siguen dando lo esperado con `donde`, que los criterios 2 a 4 de la Historia 3 dan lo esperado con las fotos reales, que el umbral de 25 km separa bien las fotos que aciertan del callejón, que el mapa queda en `salidas/` y que GeoCLIP cabe en la T4 con Whisper, Qwen y EasyOCR.
+- [x] 4.1 Grabar `c10_donde_estoy.wav` (Lucía) y `c14_where_am_i.wav` (Tom), guardar en `ejemplos/` las fotos del Panteón, Trevi, el tranvía 28 en Alfama, el Vicolo del Cedro, Callao y Brașov, y borrar `c10_diario_del_viaje.wav`.
+- [x] 4.2 Ejecutar el notebook en Colab con GPU y comprobar que los criterios 1 a 10 de la base siguen dando lo esperado con `donde`, que los criterios 2 a 4 de la Historia 3 dan lo esperado con las fotos reales, que el umbral de 25 km separa bien las fotos que aciertan del callejón, que el mapa queda en `salidas/` y que GeoCLIP cabe en la T4 con Whisper, Qwen y EasyOCR. Resultado del 08/12, sin errores y todo cabe en la T4. Los criterios 1 a 10 dan lo esperado salvo el 6 (límite conocido) y la frontera entre cinta y control va bien. Las cinco fotos que aciertan caen de 0,2 a 2,2 km, y Brașov cae en Lecco a 1.256 km sin dudar, porque los 3 puntos salen juntos (la duda no saltó en ninguna). Trevi decía «Estás aquí» porque cayó en el Vaticano, y se arregló diciendo el país. La prueba a ciegas baja a 1 de 5. Todo queda como límite en el cuaderno y en `docs/decisiones.md`.
 
 ## Workflow follow-up
 
