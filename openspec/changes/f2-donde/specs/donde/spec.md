@@ -27,7 +27,7 @@ Cuando el viajero pide dónde está y hay una foto, el sistema SHALL sacar de la
 
 #### Scenario: Sin nombre del servicio
 - **WHEN** el servicio que pone nombre al punto no responde
-- **THEN** Unlost dice al menos la ciudad más cercana al punto, sacada sin conexión, y apunta en el registro que el nombre no vino del servicio
+- **THEN** Unlost dice «Estás aquí.» en el idioma del perfil, con el mapa si lo hay, y apunta en el registro por qué no hay nombre
 
 ### Requirement: Dudar cuando los puntos están lejos
 El sistema SHALL decidir si duda con la distancia entre los 3 puntos más probables, no con su probabilidad. Si alguno de los otros dos está más lejos del primero que el umbral de duda, MUST decir en el idioma del perfil que no está seguro y pedir una foto de algo reconocible, sin nombrar ninguna ciudad ni zona.
@@ -67,8 +67,8 @@ El cuaderno de entrega SHALL enseñar, junto a los ejemplos, a cuántos km del s
 - **THEN** dice que acierta la zona y no la calle, que con un sitio genérico se pierde (con el callejón de Trastevere como ejemplo) y que las fotos de sitios famosos pueden estar en lo que el modelo vio al entrenarse
 
 ### Requirement: Registro del sitio
-Por cada petición de dónde estoy, el sistema SHALL añadir al registro los 3 puntos con su probabilidad, la distancia mayor entre el primero y los otros dos, si dudó y por qué, la ciudad y la zona que dijo, de dónde salió el nombre (el servicio o sin conexión) y la ruta del mapa o por qué no lo hay.
+Por cada petición de dónde estoy, el sistema SHALL añadir al registro los 3 puntos con su probabilidad, la distancia mayor entre el primero y los otros dos, si dudó y por qué, la ciudad y la zona que dijo o por qué no hay nombre, y la ruta del mapa o por qué no lo hay.
 
 #### Scenario: 7. Registro
 - **WHEN** Unlost responde a «¿Dónde estoy?» con una foto, dude o no
-- **THEN** la línea del registro tiene los 3 puntos con su probabilidad, si dudó y por qué, y el nombre que dio con su origen
+- **THEN** la línea del registro tiene los 3 puntos con su probabilidad, si dudó y por qué, y el nombre que dio o por qué no lo hay

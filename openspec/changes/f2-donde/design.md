@@ -11,7 +11,7 @@ Lo que el autor probó en local el 08/12 con GeoCLIP 1.3.0 (Python 3.12). `GeoCL
 **Goals:**
 - Que cada criterio de la Historia 3 tenga su test con modelos y servicios de mentira, sin GPU ni red.
 - Que `unlost/donde.py` sea corto y se pueda explicar entero en la defensa (unas 80 líneas como objetivo).
-- Que la posición salga siempre en local. La red solo pone el nombre bonito y el fondo del mapa, y sin ella Unlost sigue diciendo la ciudad.
+- Que la posición salga siempre en local. La red solo pone el nombre y el fondo del mapa, igual que la voz con gTTS.
 
 **Non-Goals:**
 - Afinar GeoCLIP o cambiar su galería de puntos.
@@ -28,9 +28,10 @@ Lo que el autor probó en local el 08/12 con GeoCLIP 1.3.0 (Python 3.12). `GeoCL
    - Opciones para el umbral. **10 km** dudaría en ciudades grandes cuando los puntos caen en barrios opuestos de la misma ciudad. **25 km (recomendada)** es el tamaño de un área metropolitana (Roma dentro del anillo GRA, Madrid dentro de la M-40), así que si los 3 caen dentro, la ciudad es fiable aunque la zona no tanto. **50 km** dejaría pasar puntos en dos ciudades cercanas (Madrid y Alcalá de Henares están a 30 km).
    - Se ajusta en Colab con las fotos de la demo mirando las distancias que quedan en el registro, como se ajustó el umbral del clasificador.
 
-4. **Del punto al nombre, con Nominatim y una reserva sin conexión (supuesto 4).**
+4. **Del punto al nombre, con Nominatim (supuesto 4).**
    - Opciones. **A. Nominatim (OpenStreetMap) a la inversa.** `GET https://nominatim.openstreetmap.org/reverse?lat=..&lon=..&format=jsonv2&zoom=14&accept-language=<idioma del perfil>` con `urllib`, como Frankfurter. Da la ciudad y el barrio en el idioma del perfil («Roma» para Lucía, «Rome» para Tom). Necesita red y pide un User-Agent propio y no más de una consulta por segundo. **B. `reverse_geocoder`.** Busca sin conexión la ciudad más cercana en GeoNames (las de más de 1.000 habitantes). Da la ciudad, pero no el barrio, y el nombre en inglés. **C. Preguntar a Qwen qué hay en esas coordenadas.** Se lo inventaría, y va contra el principio de que el LLM no decide.
-   - **Recomendada, A con B de reserva.** Nominatim pone «cerca de Pigna» y, si no responde, `reverse_geocoder` dice al menos «Estás en Rome» y el registro apunta `origen: "sin conexión"`. La posición nunca depende de la red, solo el nombre del barrio.
+   - **Elegida, A sola (decidido por el autor el 08/12).** Primero se propuso A con B de reserva, para decir al menos la ciudad sin red. El autor la quitó, porque la voz con gTTS también necesita internet y sin red Unlost no habla igualmente, así que la reserva no salvaba nada y costaba una dependencia y un camino de código más, cuando el profesor pidió código corto.
+   - **Si Nominatim falla**, Unlost dice «Estás aquí.» («You're here.») con el mapa si lo hay, y el registro apunta por qué no hay nombre.
    - **«Cerca de» es el barrio, no el monumento.** Con `zoom=14` Nominatim da la ciudad (`city`, `town`, `village` o `municipality`) y la zona (`neighbourhood`, `quarter`, `suburb` o `city_district`, el primero que haya). Con un error de uno o dos km, nombrar el sitio más cercano al punto sonaría preciso y sería falso (el Panteón a 0,6 km podría salir como «cerca de Piazza Navona»). El barrio es lo que GeoCLIP sí acierta, que es el criterio 5.
 
 5. **El mapa, un PNG con `staticmap` (supuesto 5).**
@@ -38,11 +39,11 @@ Lo que el autor probó en local el 08/12 con GeoCLIP 1.3.0 (Python 3.12). `GeoCL
    - El encuadre lo calcula `staticmap` para que quepan los 3 puntos. Cuando Unlost duda sale un mapa de continente, y se ve por qué.
    - Si falla (sin red), no hay mapa, la voz sale igual y el registro apunta por qué.
 
-6. **Las frases, fijas por idioma y sin nada por sitio.** «Estás en {ciudad}, cerca de {zona}.» y «You're in {ciudad}, near {zona}.», con «Estás en {ciudad}.» si no hay zona o es igual que la ciudad. La duda, «No estoy seguro de dónde estás. Hazle una foto a algo reconocible, como un monumento o un cartel con el nombre de la calle.», y sin foto, «Hazle una foto a lo que tienes delante y te digo dónde estás.», cada una con su versión en inglés. Son plantillas del idioma, no de cada sitio, así que cumplen el criterio 6.
+6. **Las frases, fijas por idioma y sin nada por sitio.** «Estás en {ciudad}, cerca de {zona}.» y «You're in {ciudad}, near {zona}.», con «Estás en {ciudad}.» si no hay zona o es igual que la ciudad, y «Estás aquí.» si Nominatim no da nombre. La duda, «No estoy seguro de dónde estás. Hazle una foto a algo reconocible, como un monumento o un cartel con el nombre de la calle.», y sin foto, «Hazle una foto a lo que tienes delante y te digo dónde estás.», cada una con su versión en inglés. Son plantillas del idioma, no de cada sitio, así que cumplen el criterio 6.
 
 7. **`album` pasa a `donde` en el clasificador.** Cambian `FUNCIONALIDADES`, la descripción en la pregunta al LLM («donde: quiere saber en qué sitio o en qué zona de la ciudad está a partir de lo que ve»), los dos ejemplos resueltos y los mensajes. Los ejemplos nuevos son frases distintas de las de la demo, «¿Sabes en qué parte de la ciudad estoy?» y «What neighbourhood is this?», y se deja «¿Dónde puedo cenar cerca del hotel?» como `ninguna`, que marca la frontera entre preguntar dónde estás y preguntar dónde ir. La comprobación de que los primeros tokens de las opciones son distintos ya existe y saltará en Colab si `donde` choca con otra.
 
-8. **`atender` llama a `donde`.** Si la elección es `donde` y hay imagen, llama a `donde(...)` y la ruta del mapa va a `Respuesta.imagen_respuesta`. Si no hay imagen, pide la foto. El registro gana un bloque `donde` al lado de `carta`, con `puntos` (lat, lon y probabilidad), `distancia_max_km`, `duda`, `motivo`, `ciudad`, `zona`, `origen_nombre` (`nominatim` o `sin conexión`), `mapa` y `error_mapa`.
+8. **`atender` llama a `donde`.** Si la elección es `donde` y hay imagen, llama a `donde(...)` y la ruta del mapa va a `Respuesta.imagen_respuesta`. Si no hay imagen, pide la foto. El registro gana un bloque `donde` al lado de `carta`, con `puntos` (lat, lon y probabilidad), `distancia_max_km`, `duda`, `motivo`, `ciudad`, `zona`, `error_nombre`, `mapa` y `error_mapa`.
 
 9. **La demo, en `ejemplos/donde.json`.** Cada ejemplo lleva su foto, su audio, el perfil y las coordenadas reales del sitio. Las coordenadas reales solo las usa el cuaderno para enseñar a cuántos km cayó el punto, nunca el código de Unlost, así que no son una tabla de sitios (criterio 6). El cuaderno enseña la foto, el mapa y los km, y cierra con los límites del criterio 5.
 
@@ -53,19 +54,19 @@ Lo que el autor probó en local el 08/12 con GeoCLIP 1.3.0 (Python 3.12). `GeoCL
 - [Nominatim cambia el campo del barrio según el país (en Roma «Rione IX Pigna» o «Municipio Roma I»)] → se toma el primero de la lista de la decisión 4 y se ajusta el orden con las respuestas reales en Colab.
 - [La política de Nominatim pide User-Agent propio y una consulta por segundo] → una consulta por petición, con un User-Agent genérico de la práctica, sin datos de nadie.
 - [GeoCLIP, Whisper, Qwen y EasyOCR juntos no caben en la T4] → se comprueba en Colab. GeoCLIP usa el codificador de imagen de CLIP ViT-L/14, unos 1,7 GB en float32. Si no cabe, se pasa a float16 o se libera el OCR.
-- [`geoclip` 1.3.0 o `reverse_geocoder` fijan versiones que chocan con las de Colab] → se instala en la celda de instalación y se comprueba en la primera ejecución.
+- [`geoclip` 1.3.0 o `staticmap` fijan versiones que chocan con las de Colab] → se instala en la celda de instalación y se comprueba en la primera ejecución.
 - [Cambiar `album` por `donde` mueve las seguridades del clasificador] → se repiten los criterios 1 a 10 en Colab, y si «¿Dónde estoy?» queda por debajo de 0,7 se ajustan los ejemplos resueltos, no el umbral.
 
 ## Migration Plan
 
 Se hace en la rama `f2-donde`, desde `main` con la carta ya unida, con los tests en verde en cada commit, y se une con un PR que revisa Nikolas. Los audios de `album` (`c10_diario_del_viaje.wav`) se borran cuando estén los nuevos.
 
-## Supuestos (para que el autor los revise antes de programar)
+## Supuestos (aceptados por el autor el 08/12)
 
 1. **`donde` sustituye a `album`** en las opciones, los mensajes y el criterio 10, que pasa a «¿Dónde estoy?» (Lucía, `c10_donde_estoy.wav`), y se añade «Where am I?» (Tom, `c14_where_am_i.wav`). Los graba el autor.
 2. **GeoCLIP 1.3.0 con `top_k=3`** y en la GPU de Colab (decisión 2).
 3. **La duda, si alguno de los otros dos puntos está a más de 25 km del primero** (decisión 3). Se ajusta en Colab con las distancias del registro.
-4. **El nombre, con Nominatim (ciudad y barrio en el idioma del perfil) y `reverse_geocoder` sin conexión para la ciudad** (decisión 4). «Cerca de» nombra el barrio, nunca un monumento.
+4. **El nombre, con Nominatim (ciudad y barrio en el idioma del perfil), sin reserva sin conexión** (decisión 4, cambiado por el autor el 08/12). Si falla, «Estás aquí.» con el mapa si lo hay. «Cerca de» nombra el barrio, nunca un monumento.
 5. **El mapa, un PNG con `staticmap` y el fondo de OpenStreetMap** en `salidas/<audio>_<foto>.png`, y sin mapa si no hay red (decisión 5).
 6. **Las frases, plantillas fijas por idioma** (español e inglés, los de los perfiles), sin nada por sitio (decisión 6).
 7. **Sin foto no hay sitio.** Unlost pide la foto, como la carta.
