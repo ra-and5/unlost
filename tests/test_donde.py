@@ -1,8 +1,12 @@
 """¿Dónde estoy?, con puntos, servicios y modelos de mentira, sin red ni GPU."""
 
+import re
+from pathlib import Path
+
 import pytest
 
-from unlost.donde import AGENTE, UMBRAL_DUDA_KM, URL_NOMBRE, distancia_km, duda, nombre_del_punto
+from unlost import donde
+from unlost.donde import AGENTE, FRASES_DONDE, UMBRAL_DUDA_KM, URL_NOMBRE, distancia_km, duda, frase_del_sitio, nombre_del_punto
 
 ROMA = (41.9028, 12.4964)
 MADRID = (40.4168, -3.7038)
@@ -86,3 +90,29 @@ def test_la_consulta_va_en_el_idioma_del_perfil_y_con_agente():
     url = URL_NOMBRE.format(lat=41.9, lon=12.5, idioma="en")
     assert "accept-language=en" in url and "zoom=14" in url
     assert AGENTE and "@" not in AGENTE
+
+
+@pytest.mark.parametrize("ciudad, zona, idioma, frase", [
+    ("Roma", "Pigna", "es", "Estás en Roma, cerca de Pigna."),
+    ("Rome", "Pigna", "en", "You're in Rome, near Pigna."),
+    ("Madrid", None, "es", "Estás en Madrid."),
+    ("Lisboa", "Lisboa", "es", "Estás en Lisboa."),
+    (None, None, "es", "Estás aquí."),
+    (None, None, "en", "You're here."),
+])
+def test_criterios_2_y_3_la_frase_del_sitio(ciudad, zona, idioma, frase):
+    assert frase_del_sitio(ciudad, zona, idioma) == frase
+
+
+def test_criterio_4_la_duda_no_nombra_ningun_sitio():
+    for idioma in ("es", "en"):
+        duda_ = FRASES_DONDE[idioma]["duda"]
+        assert "{" not in duda_
+        assert "foto" in duda_ or "photo" in duda_
+
+
+def test_criterio_6_el_codigo_no_tiene_nombres_de_sitios():
+    codigo = Path(donde.__file__).read_text(encoding="utf-8")
+    sitios = ["Roma", "Rome", "Madrid", "Lisboa", "Lisbon", "Panteón", "Pantheon", "Trevi", "Sol",
+              "Alfama", "Trastevere", "Pigna", "Italia", "Italy", "España", "Spain", "Portugal"]
+    assert [s for s in sitios if re.search(rf"\b{s}\b", codigo)] == []

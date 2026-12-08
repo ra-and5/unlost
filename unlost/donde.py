@@ -56,3 +56,34 @@ def nombre_del_punto(lat: float, lon: float, idioma: str, pedir=pedir_nombre) ->
     if ciudad is None:
         return None, None, "Nominatim no dio ninguna ciudad"
     return ciudad, zona, None
+
+
+# Lo que dice Unlost. Plantillas del idioma, ninguna de un sitio concreto: el
+# nombre sale siempre del punto.
+FRASES_DONDE = {
+    "es": {
+        "zona": "Estás en {ciudad}, cerca de {zona}.",
+        "ciudad": "Estás en {ciudad}.",
+        "sin_nombre": "Estás aquí.",
+        "duda": "No estoy seguro de dónde estás. Hazle una foto a algo reconocible, "
+                "como un monumento o un cartel con el nombre de la calle.",
+        "sin_foto": "Hazle una foto a lo que tienes delante y te digo dónde estás.",
+    },
+    "en": {
+        "zona": "You're in {ciudad}, near {zona}.",
+        "ciudad": "You're in {ciudad}.",
+        "sin_nombre": "You're here.",
+        "duda": "I'm not sure where you are. Take a photo of something recognisable, "
+                "like a monument or a street sign.",
+        "sin_foto": "Take a photo of what's in front of you and I'll tell you where you are.",
+    },
+}
+
+
+def frase_del_sitio(ciudad: str | None, zona: str | None, idioma: str) -> str:
+    frases = FRASES_DONDE[idioma]
+    if ciudad is None:
+        return frases["sin_nombre"]
+    if zona is None or zona == ciudad:
+        return frases["ciudad"].format(ciudad=ciudad)
+    return frases["zona"].format(ciudad=ciudad, zona=zona)
