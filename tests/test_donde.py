@@ -84,8 +84,16 @@ def test_sin_red_no_hay_nombre_y_se_dice_por_que():
     assert error == "Nominatim falló, OSError: sin conexión"
 
 
-def test_sin_ciudad_en_la_respuesta_no_hay_nombre():
-    assert nombre_del_punto(0, 0, "es", nominatim({"suburb": "Alfama"})) == (None, None, "Nominatim no dio ninguna ciudad")
+def test_sin_ciudad_dice_el_pais_sin_zona():
+    # Lo que dio Nominatim en Colab para el punto de Trevi, que cayó en el Vaticano.
+    pedir = lambda lat, lon, idioma: {"address": {"suburb": "Municipio Roma I", "country": "Ciudad del Vaticano"}}
+    assert nombre_del_punto(41.9037, 12.4575, "es", pedir) == ("Ciudad del Vaticano", None, None)
+    assert frase_del_sitio("Ciudad del Vaticano", None, "es") == "Estás en Ciudad del Vaticano."
+
+
+def test_sin_ciudad_ni_pais_no_hay_nombre():
+    pedir = lambda lat, lon, idioma: {"address": {"suburb": "Alfama"}}
+    assert nombre_del_punto(0, 0, "es", pedir) == (None, None, "Nominatim no dio ninguna ciudad ni país")
 
 
 def test_la_consulta_va_en_el_idioma_del_perfil_y_con_agente():

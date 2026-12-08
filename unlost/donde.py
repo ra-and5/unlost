@@ -54,7 +54,11 @@ def nombre_del_punto(lat: float, lon: float, idioma: str, pedir=pedir_nombre) ->
     ciudad = next((direccion[c] for c in CAMPOS_CIUDAD if c in direccion), None)
     zona = next((direccion[c] for c in CAMPOS_ZONA if c in direccion), None)
     if ciudad is None:
-        return None, None, "Nominatim no dio ninguna ciudad"
+        # Un país sin ciudad, como el Vaticano en la prueba de Colab. Se
+        # dice el país, sin zona.
+        ciudad, zona = direccion.get("country"), None
+    if ciudad is None:
+        return None, None, "Nominatim no dio ninguna ciudad ni país"
     return ciudad, zona, None
 
 
