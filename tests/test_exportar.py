@@ -79,7 +79,7 @@ def test_hay_un_ejemplo_por_criterio_del_1_al_7_y_el_10():
 
 
 def test_cada_funcionalidad_tiene_su_ejemplo():
-    assert {e["esperado"] for e in ejemplos()} >= {"carta", "cinta", "preparar", "album"}
+    assert {e["esperado"] for e in ejemplos()} >= {"carta", "cinta", "control", "album"}
 
 
 def test_ya_no_quedan_ejemplos_del_timo():
@@ -89,7 +89,7 @@ def test_ya_no_quedan_ejemplos_del_timo():
     assert not audios & {"c2_me_estan_timando.wav", "c2_pagando_de_mas.wav", "c6_merece_la_pena.wav"}
 
 
-def test_criterio_6_duda_entre_cinta_y_preparar():
+def test_criterio_6_duda_entre_cinta_y_control():
     (criterio_6,) = [e for e in ejemplos() if e["criterio"] == 6]
     assert criterio_6["frase"] == "Mira mi maleta"
     assert criterio_6["esperado"] == "duda"

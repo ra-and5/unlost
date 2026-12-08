@@ -16,7 +16,7 @@ Cuando viajas a un país cuyo idioma no conoces, lo difícil no es traducir. Lo 
 |---|---|---|
 | **La carta sin sustos** | "¿Qué puedo pedir?", mirando una carta en cualquier idioma | Cada plato recuadrado en verde, amarillo o rojo según tus alergias y tu dieta, con el precio en tu moneda |
 | **Tu maleta en la cinta** | "¿Ya sale la mía?", mirando la cinta de equipajes | Tu maleta recuadrada en el vídeo en cuanto aparece, y un aviso por voz |
-| **Haz la maleta** | "¿Me falta algo?", con tus cosas encima de la cama | Lo que ya tienes en verde, lo que no puede ir en cabina en rojo y lo que te falta según el viaje |
+| **El control de seguridad** | "¿Está todo en la bandeja?", al dejarla en el escáner y al recogerla | Cada objeto de la bandeja en verde si sigue ahí y en rojo si falta, y un aviso por voz de lo que te dejas |
 | **Álbum del viaje** | "Hazme el diario", con las fotos del viaje | Cada foto con su etiqueta (museo, playa, comida) y el diario del viaje montado |
 
 ## Cómo trabajamos
@@ -43,7 +43,8 @@ Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](doc
 | Base (perfil, elegir funcionalidad, voz, registro y notebook de entrega) | ✅ Hecha, con tests y probada en Colab |
 | Cambio común (el clasificador elige entre `carta`, `cinta`, `preparar` y `album`, `atender` recibe la imagen de las gafas y cada respuesta queda en `salidas/`) | ✅ Hecho con tests, probado en Colab y archivado, con 8 de 9 criterios y 3 de 5 a ciegas. «Mira mi maleta» sale cinta en vez de duda y queda como límite conocido |
 | La carta sin sustos | Pendiente |
-| Tu maleta en la cinta, haz la maleta y álbum del viaje | Pendientes |
+| Cambio del control (`preparar` pasa a ser `control`, 08/12) | Hecho con tests. Faltan sus audios y probarlo en Colab |
+| Tu maleta en la cinta, el control de seguridad y álbum del viaje | Pendientes |
 
 ## Autores
 

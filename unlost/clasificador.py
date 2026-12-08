@@ -4,7 +4,7 @@ el código decide con un umbral."""
 import math
 from dataclasses import dataclass
 
-FUNCIONALIDADES = ("carta", "cinta", "preparar", "album")
+FUNCIONALIDADES = ("carta", "cinta", "control", "album")
 OPCIONES = FUNCIONALIDADES + ("ninguna",)
 
 MODELO_LLM = "Qwen/Qwen2.5-1.5B-Instruct"
@@ -20,8 +20,8 @@ EJEMPLOS_PREGUNTA = (
     ("Which of these dishes is vegetarian?", "carta"),
     ("Estoy en el aeropuerto y todavía no veo mi maleta", "cinta"),
     ("I'm at baggage claim, can you spot my bag?", "cinta"),
-    ("Estoy haciendo la maleta para Londres, ¿se me olvida algo?", "preparar"),
-    ("Can I take this lighter in my carry-on?", "preparar"),
+    ("Acabo de pasar el escáner, ¿sigue todo en mi bandeja?", "control"),
+    ("I'm going through security, did I leave anything in the tray?", "control"),
     ("Junta las fotos de Lisboa en un resumen del viaje", "album"),
     ("Turn my holiday pictures into a travel journal", "album"),
     ("¿Dónde puedo cenar cerca del hotel?", "ninguna"),
@@ -38,13 +38,13 @@ PREGUNTA = (
     "- carta: quiere saber qué puede comer o pedir de una carta o un menú.\n"
     "- cinta: está en el aeropuerto esperando su equipaje en la cinta y quiere "
     "saber si ya sale su maleta.\n"
-    "- preparar: está haciendo la maleta o la mochila antes del viaje y quiere "
-    "saber qué le falta o qué no puede llevar.\n"
+    "- control: está en el control de seguridad del aeropuerto y quiere saber "
+    "si sigue en la bandeja del escáner todo lo que dejó.\n"
     "- album: quiere un diario o un álbum del viaje con sus fotos.\n"
     "- ninguna: pide otra cosa.\n"
     "Ejemplos:\n"
     + "".join(f"«{frase}» → {opcion}\n" for frase, opcion in EJEMPLOS_PREGUNTA)
-    + "Responde solo con una palabra: carta, cinta, preparar, album o ninguna."
+    + "Responde solo con una palabra: carta, cinta, control, album o ninguna."
 )
 
 _llm = None  # (tokenizador, modelo), se carga la primera vez que hace falta
@@ -120,20 +120,20 @@ MENSAJES = {
         "ninguna": (
             "Eso no lo sé hacer. Puedo decirte qué puedes comer de una carta, "
             "avisarte cuando salga tu maleta en la cinta, "
-            "decirte qué te falta en la maleta y hacerte el diario del viaje."
+            "mirar que no te dejes nada en la bandeja del control y hacerte el diario del viaje."
         ),
         "duda": "No estoy seguro de lo que me pides. ¿Quieres que {} o que {}?",
         "duda_una": "No estoy seguro de lo que me pides. ¿Quieres que {}?",
         "que_quiere": {
             "carta": "mire qué puedes comer",
             "cinta": "mire si ya sale tu maleta",
-            "preparar": "mire qué te falta en la maleta",
+            "control": "mire si está todo en tu bandeja",
             "album": "haga el diario del viaje",
         },
         "confirmacion": {
             "carta": "Vale, miro la carta.",
             "cinta": "Vale, miro la cinta hasta que salga tu maleta.",
-            "preparar": "Vale, miro qué llevas en la maleta.",
+            "control": "Vale, miro tu bandeja.",
             "album": "Vale, hago el diario del viaje.",
         },
     },
@@ -141,20 +141,20 @@ MENSAJES = {
         "ninguna": (
             "I can't do that. I can tell you what you can eat from a menu, "
             "let you know when your suitcase comes out on the belt, "
-            "tell you what's missing from your suitcase and make your travel diary."
+            "make sure you don't leave anything in the security tray and make your travel diary."
         ),
         "duda": "I'm not sure what you're asking. Do you want me to {} or to {}?",
         "duda_una": "I'm not sure what you're asking. Do you want me to {}?",
         "que_quiere": {
             "carta": "check what you can eat",
             "cinta": "check whether your suitcase is out yet",
-            "preparar": "check what's missing from your suitcase",
+            "control": "check that everything is in your tray",
             "album": "make your travel diary",
         },
         "confirmacion": {
             "carta": "OK, let me check the menu.",
             "cinta": "OK, let me watch the belt until your suitcase comes out.",
-            "preparar": "OK, let me check what's in your suitcase.",
+            "control": "OK, let me check your tray.",
             "album": "OK, let me make your travel diary.",
         },
     },
