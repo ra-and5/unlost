@@ -11,5 +11,5 @@
 
 ## 3. Comprobación a mano (la marca el autor)
 
-- [ ] 3.1 Grabar `c3_mira_la_bandeja.wav`, `c3_esta_todo_en_la_bandeja.wav` y `c7_me_he_dejado_algo.wav` en `ejemplos/`.
+- [x] 3.1 Grabar `c3_mira_la_bandeja.wav`, `c3_esta_todo_en_la_bandeja.wav` y `c7_me_he_dejado_algo.wav` en `ejemplos/`.
 - [ ] 3.2 Ejecutar el notebook en Colab y comprobar que los criterios 1 a 10 dan lo esperado, sobre todo la frontera entre cinta y control.
