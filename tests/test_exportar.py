@@ -4,6 +4,7 @@ import types
 from pathlib import Path
 
 from exportar_notebook import (
+    CONTROL,
     DONDE,
     INSTALACION,
     CARTA,
@@ -531,3 +532,33 @@ def test_ver_ejemplo_con_sitio_real_dice_los_km():
 def test_la_prueba_a_ciegas_cuenta_el_resultado_del_08_12(tmp_path):
     texto = "".join("".join(c["source"]) for c in leer_notebook(tmp_path)["cells"] if c["cell_type"] == "markdown")
     assert "bajó de 3 de 5 a 1 de 5" in texto
+
+
+def ejemplos_control():
+    return json.loads((RAIZ / CONTROL).read_text(encoding="utf-8"))
+
+
+def test_control_cada_foto_y_audio_existen_y_el_perfil_vale():
+    for ejemplo in ejemplos_control():
+        assert (RAIZ / ejemplo["audio"]).is_file(), ejemplo["audio"]
+        assert (RAIZ / ejemplo["imagen"]).is_file(), ejemplo["imagen"]
+        assert ejemplo["perfil"] in PERFILES_DEMO
+
+
+def test_control_va_antes_despues_antes_despues():
+    # Cada foto de antes guarda la bandeja y la siguiente la compara.
+    imagenes = []
+    for ejemplo in ejemplos_control():
+        imagenes.append("antes" in ejemplo["imagen"])
+    assert imagenes == [True, False, True, False]
+
+
+def test_control_borra_la_bandeja_y_tiene_una_celda_por_foto(tmp_path):
+    celdas = leer_notebook(tmp_path)["cells"]
+    codigo = celdas_de_codigo({"cells": celdas})
+    assert "borrar_bandeja(CARPETA_SALIDAS)" in codigo
+    for ejemplo in ejemplos_control():
+        llamada = llamada_ver_ejemplo(ejemplo["audio"], ejemplo["perfil"], "control", ejemplo["imagen"])
+        assert llamada in codigo
+    texto = "".join("".join(c["source"]) for c in celdas if c["cell_type"] == "markdown")
+    assert "Límites del control" in texto

@@ -25,6 +25,6 @@ Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `sc
 
 ## 4. Demo
 
-- [ ] 4.1 Ejemplos del control en `ejemplos/ejemplos.json` con su foto y el notebook regenerado. Hecho cuando `tests/test_exportar.py` pasa.
+- [x] 4.1 Ejemplos del control en `ejemplos/control.json` con su foto y el notebook regenerado. Hecho cuando `tests/test_exportar.py` pasa.
 - [ ] 4.2 Fotos y audios de la demo (lo hace el autor).
 - [ ] 4.3 Ejecutar el notebook en Colab y comprobar los criterios con fotos de verdad (lo hace el autor). Apuntar el resultado en `docs/decisiones.md`.

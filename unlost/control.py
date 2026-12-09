@@ -63,6 +63,29 @@ def emparejar(antes: list, despues: list) -> list:
     return resultado
 
 
+def estados(antes: list, parecidos: list) -> list:
+    """El estado de cada objeto de antes. Un objeto rojo cuya caja está
+    metida más de `SOLAPE_TROZO` en la de uno verde (en la foto de antes) pasa
+    a gris: seguramente es un trozo de ese objeto que OWLv2 no ha vuelto a
+    cortar igual. En la prueba del 09/12 un trozo del llavero dio 0,26 con
+    todo en la bandeja y estaba metido 0,32 en el mando; cuando faltaban las
+    llaves de verdad, sus trozos tocaban como mucho 0,17 al cinturón. Si se
+    equivoca, dice «compruébalo», nunca «lo tienes todo»."""
+    colores = []
+    for p in parecidos:
+        colores.append(estado(p))
+
+    resultado = []
+    for i in range(len(antes)):
+        color = colores[i]
+        if color == "rojo":
+            for j in range(len(antes)):
+                if colores[j] == "verde" and solape(antes[i].caja, antes[j].caja) > SOLAPE_TROZO:
+                    color = "gris"
+        resultado.append(color)
+    return resultado
+
+
 def de_mas(antes: list, despues: list) -> list:
     """Los objetos de después que no estaban antes (criterio 6). Un objeto es
     nuevo si cumple las dos cosas:

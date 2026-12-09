@@ -17,7 +17,7 @@ from unlost.control import (
     de_mas,
     emparejar,
     enderezar,
-    estado,
+    estados,
     frase_antes,
     frase_despues,
     guardar_bandeja,
@@ -199,19 +199,17 @@ def ver_bandeja(audio: str, imagen: str, perfil: Perfil, modelos: ModelosControl
     # y así se ve en rojo lo que falta (decisión 9).
     foto_antes, antes = guardada
     parecidos = emparejar(antes, objetos)
+    colores = estados(antes, parecidos)
     nombres = []
-    estados = []
     for i in range(len(antes)):
-        color = estado(parecidos[i])
         nombres.append(antes[i].nombre)
-        estados.append(color)
-        marcas.append(Marca(antes[i].caja, color, NOMBRES[antes[i].nombre][perfil.idioma]))
-        registro["objetos"].append({"nombre": antes[i].nombre, "caja": list(antes[i].caja), "parecido": parecidos[i], "estado": color})
+        marcas.append(Marca(antes[i].caja, colores[i], NOMBRES[antes[i].nombre][perfil.idioma]))
+        registro["objetos"].append({"nombre": antes[i].nombre, "caja": list(antes[i].caja), "parecido": parecidos[i], "estado": colores[i]})
     nuevos = []
     for objeto in de_mas(antes, objetos):
         nuevos.append(objeto.nombre)
     registro["de_mas"] = nuevos
-    texto = frase_despues(nombres, estados, nuevos, perfil.idioma)
+    texto = frase_despues(nombres, colores, nuevos, perfil.idioma)
     foto = marcar(foto_antes, marcas, salida)
     borrar_bandeja(carpeta_salidas)
     return texto, foto, registro

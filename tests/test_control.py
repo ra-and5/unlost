@@ -10,6 +10,7 @@ from unlost.control import (
     de_mas,
     emparejar,
     estado,
+    estados,
     frase_antes,
     frase_despues,
     guardar_bandeja,
@@ -192,3 +193,19 @@ def test_la_bandeja_se_guarda_se_lee_y_se_borra(tmp_path):
     assert leer_bandeja(carpeta) == ("antes.jpg", objetos)
     borrar_bandeja(carpeta)
     assert leer_bandeja(carpeta) is None
+
+
+def test_un_trozo_rojo_pegado_a_un_objeto_verde_sale_gris():
+    # El mando salió en dos cajas antes; después solo se encuentra una.
+    antes = [objeto("a car key fob", MOVIL, (100, 100, 200, 200)),
+             objeto("a car key fob", CARTERA, (150, 150, 210, 210))]
+    despues = [objeto("a car key fob", MOVIL)]
+    assert estados(antes, emparejar(antes, despues)) == ["verde", "gris"]
+
+
+def test_si_falta_el_objeto_entero_sus_trozos_siguen_rojos():
+    antes = [objeto("a bunch of keys", LLAVES, (100, 100, 200, 200)),
+             objeto("a car key fob", CARTERA, (150, 150, 210, 210)),
+             objeto("a smartphone", MOVIL, (500, 500, 600, 600))]
+    despues = [objeto("a smartphone", MOVIL)]
+    assert estados(antes, emparejar(antes, despues)) == ["rojo", "rojo", "verde"]
