@@ -93,7 +93,7 @@ Detalle en [`design.md`](../openspec/changes/archive/2026-12-09-f2-donde/design.
 
 ## El control de seguridad (`f2-control`, 09/12)
 
-Detalle en [`design.md`](../openspec/changes/f2-control/design.md).
+Detalle en [`design.md`](../openspec/changes/archive/2026-12-09-f2-control/design.md).
 
 | Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
 |---|---|---|---|---|
