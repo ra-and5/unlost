@@ -28,7 +28,7 @@ Lo que probó el autor en local el 09/12 con Qwen3-VL-4B-Instruct en Rione 13: 5
    - `INSTRUCCIONES`, el prompt;
    - `ALERGENOS_REGLAMENTO`, la tabla del 1 al 14;
    - `NUMERO_DE_ALERGIA`, que pasa de la alergia del perfil a su número (gluten 1, frutos secos 8);
-   - `numeros_de_alergenos(escrito)`;
+   - `numeros_del_reglamento(escrito)` y `leer_alergenos(plato, escrito, perfil)` (no `numeros_de_alergenos`, que ya existe en `frases_carta.py` y chocaría en el cuaderno hasta que ese archivo se quite);
    - `caja_en_pixeles(caja, ancho, alto)`;
    - `platos_de_la_respuesta(datos, perfil, ancho, alto)`, que da los platos, el idioma, la moneda y el motivo si la foto no vale;
    - `leer_con_qwen_vl(foto)`, el modelo.
@@ -54,7 +54,7 @@ Lo que probó el autor en local el 09/12 con Qwen3-VL-4B-Instruct en Rione 13: 5
 
    Se descarta pedir los alérgenos ya traducidos («gluten») porque se fía del modelo para la salud, y en Rione 13 la leyenda no se leía bien. También se descartan varias llamadas, una por plato o una para cajas y otra para el resto, porque cuestan más tiempo y más código para nada.
 
-3. **Los alérgenos, con la tabla fija del reglamento.** `numeros_de_alergenos("4pz, 3, 7")` corta por todo lo que no sea letra o cifra y devuelve `({3, 7}, ["4pz"])`. Solo cuenta un trozo que sea un número entero del 1 al 14.
+3. **Los alérgenos, con la tabla fija del reglamento.** `numeros_del_reglamento("4pz, 3, 7")` corta por todo lo que no sea letra o cifra y devuelve `({3, 7}, ["4pz"])`. Solo cuenta un trozo que sea un número entero del 1 al 14.
 
    Luego, por cada alergia del perfil:
    - si hay al menos un número válido y el de la alergia está, `NO_APTO`;

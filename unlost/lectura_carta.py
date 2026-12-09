@@ -5,8 +5,45 @@ posición, cada plato hasta su precio."""
 import re
 from dataclasses import dataclass
 
-from unlost.carta import Plato
+from unlost.carta import APTO, NO_APTO, NO_DICE, Plato
 from unlost.frases_carta import sin_listas_de_alergenos
+from unlost.perfil import Perfil
+
+# Los 14 alérgenos del Reglamento (UE) 1169/2011, en su orden. El número de
+# un plato se traduce siempre con esta tabla, nunca con la leyenda de la foto.
+ALERGENOS_REGLAMENTO = {
+    1: "gluten", 2: "crustáceos", 3: "huevos", 4: "pescado", 5: "cacahuetes", 6: "soja", 7: "leche",
+    8: "frutos de cáscara", 9: "apio", 10: "mostaza", 11: "sésamo", 12: "sulfitos", 13: "altramuces",
+    14: "moluscos",
+}
+# El número de cada alergia del perfil. Los frutos secos son solo el 8.
+NUMERO_DE_ALERGIA = {"gluten": 1, "frutos secos": 8}
+
+
+def numeros_del_reglamento(escrito: str | None) -> tuple[set[int], list[str]]:
+    """Los números del 1 al 14 de lo que pone la carta y lo que se ignora
+    («4pz, 3, 7» da {3, 7} y ["4pz"])."""
+    numeros, ignorados = set(), []
+    for trozo in re.split(r"[^\w]+", escrito or ""):
+        if trozo.isdigit() and int(trozo) in ALERGENOS_REGLAMENTO:
+            numeros.add(int(trozo))
+        elif trozo:
+            ignorados.append(trozo)
+    return numeros, ignorados
+
+
+def leer_alergenos(plato: Plato, escrito: str | None, perfil: Perfil) -> tuple[set[int], list[str]]:
+    """Lo que dicen los números de cada alergia del perfil. Sin ningún número
+    válido no se sabe, porque la carta puede no haberlos escrito."""
+    numeros, ignorados = numeros_del_reglamento(escrito)
+    for alergia in perfil.alergias:
+        numero = NUMERO_DE_ALERGIA.get(alergia)
+        if not numeros or numero is None:
+            plato.dice[alergia] = NO_DICE
+            continue
+        plato.dice[alergia] = NO_APTO if numero in numeros else APTO
+        plato.citas[alergia] = f"{escrito} · {numero} {ALERGENOS_REGLAMENTO[numero]}"
+    return numeros, ignorados
 
 
 @dataclass

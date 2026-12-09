@@ -4,7 +4,7 @@ Cada tarea deja `pytest` en verde y el notebook regenerado con `python scripts/e
 
 ## 1. Leer la carta con Qwen3-VL
 
-- [ ] 1.1 Escribir en `unlost/lectura_carta.py` la tabla del reglamento, `NUMERO_DE_ALERGIA` y `numeros_de_alergenos`, y lo que dice cada plato de las alergias del perfil (decisión 3, supuestos 7 y 8). Hecho cuando pasa `tests/test_lectura_carta.py`, reescrito con estos casos.
+- [x] 1.1 Escribir en `unlost/lectura_carta.py` la tabla del reglamento, `NUMERO_DE_ALERGIA`, `numeros_del_reglamento` y `leer_alergenos`, y lo que dice cada plato de las alergias del perfil (decisión 3, supuestos 7 y 8). Hecho cuando pasa `tests/test_lectura_carta.py`, reescrito con estos casos.
   - «1, 7, 8» para Tom da no apto (criterio 3).
   - «4pz, 3, 7» para Lucía da apto e ignora «4pz» (criterio 4).
   - Sin alérgenos, o solo «4pz», da «no dice» (criterio 5).

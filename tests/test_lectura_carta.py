@@ -181,3 +181,58 @@ def test_una_lista_de_alergenos_mal_leida_no_es_un_precio(texto):
 ])
 def test_el_precio_detras_de_una_lista_cerrada_si_vale(texto, esperado):
     assert precio_de(texto) == esperado
+
+
+# Los alérgenos por los números del reglamento (carta-qwen-vl).
+
+from unlost.carta import APTO, NO_APTO, NO_DICE
+from unlost.lectura_carta import ALERGENOS_REGLAMENTO, leer_alergenos, numeros_del_reglamento
+from unlost.perfil import PERFILES_DEMO, Perfil
+
+LUCIA = PERFILES_DEMO["lucia"]  # gluten
+TOM = PERFILES_DEMO["tom"]      # frutos secos
+
+
+def test_la_tabla_es_la_del_reglamento():
+    assert len(ALERGENOS_REGLAMENTO) == 14
+    assert (ALERGENOS_REGLAMENTO[1], ALERGENOS_REGLAMENTO[8], ALERGENOS_REGLAMENTO[14]) == (
+        "gluten", "frutos de cáscara", "moluscos")
+
+
+def test_criterio_3_tom_con_el_8_no_puede():
+    p = Plato("Tiramisù")
+    leer_alergenos(p, "1, 7, 8", TOM)
+    assert p.dice == {"frutos secos": NO_APTO}
+    assert p.citas == {"frutos secos": "1, 7, 8 · 8 frutos de cáscara"}
+
+
+def test_criterio_4_lo_que_no_es_un_numero_se_ignora():
+    p = Plato("Margherita")
+    numeros, ignorados = leer_alergenos(p, "4pz, 3, 7", LUCIA)
+    assert (numeros, ignorados) == ({3, 7}, ["4pz"])
+    assert p.dice["gluten"] == APTO
+    assert p.citas["gluten"] == "4pz, 3, 7 · 1 gluten"
+
+
+@pytest.mark.parametrize("escrito", [None, "", "4pz", "15, 0"])
+def test_criterio_5_sin_numeros_validos_no_dice(escrito):
+    p = Plato("Tagliatelle ai funghi")
+    leer_alergenos(p, escrito, TOM)
+    assert p.dice == {"frutos secos": NO_DICE}
+    assert p.citas == {}
+
+
+@pytest.mark.parametrize("escrito", ["1, 3, 7", "(1,3,7)", "1-3-7", "1 · 3 · 7", "1/3/7", "{1;3;7}"])
+def test_las_formas_de_escribir_la_lista_dan_lo_mismo(escrito):
+    assert numeros_del_reglamento(escrito) == ({1, 3, 7}, [])
+
+
+def test_el_15_y_el_0_se_ignoran():
+    assert numeros_del_reglamento("0, 1, 15") == ({1}, ["0", "15"])
+
+
+def test_una_alergia_sin_numero_en_la_tabla_no_dice():
+    con_kiwi = Perfil("es", "EUR", ["gluten", "kiwi"], None, 15.0, "Roma", 4, "cabina")
+    p = Plato("Pane")
+    leer_alergenos(p, "1, 11", con_kiwi)
+    assert p.dice == {"gluten": NO_APTO, "kiwi": NO_DICE}
