@@ -71,6 +71,17 @@ def test_no_queda_ningun_import_de_unlost(tmp_path):
         assert "import unlost" not in codigo
 
 
+def test_cada_celda_de_codigo_es_python_valido(tmp_path):
+    # Un import de unlost en varias líneas deja los nombres sueltos al quitar
+    # la primera, y en Colab salta un error de sintaxis.
+    for codigo in celdas_de_codigo(leer_notebook(tmp_path)):
+        lineas = []
+        for linea in codigo.splitlines():
+            if not linea.startswith("!"):
+                lineas.append(linea)
+        compile("\n".join(lineas), "celda", "exec")
+
+
 def test_no_se_olvida_ningun_archivo_de_unlost():
     archivos = {p.stem for p in (RAIZ / "unlost").glob("*.py")} - {"__init__"}
     assert archivos == set(ORDEN)

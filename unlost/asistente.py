@@ -8,22 +8,7 @@ from pathlib import Path
 from unlost.cambio import cambio, importe, pedir_a_la_web, precio_convertido
 from unlost.carta import FRASES, GRIS, pintar, preguntas_camarero, recomendacion, tipicos_con_qwen
 from unlost.clasificador import MODELO_LLM, decidir, mensaje, puntuar_opciones
-from unlost.control import (
-    FRASES_CONTROL,
-    NOMBRES,
-    UMBRAL_ESTA,
-    UMBRAL_FALTA,
-    borrar_bandeja,
-    de_mas,
-    emparejar,
-    enderezar,
-    estados,
-    frase_antes,
-    frase_despues,
-    guardar_bandeja,
-    leer_bandeja,
-    objetos_de_la_foto,
-)
+from unlost.control import FRASES_CONTROL, NOMBRES, UMBRAL_ESTA, UMBRAL_FALTA, borrar_bandeja, de_mas, emparejar, enderezar, estados, frase_antes, frase_despues, guardar_bandeja, leer_bandeja, objetos_de_la_foto
 from unlost.donde import FRASES_DONDE, MODELO_GEO, duda, frase_del_sitio, nombre_del_punto, pedir_nombre, pintar_mapa, puntos_geoclip
 from unlost.frases_carta import aplicar_leyenda, es_de_la_leyenda, idioma_de_las_frases, leer_frases, leer_notas, leyenda_de_alergenos
 from unlost.imagen import Marca, marcar
