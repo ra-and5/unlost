@@ -75,7 +75,7 @@ Detalle en las tareas 5.1 a 5.6 de [`tasks.md`](../openspec/changes/archive/2026
 
 ## ¿Dónde estoy? (`f2-donde`, 08/12)
 
-Detalle en [`design.md`](../openspec/changes/f2-donde/design.md).
+Detalle en [`design.md`](../openspec/changes/archive/2026-12-09-f2-donde/design.md).
 
 | Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
 |---|---|---|---|---|
