@@ -47,7 +47,7 @@ Cada tarea deja `pytest` en verde y el notebook regenerado con `python scripts/e
 
 ## 3. Cuaderno y documentación
 
-- [ ] 3.1 Hacer estos cambios en `scripts/exportar_notebook.py` (decisión 12, supuestos 4 y 9).
+- [x] 3.1 Hacer estos cambios en `scripts/exportar_notebook.py` (decisión 12, supuestos 4 y 9).
   - `INSTALACION` con `transformers>=4.57 torchvision` y sin `easyocr`.
   - `ORDEN` sin `frases_carta`.
   - Los textos de la historia de Qwen2.5 con la línea que lleva a Qwen3-VL.

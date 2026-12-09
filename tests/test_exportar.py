@@ -6,7 +6,10 @@ from pathlib import Path
 from exportar_notebook import (
     CARTA,
     COMPARACION_EN_LA_ENTREGA,
+    INSTALACION,
     INTENTO_QWEN,
+    LECTURA_CON_QWEN_VL,
+    LIMITES_CARTA,
     LIMITE_CLASIFICADOR_CIEGAS,
     LIMITE_CLASIFICADOR_DEMO,
     RESULTADO_COMPARACION,
@@ -319,7 +322,25 @@ def test_la_carta_en_el_notebook_en_dos_partes_y_el_cartel_al_final(tmp_path):
     assert titulos.index("### Pruebas con cartas reales de Roma") < titulos.index("### Criterio 9 · Un cartel del metro")
     textos = ["".join(c["source"]) for c in notebook["cells"]]
     assert any("hecha por nosotros" in t for t in textos)
-    assert any("icono de hoja" in t for t in textos)
+    reales = next(t for t in textos if t.startswith("### Pruebas con cartas reales de Roma"))
+    assert LIMITES_CARTA in reales
+
+
+def test_los_limites_de_la_carta_con_qwen3_vl():
+    for dato in ("36 de 49", "La gialla", "el 8", "Napoli", "«4pz»", "camarero", "Lucía comería carne",
+                 "otro orden"):
+        assert dato in LIMITES_CARTA
+
+
+def test_la_instalacion_lleva_transformers_y_torchvision_sin_easyocr():
+    assert INSTALACION == '!pip install -q openai-whisper gTTS "transformers>=4.57" torchvision'
+
+
+def test_easyocr_solo_sale_en_la_historia(tmp_path):
+    celdas = ["".join(c["source"]) for c in leer_notebook(tmp_path)["cells"]]
+    historia = {INTENTO_QWEN, LECTURA_CON_QWEN_VL}
+    assert [c[:60] for c in celdas if "easyocr" in c.lower() and c not in historia] == []
+    assert "Qwen3-VL" in LECTURA_CON_QWEN_VL and "1169/2011" in LECTURA_CON_QWEN_VL
 
 
 def test_hay_una_celda_por_ejemplo_de_la_carta(tmp_path):
