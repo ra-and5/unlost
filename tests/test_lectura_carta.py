@@ -389,3 +389,96 @@ def test_una_respuesta_cortada_se_queda_con_los_platos_enteros():
 def test_cortada_antes_del_primer_plato_no_vale_pero_sabe_que_se_corto():
     lectura = platos_de_la_respuesta('{"idioma": "it", "moneda": "€", "platos": [{"nombre": "Marg', LUCIA, 100, 100)
     assert (lectura.platos, lectura.cortada, lectura.no_vale) == ([], True, "el modelo no encontró ningún plato")
+
+
+# Qwen3-VL de mentira, sin transformers ni torch (carta-qwen-vl).
+
+import sys
+import types
+
+from unlost.lectura_carta import MAXIMO_TOKENS_CARTA, MODELO_CARTA, leer_con_qwen_vl
+
+
+class _Ids:
+    shape = (1, 50)
+
+
+class _Entrada(dict):
+    def to(self, dispositivo):
+        self.dispositivo = dispositivo
+        return self
+
+
+class _Salida:
+    def __getitem__(self, indice):
+        return ("tokens", indice)
+
+
+@pytest.fixture
+def qwen_vl_de_mentira(monkeypatch):
+    llamadas = {"vaciar": 0}
+    torch = types.ModuleType("torch")
+    torch.float16 = "float16"
+    torch.cuda = types.SimpleNamespace(empty_cache=lambda: llamadas.__setitem__("vaciar", llamadas["vaciar"] + 1))
+
+    class Modelo:
+        device = "cuda:0"
+
+        @classmethod
+        def from_pretrained(cls, nombre, **opciones):
+            llamadas["modelo"] = (nombre, opciones)
+            return cls()
+
+        def generate(self, **opciones):
+            llamadas["generar"] = opciones
+            if llamadas.get("fallar"):
+                raise RuntimeError("CUDA out of memory")
+            return _Salida()
+
+    class Procesador:
+        @classmethod
+        def from_pretrained(cls, nombre):
+            return cls()
+
+        def apply_chat_template(self, mensajes, **opciones):
+            llamadas["mensajes"] = mensajes
+            return _Entrada(input_ids=_Ids())
+
+        def decode(self, tokens, skip_special_tokens):
+            llamadas["decodificar"] = tokens
+            return '{"platos": []}'
+
+    transformers = types.ModuleType("transformers")
+    transformers.Qwen3VLForConditionalGeneration = Modelo
+    transformers.AutoProcessor = Procesador
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    monkeypatch.setitem(sys.modules, "transformers", transformers)
+    return llamadas
+
+
+def test_criterio_8_carga_en_float16_lee_sin_muestreo_y_libera(qwen_vl_de_mentira):
+    texto, tiempos = leer_con_qwen_vl("ejemplos/carta_preparada.png")
+    assert texto == '{"platos": []}'
+    assert set(tiempos) == {"carga_s", "lectura_s"}
+    assert qwen_vl_de_mentira["modelo"] == (MODELO_CARTA, {"dtype": "float16", "device_map": "cuda"})
+    assert qwen_vl_de_mentira["generar"]["do_sample"] is False
+    assert qwen_vl_de_mentira["generar"]["max_new_tokens"] == MAXIMO_TOKENS_CARTA == 6000
+    imagen, instrucciones = qwen_vl_de_mentira["mensajes"][0]["content"]
+    assert imagen == {"type": "image", "image": "ejemplos/carta_preparada.png"}
+    assert "sin usar la leyenda" in instrucciones["text"]
+    assert qwen_vl_de_mentira["decodificar"] == ("tokens", (0, slice(50, None)))  # solo lo que escribe
+    assert qwen_vl_de_mentira["vaciar"] == 1
+
+
+def test_criterio_8_libera_la_gpu_aunque_falle(qwen_vl_de_mentira):
+    qwen_vl_de_mentira["fallar"] = True
+    with pytest.raises(RuntimeError):
+        leer_con_qwen_vl("ejemplos/carta_rione_13.jpg")
+    assert qwen_vl_de_mentira["vaciar"] == 1
+
+
+def test_el_prompt_pide_idioma_y_moneda_antes_que_los_platos():
+    from unlost.lectura_carta import INSTRUCCIONES
+    formato = INSTRUCCIONES.splitlines()[1]
+    assert formato.index('"idioma"') < formato.index('"moneda"') < formato.index('"platos"')
+

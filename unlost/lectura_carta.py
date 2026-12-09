@@ -338,3 +338,46 @@ def leer_texto(imagen: str) -> list[Linea]:
 
         _ocr = easyocr.Reader(IDIOMAS_OCR)
     return lineas_de_easyocr(_ocr.readtext(imagen))
+
+
+# Qwen3-VL, con el import dentro para probar lo demás sin instalarlo. Ocupa
+# unos 9 GB en float16, así que se carga para cada carta y se libera al acabar.
+
+MODELO_CARTA = "Qwen/Qwen3-VL-4B-Instruct"
+MAXIMO_TOKENS_CARTA = 6000
+INSTRUCCIONES = """Lee la carta de esta foto. Responde solo con JSON, con este formato:
+{"idioma": "it", "moneda": "€", "platos": [{"nombre": "...", "precio": 12.5, "alergenos": "1, 7",
+"descripcion": "...", "vegetariano": "sí", "ingrediente": null, "bbox_2d": [x0, y0, x1, y1]}]}
+- idioma: el código de dos letras del idioma de la carta. moneda: el símbolo o el código de sus precios.
+- Un elemento por plato, en el orden de la carta. Si el precio está una vez para toda la sección, repítelo en cada plato.
+- alergenos: copia los números o códigos de alérgenos tal como están escritos junto al plato, sin traducirlos y sin usar la leyenda. Si no hay, null.
+- descripcion: lo que pone la carta debajo o al lado del nombre, copiado tal cual, o null.
+- vegetariano: "sí", "no" o "no dice". Si es "no", en ingrediente copia la palabra de la carta que lo decide (por ejemplo "guanciale"); si no, null.
+- bbox_2d: la caja del plato entero (nombre, descripción y precio) en coordenadas de 0 a 1000.
+- Si la foto no es una carta, responde {"platos": []}."""
+
+
+def leer_con_qwen_vl(foto: str) -> tuple[str, dict]:
+    """El texto que escribe Qwen3-VL con la foto y los segundos de carga y de lectura."""
+    import gc
+    import time
+
+    import torch
+    from transformers import AutoProcessor, Qwen3VLForConditionalGeneration
+
+    modelo = procesador = None
+    try:
+        inicio = time.perf_counter()
+        modelo = Qwen3VLForConditionalGeneration.from_pretrained(MODELO_CARTA, dtype=torch.float16, device_map="cuda")
+        procesador = AutoProcessor.from_pretrained(MODELO_CARTA)
+        cargado = time.perf_counter()
+        mensajes = [{"role": "user", "content": [{"type": "image", "image": foto}, {"type": "text", "text": INSTRUCCIONES}]}]
+        entrada = procesador.apply_chat_template(mensajes, tokenize=True, add_generation_prompt=True,
+                                                 return_dict=True, return_tensors="pt").to(modelo.device)
+        salida = modelo.generate(**entrada, max_new_tokens=MAXIMO_TOKENS_CARTA, do_sample=False)
+        texto = procesador.decode(salida[0, entrada["input_ids"].shape[1]:], skip_special_tokens=True)
+        return texto, {"carga_s": round(cargado - inicio, 1), "lectura_s": round(time.perf_counter() - cargado, 1)}
+    finally:
+        del modelo, procesador
+        gc.collect()
+        torch.cuda.empty_cache()

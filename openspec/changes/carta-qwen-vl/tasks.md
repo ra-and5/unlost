@@ -26,7 +26,7 @@ Cada tarea deja `pytest` en verde y el notebook regenerado con `python scripts/e
   - Un idioma que no está en los seis da `None`.
   - Una lista vacía, una respuesta sin JSON o una sin ningún precio dan su motivo (criterio 9).
   - Una respuesta cortada en mitad del tercer plato da los dos primeros, con su idioma y su moneda, y marca que se cortó (decisión 7).
-- [ ] 1.4 Escribir `leer_con_qwen_vl` con el prompt, la carga en float16 y la liberación en un `finally`, con el import dentro (decisión 6, supuestos 1, 3 y 6). Hecho cuando los tests siguen en verde sin `transformers` ni `torch` instalados. `tests/test_lectura_carta.py` pasa con un `transformers` y un `torch` de mentira inyectados en `sys.modules`, y comprueba estas cosas.
+- [x] 1.4 Escribir `leer_con_qwen_vl` con el prompt, la carga en float16 y la liberación en un `finally`, con el import dentro (decisión 6, supuestos 1, 3 y 6). Hecho cuando los tests siguen en verde sin `transformers` ni `torch` instalados. `tests/test_lectura_carta.py` pasa con un `transformers` y un `torch` de mentira inyectados en `sys.modules`, y comprueba estas cosas.
   - Que se pide `float16`.
   - Que no hay muestreo.
   - Que se llama a `torch.cuda.empty_cache()` también cuando la generación lanza un error (criterio 8).
