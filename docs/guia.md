@@ -26,7 +26,7 @@ Tendrá **cuatro funcionalidades, dos cada uno** (elegidas el 04/12):
 |---|---|---|
 | **La carta sin sustos** | Miras una carta en otro idioma y te marca cada plato en verde, amarillo o rojo según tus alergias, tu dieta y tu presupuesto | OCR + traducción + LLM |
 | **Tu maleta en la cinta** | En la cinta de equipajes, te avisa cuando sale tu maleta. Con **vídeo** | OWL + CLIP |
-| **El control de seguridad** | Miras la bandeja al dejarla en el escáner y al recogerla, y te dice si falta algo | OWLv2 (detector de vocabulario abierto), por texto y por imagen |
+| **El control de seguridad** | Miras la bandeja al dejarla en el escáner y al recogerla, y te dice si falta algo | OWLv2 (dónde hay objetos), CLIP (qué es cada uno) y DINOv2 (si es el mismo antes y después) |
 | **¿Dónde estoy?** | Haces una foto de lo que tienes delante y te dice la ciudad y el barrio en un mapa, sin GPS. Sustituye al álbum del viaje desde el 08/12 | GeoCLIP |
 
 **Ninguna está hecha todavía.** Lo que hay es **la base** que todas necesitan.
@@ -348,7 +348,8 @@ Para ser conscientes de dónde estamos de verdad.
 | Usar la imagen | 🟡 La base elige solo por la frase. La carta ya lee la foto en `f1-carta` |
 | **La carta sin sustos** | ✅ **Hecha con tests en `f1-carta`, con la leyenda de alérgenos por números.** Fotos, audios y cuaderno en dos partes hechos. ✅ Probada en Colab el 07/12 y archivada |
 | **¿Dónde estoy?** | ✅ **Hecha con tests, probada en Colab el 08/12 y archivada el 09/12**, con sus audios y sus seis fotos. Acierta la zona en cinco de seis. Brașov cae en Italia sin dudar y la prueba a ciegas baja a 1 de 5, los dos como límites |
-| **La cinta y el control** | 🟡 En sus ramas (`f3-cinta` y `f2-control`), de Nikolas |
+| **El control de seguridad** | ✅ **Hecho con tests y probado en Colab el 09/12**, con sus audios y tres fotos de una bandeja nuestra. Las cuatro fotos dieron lo esperado. Los umbrales salen de una sola bandeja, como límite |
+| **La cinta** | 🟡 En su rama (`f3-cinta`), de Nikolas |
 
 ### Lo que dijo el profesor en la S2 (03/12)
 

@@ -18,7 +18,7 @@ SALIDA = RAIZ / "entrega" / "unlost.ipynb"
 SALIDA_COMPARACION = RAIZ / "cuadernos" / "comparar_modelos.ipynb"
 
 # Orden en que se usan las piezas. Cada una solo usa las de antes.
-ORDEN = ["perfil", "registro", "voz", "clasificador", "cambio", "carta", "frases_carta", "lectura_carta", "imagen", "donde", "asistente"]
+ORDEN = ["perfil", "registro", "voz", "clasificador", "cambio", "carta", "frases_carta", "lectura_carta", "imagen", "donde", "owl", "vectores", "control", "asistente"]
 
 INSTALACION = "!pip install -q openai-whisper gTTS easyocr geoclip==1.3.0 staticmap==0.5.7"
 
@@ -26,6 +26,7 @@ EJEMPLOS = Path("ejemplos") / "ejemplos.json"
 LIBRES = Path("ejemplos") / "libres.json"  # sin frase, el audio va sin la carpeta delante
 CARTA = Path("ejemplos") / "carta.json"
 DONDE = Path("ejemplos") / "donde.json"
+CONTROL = Path("ejemplos") / "control.json"
 
 # Si en Colab no está la carpeta ejemplos/, se piden los audios y las fotos y se guardan ahí.
 SUBIR_EJEMPLOS = '''import os
@@ -408,6 +409,48 @@ def celdas_de_donde(raiz: Path) -> list[dict]:
     return celdas
 
 
+CONTROL_INTRO = (
+    "## Control de seguridad\n\n"
+    "El viajero mira la bandeja al dejarla en el escáner y otra vez al recogerla. OWLv2 dice dónde hay "
+    "objetos, CLIP pone nombre a cada uno y DINOv2 da un vector de cada recorte. La primera foto se guarda "
+    "en `salidas/bandeja.json`. Con la segunda, cada objeto de antes se empareja con uno de después (sin "
+    "repetir) y sale verde si se parece 0,45 o más, rojo si se parece menos de 0,35 y gris en medio. La "
+    "foto marcada es la de antes, para que se vea en rojo lo que falta.\n\n"
+    "Las fotos se hacen en este orden porque cada una de antes guarda la bandeja y la siguiente la compara. "
+    "La celda siguiente borra la bandeja que quedara de otra ejecución."
+)
+
+CONTROL_LIMITES = (
+    "### Límites del control\n\n"
+    "**Lo que salió en Colab (T4), 09/12.** Las cuatro fotos dieron lo esperado. Con todo en la bandeja el "
+    "parecido fue de 0,51 a 0,93 y Unlost dijo «Lo tienes todo». Sin las llaves, las llaves y los dos trozos "
+    "del mando dieron 0, el resto de 0,90 a 0,98, y dijo «Te faltan las llaves y el mando del coche». En "
+    "local había salido casi igual (0,52 a 0,93).\n\n"
+    "**Un objeto sale en varias cajas.** El llavero salió en tres (llaves y dos trozos del mando). Por voz "
+    "se dice una vez cada nombre, pero en la foto se ven todas. Si un trozo no se vuelve a encontrar y está "
+    "pegado a un objeto que sí, sale gris y no rojo. Con estas fotos reducidas a 1.600 px pasa con un trozo "
+    "del mando (0,26), y Unlost dice «Comprueba el mando del coche» en vez de «Lo tienes todo».\n\n"
+    "**Lo que OWLv2 no ve antes no se puede comprobar después.** Y un portátil no se detecta: ocupa más de "
+    "un cuarto de la foto y se descarta como si fuera la bandeja.\n\n"
+    "**De dos objetos iguales no se sabe cuál ha vuelto.** Si falta uno, se dice que falta, pero el rojo "
+    "puede salir en el otro.\n\n"
+    "**Los umbrales salen de una sola bandeja.** El mínimo de lo que estaba fue 0,46 y el umbral es 0,45, "
+    "así que con otras fotos puede salir gris algo que está."
+)
+
+
+def celdas_de_control(raiz: Path) -> list[dict]:
+    """El control de seguridad, una celda por foto en el orden en que se hacen, y al final los límites."""
+    celdas = [celda_markdown(CONTROL_INTRO), celda_codigo("borrar_bandeja(CARPETA_SALIDAS)")]
+    for ejemplo in json.loads((raiz / CONTROL).read_text(encoding="utf-8")):
+        celdas.append(celda_markdown(
+            f"#### Criterio {ejemplo['criterio']} · {ejemplo['momento']} · {NOMBRES[ejemplo['perfil']]}\n\n"
+            f"Se espera: {ejemplo['se_espera']}."))
+        celdas.append(celda_codigo(llamada_ver_ejemplo(ejemplo["audio"], ejemplo["perfil"], "control", ejemplo["imagen"])))
+    celdas.append(celda_markdown(CONTROL_LIMITES))
+    return celdas
+
+
 def sin_imports_internos(codigo: str) -> str:
     # En el notebook todo vive en el mismo espacio de nombres, así que los
     # imports entre archivos de unlost sobran. Por eso se escriben en una línea.
@@ -487,6 +530,7 @@ def construir_notebook(raiz: Path = RAIZ) -> dict:
 
     celdas += celdas_de_la_carta(raiz)
     celdas += celdas_de_donde(raiz)
+    celdas += celdas_de_control(raiz)
 
     celdas.append(
         celda_markdown(
