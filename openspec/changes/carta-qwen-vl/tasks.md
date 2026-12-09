@@ -55,7 +55,7 @@ Cada tarea deja `pytest` en verde y el notebook regenerado con `python scripts/e
   - El límite del «sí» vegetariano, que no se puede comprobar en el texto y es el error peligroso, porque Lucía comería carne (supuesto 4).
 
   Hecho cuando `tests/test_exportar.py` pasa y el notebook regenerado no nombra EasyOCR fuera de la historia.
-- [ ] 3.2 Poner al día README, `docs/guia.md` y `docs/decisiones.md` con un apartado `carta-qwen-vl` que tenga las decisiones, las opciones descartadas y la prueba en local del 09/12. El contexto de `openspec/config.yaml` dice que la carta la lee un modelo de visión. Hecho cuando ningún documento dice que la carta se lee con EasyOCR fuera de la historia, y `openspec validate carta-qwen-vl --strict` sale en verde.
+- [x] 3.2 Poner al día README, `docs/guia.md` y `docs/decisiones.md` con un apartado `carta-qwen-vl` que tenga las decisiones, las opciones descartadas y la prueba en local del 09/12. El contexto de `openspec/config.yaml` dice que la carta la lee un modelo de visión. Hecho cuando ningún documento dice que la carta se lee con EasyOCR fuera de la historia, y `openspec validate carta-qwen-vl --strict` sale en verde.
 
 ## 4. Unir con dónde estoy
 

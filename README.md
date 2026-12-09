@@ -43,7 +43,7 @@ Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](doc
 | Reglas del proyecto y flujo de trabajo | ✅ |
 | Base (perfil, elegir funcionalidad, voz, registro y notebook de entrega) | ✅ Hecha, con tests y probada en Colab |
 | Cambio común (el clasificador elige entre `carta`, `cinta`, `preparar` y `album`, `atender` recibe la imagen de las gafas y cada respuesta queda en `salidas/`) | ✅ Hecho con tests, probado en Colab y archivado, con 8 de 9 criterios y 3 de 5 a ciegas. «Mira mi maleta» sale cinta en vez de duda y queda como límite conocido |
-| La carta sin sustos | ✅ Hecha con tests en la rama `f1-carta`. Las frases claras de la carta las lee el código con una tabla en seis idiomas, porque Qwen 1.5B no sabía leerlas, y también entiende los alérgenos por números con su leyenda al pie. El notebook la enseña en dos partes, con una carta preparada por nosotros y con cuatro cartas reales de Roma. Falta probarla en Colab |
+| La carta sin sustos | 🟡 Desde el 09/12 la lee Qwen3-VL-4B mirando la foto entera, en la rama `carta-qwen-vl`, y el código decide los colores. Traduce los números de alérgeno con la tabla del reglamento, solo acepta el «no vegetariano» si el ingrediente está escrito en el plato y termina siempre pidiendo que se confirme con el camarero. Hecha con tests y probada en local con Rione 13. Falta probarla en Colab |
 | Cambio del control (`preparar` pasa a ser `control`, 08/12) | Hecho con tests. Faltan sus audios y probarlo en Colab |
 | Tu maleta en la cinta, el control de seguridad y álbum del viaje | Pendientes |
 
