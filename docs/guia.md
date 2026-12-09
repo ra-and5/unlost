@@ -342,7 +342,7 @@ Para ser conscientes de dónde estamos de verdad.
 | Audios de la demo | ✅ Grabados, los 9 de los criterios (con los tres nuevos del 06/12) y 5 libres para la prueba a ciegas |
 | Cambio común (06/12) | ✅ Hecho con tests y probado en Colab en tres vueltas. Al final, 8 de 9 criterios y 3 de 5 a ciegas. **c6 queda como límite conocido** (abajo) |
 | Usar la imagen | 🟡 La base elige solo por la frase. La carta ya lee la foto en `f1-carta` |
-| **La carta sin sustos** | 🟡 **Desde el 09/12 la lee Qwen3-VL (`carta-qwen-vl`), hecha con tests.** ✅ Probada en Colab el 09/12 (5.1), sin errores y cabiendo en la T4. 6 de 7 en la carta preparada, con los Carciofi alla giudia en gris como límite. Falta unirla a `main` |
+| **La carta sin sustos** | ✅ **Desde el 09/12 la lee Qwen3-VL, hecha con tests y archivada el 09/12.** Probada en Colab el 09/12 (5.1), sin errores y cabiendo en la T4. 6 de 7 en la carta preparada, con los Carciofi alla giudia en gris como límite. |
 | **¿Dónde estoy?** | ✅ **Hecha con tests, probada en Colab el 08/12 y archivada el 09/12**, con sus audios y sus seis fotos. Acierta la zona en cinco de seis. Brașov cae en Italia sin dudar y la prueba a ciegas baja a 1 de 5, los dos como límites |
 | **El control de seguridad** | ✅ **Hecho con tests, probado en Colab el 09/12 y archivado el 09/12**, con sus audios y tres fotos de una bandeja nuestra. Las cuatro fotos dieron lo esperado. Los umbrales salen de una sola bandeja, como límite |
 | **La cinta** | 🟡 En su rama (`f3-cinta`), de Nikolas |

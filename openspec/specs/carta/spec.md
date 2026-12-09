@@ -30,7 +30,7 @@ Cuando el viajero pide la carta y hay una foto de una carta, el sistema SHALL ma
 - **THEN** sale ⚪ gris con «?», y debajo aparece la pregunta para el camarero en el idioma de la carta («Questo piatto contiene glutine?»), sin adivinar si lleva gluten
 
 ### Requirement: Los colores salen solo de la carta
-Los alérgenos y la dieta de cada plato MUST salir solo de lo que pone la carta, nunca de lo que el modelo de lenguaje sepa del plato.
+Los alérgenos de cada plato MUST salir solo de los números que pone la carta, y la dieta solo de un ingrediente que la carta escribe en el plato, nunca de lo que el modelo sepa del plato.
 
 #### Scenario: 8. Los colores no salen de la memoria del modelo
 - **GIVEN** que todo el mundo sabe que las tagliatelle llevan gluten, pero la carta no lo dice
@@ -38,11 +38,16 @@ Los alérgenos y la dieta de cada plato MUST salir solo de lo que pone la carta,
 - **THEN** el plato sale ⚪ gris, porque solo cuenta lo que pone la carta
 
 ### Requirement: Foto marcada
-El sistema SHALL guardar la foto de la carta con un recuadro del color de cada plato, y el «?» y la pregunta para el camarero en los grises, en `salidas/` con el nombre del audio de la petición y el de la foto, para que la misma pregunta con varias cartas no se pise.
+El sistema SHALL guardar la foto de la carta con un recuadro del color de cada plato, en la caja que da el modelo de visión, y el «?» y la pregunta para el camarero en los grises, en `salidas/` con el nombre del audio de la petición y el de la foto, para que la misma pregunta con varias cartas no se pise. Un plato sin caja válida MUST decirse y registrarse igual, sin recuadro.
 
 #### Scenario: Foto marcada en salidas
 - **WHEN** Unlost responde a `c11_que_puedo_pedir.wav` con la foto `carta_preparada.png`
 - **THEN** queda `salidas/c11_que_puedo_pedir_carta_preparada.jpg` con un recuadro por plato
+
+#### Scenario: Plato sin caja
+- **GIVEN** que el modelo devuelve un plato sin caja, o con una caja fuera de la foto
+- **WHEN** Unlost marca la foto
+- **THEN** ese plato no tiene recuadro, pero sale en la voz y en el registro con su color
 
 ### Requirement: Precio en la moneda del viajero
 El sistema SHALL mostrar el precio de cada plato convertido a la moneda del perfil («12 € ≈ 10,01 £») y MUST decidir entre verde y amarillo con el precio convertido frente al presupuesto por plato del perfil. El cambio MUST pedirse a un servicio web con el cambio del día. Si el servicio no responde, MUST usarse un cambio fijo guardado en el código, con su fecha, y Unlost MUST seguir funcionando.
@@ -75,73 +80,83 @@ Si la foto está borrosa o no es una carta, el sistema SHALL decirlo en el idiom
 #### Scenario: 9. Foto que no vale
 - **GIVEN** que miro un cartel del metro, o una carta tan borrosa que no se lee
 - **WHEN** pregunto «¿Qué puedo pedir?»
-- **THEN** Unlost dice que no ve una carta y pide otra foto, y el registro apunta el porqué (por ejemplo, «el OCR no leyó ningún precio»)
+- **THEN** Unlost dice que no ve una carta y pide otra foto, y el registro apunta el porqué (por ejemplo, «el modelo no encontró ningún plato con precio» o que su respuesta no era JSON)
 
 ### Requirement: Registro de cada plato
-En la línea del registro de la petición, el sistema SHALL apuntar cada plato con su nombre, su precio, su color y el motivo del color, y de dónde salió el cambio de moneda («web» o «fijo») con su fecha.
+En la línea del registro de la petición, el sistema SHALL apuntar el modelo de visión y, de cada plato, su nombre, su precio, los alérgenos como los escribe la carta, los números que contó y lo que ignoró, si es vegetariano con su ingrediente, su color y el motivo del color, y de dónde salió el cambio de moneda («web» o «fijo») con su fecha.
 
 #### Scenario: 10. Registro
 - **WHEN** Unlost responde a una petición de la carta
 - **THEN** cada plato queda en registro.jsonl con su color y el motivo («gris: la carta no dice si lleva gluten»), para poder enseñar en la defensa por qué pintó cada uno
 
-### Requirement: Leyenda numerada de alérgenos
-Si la foto de la carta trae la leyenda numerada de alérgenos (Reglamento (UE) 1169/2011), el sistema SHALL leer en ella el número de cada alergia del perfil. Un plato con su lista de números MUST contar como que la lleva si el número está y como que no la lleva si no está. Sin leyenda, o sin números en el plato, MUST seguir como «no dice».
-
-#### Scenario: 1. Sin el número, apto
-- **GIVEN** que soy Lucía (celíaca) y la carta trae la leyenda «(1) glutine»
-- **WHEN** un plato lleva al lado «- 3, 7»
-- **THEN** cuenta como que la carta dice que no lleva gluten, con la cita «- 3, 7 · (1) glutine»
-
-#### Scenario: 2. Con el número, no apto
-- **GIVEN** que soy Tom (frutos secos) y la carta trae la leyenda «8. Frutta a guscio come mandorle»
-- **WHEN** un plato lleva al lado «(1, 7, 8)»
-- **THEN** sale 🔴 rojo, porque la carta dice que lleva frutos secos
-
-#### Scenario: 3. Sin leyenda, no dice
-- **GIVEN** que la carta no trae leyenda de alérgenos
-- **WHEN** un plato lleva al lado «(1, 7)»
-- **THEN** el gluten sigue como «no dice» y el plato sale ⚪ gris si nada más lo aclara
-
-#### Scenario: 4. Plato sin números, no dice
-- **GIVEN** que la carta trae la leyenda
-- **WHEN** un plato no lleva ninguna lista de números
-- **THEN** sigue como «no dice», porque el OCR pudo no leerlos
-
-#### Scenario: 5. Lo que lleva gana
-- **GIVEN** que el LLM cita «con pistacchi» en un plato y la leyenda dice que el plato no tiene el 8
-- **WHEN** Unlost decide lo que dice la carta de los frutos secos
-- **THEN** queda «no apto», porque la salud va primero
-
-#### Scenario: 6. Registro
-- **WHEN** Unlost lee una carta con leyenda
-- **THEN** el registro apunta la entrada de la leyenda de cada alergia, y la cita de cada plato lleva su lista de números junto a esa entrada
-
-### Requirement: Frases claras de la carta leídas por el código
-El sistema SHALL leer con una tabla fija, en italiano, español, inglés, francés, alemán y portugués, las frases de la carta que dicen si un plato lleva gluten o frutos secos o si es vegetariano. Lo que dice cada plato MUST leerlo solo el código, con esa tabla, las notas para todos y la leyenda, y lo que no aclaran MUST quedarse en «no dice».
-
-#### Scenario: 1. Frase de apto
-- **GIVEN** que soy Lucía y un plato dice «pasta senza glutine · vegetariano»
-- **WHEN** Unlost lee la carta
-- **THEN** la carta dice que no lleva gluten y que es vegetariano, con esas frases como cita
-
-#### Scenario: 2. Frase de no apto
-- **GIVEN** que soy Lucía y un plato dice «senza glutine · carne d'agnello»
-- **WHEN** Unlost lee la carta
-- **THEN** sale 🔴 rojo, porque la carta dice que lleva carne
-
-#### Scenario: 3. Nota general con excepción
-- **GIVEN** que soy Tom y la carta dice al pie «Nessun piatto contiene frutta a guscio, tranne il n. 7»
-- **WHEN** Unlost lee los platos del 1 al 6, que no dicen nada de frutos secos
-- **THEN** cuentan como sin frutos secos, y el 7 no, porque es la excepción
-
-#### Scenario: 4. Lo que niega no cuenta
-- **WHEN** un plato dice «senza carne»
-- **THEN** no cuenta como que lleva carne
-
 ### Requirement: La carta preparada da los colores esperados
-Con `carta_preparada.png` leída por el OCR, el sistema MUST dar a Lucía 🟢 en 1 y 2, 🟡 en 5, 🔴 en 4, 6 y 7 y ⚪ en 3, y a Tom 🟢 del 1 al 4, 🟡 en 5 y 6 y 🔴 en 7, sin el LLM.
+Con `carta_preparada.png`, que lleva la lista de números de alérgenos de cada plato y su leyenda, y con lo que devuelve de ella el modelo de visión, el sistema MUST dar a Lucía 🟢 en 1 y 2, ⚪ en 3, 🔴 en 4, 🟡 en 5 y 🔴 en 6 y 7, y a Tom 🟢 en 1, 2 y 4, ⚪ en 3, 🟡 en 5 y 6 y 🔴 en 7.
 
 #### Scenario: 6. Colores de la carta preparada
-- **GIVEN** las líneas que leyó EasyOCR de `carta_preparada.png` y un LLM que no responde
+- **GIVEN** el JSON que devolvió el modelo de visión con `carta_preparada.png`
 - **WHEN** Lucía y Tom preguntan qué pueden pedir
-- **THEN** a cada uno le salen sus colores esperados
+- **THEN** a cada uno le salen sus colores esperados, y el 3, que no lleva números, sale gris para los dos
+
+### Requirement: La carta la lee un modelo de visión
+Cuando el viajero pide la carta y hay una foto, el sistema SHALL pasar la foto entera a un modelo de visión. El modelo MUST devolver cada plato con su nombre, su precio y sus alérgenos tal como están escritos, y su descripción, junto con el idioma y la moneda de la carta. Si una sección pone el precio una sola vez, ese precio MUST llegar a cada plato de la sección.
+
+#### Scenario: 1. Los platos de la foto entera
+- **GIVEN** que miro la carta de Rione 13, con varias columnas y la lista de alérgenos al lado de cada plato
+- **WHEN** pregunto «¿Qué puedo pedir?»
+- **THEN** Unlost tiene cada plato con su nombre, su precio, sus alérgenos como los pone la carta («1, 7») y su descripción, sin mezclar platos de dos columnas
+
+#### Scenario: 2. Precio por sección
+- **GIVEN** que una sección de la carta dice «Pizze 9 €» y debajo pone tres pizzas sin precio
+- **WHEN** Unlost lee la carta
+- **THEN** las tres pizzas tienen precio de 9 €
+
+#### Scenario: 2. Respuesta cortada
+- **GIVEN** que la respuesta del modelo se corta en mitad de un plato, porque llega al máximo de tokens
+- **WHEN** Unlost lee la respuesta
+- **THEN** se queda con los platos que llegaron completos, no tira la carta entera, y el registro apunta que la respuesta se cortó
+
+### Requirement: Alérgenos por los números del reglamento
+El sistema SHALL traducir cada número de alérgeno de un plato con la tabla fija del Reglamento (UE) 1169/2011 (1 gluten … 14 moluscos), sin usar la leyenda que traiga la foto. Lo que no sea un número del 1 al 14 MUST ignorarse. Un plato con su lista de números lleva la alergia si el número está y no la lleva si no está. Un plato sin alérgenos escritos MUST contar como «no dice» para cada alergia, nunca como que no la lleva.
+
+#### Scenario: 3. Número con la tabla del reglamento
+- **GIVEN** que soy Tom (frutos secos) y un plato lleva escrito «1, 7, 8»
+- **WHEN** Unlost decide su color
+- **THEN** sale 🔴 rojo, porque el 8 es frutos secos en el reglamento, aunque el modelo haya leído otra cosa en la leyenda
+
+#### Scenario: 4. Lo que no es un alérgeno se ignora
+- **GIVEN** que soy Lucía (celíaca) y un plato lleva escrito «4pz, 3, 7»
+- **WHEN** Unlost lee sus alérgenos
+- **THEN** cuenta 3 y 7, ignora «4pz», la carta dice que no lleva gluten y el registro apunta lo ignorado
+
+#### Scenario: 5. Sin alérgenos escritos, gris
+- **GIVEN** que soy Tom y un plato no lleva ningún alérgeno escrito
+- **WHEN** Unlost decide su color
+- **THEN** sale ⚪ gris con la pregunta para el camarero, nunca 🟢 verde
+
+### Requirement: Dieta con el ingrediente que la decide
+Para la dieta del perfil, el modelo SHALL decir si cada plato es vegetariano (sí, no o no dice) y nombrar el ingrediente que lo decide. Si dice que no y ese ingrediente no aparece en el nombre ni en la descripción del plato, el sistema MUST tratarlo como «no dice». El ingrediente MUST quedar en el registro.
+
+#### Scenario: 6. Ingrediente que no está en el plato
+- **GIVEN** que soy Lucía (vegetariana) y el modelo dice que la parmigiana no es vegetariana por «pollo»
+- **WHEN** «pollo» no aparece en el nombre ni en la descripción de la parmigiana
+- **THEN** sale ⚪ gris con la pregunta para el camarero, y el registro apunta «pollo» y que no estaba en el plato
+
+#### Scenario: 6. Ingrediente que sí está en el plato
+- **GIVEN** que soy Lucía y el modelo dice que los bucatini no son vegetarianos por «guanciale»
+- **WHEN** la descripción del plato dice «guanciale, pecorino, pomodoro»
+- **THEN** sale 🔴 rojo, con el motivo «la carta dice que no es vegetariana» y «guanciale» en el registro
+
+### Requirement: Confirmar con el camarero
+Cada respuesta de la carta que no pida otra foto SHALL terminar, en el idioma del perfil, pidiendo al viajero que lo confirme con el camarero.
+
+#### Scenario: 7. Siempre con el camarero
+- **WHEN** Unlost contesta a Lucía con la carta, salgan los colores que salgan
+- **THEN** la voz termina con «Confírmalo con el camarero antes de pedir», y a Tom con «Check with the waiter before you order»
+
+### Requirement: El modelo de visión solo mientras se usa
+El modelo de visión SHALL cargarse solo cuando se pide la carta, en media precisión, y MUST liberarse de la memoria de la GPU al acabar la petición, también si falla.
+
+#### Scenario: 8. Carga y libera
+- **GIVEN** que Unlost acaba de leer una carta
+- **WHEN** la siguiente petición es «¿Dónde estoy?» o «¿Ya sale mi maleta?»
+- **THEN** el modelo de visión ya no ocupa memoria de la GPU, y si nadie pide la carta nunca se carga

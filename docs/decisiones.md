@@ -110,7 +110,7 @@ Detalle en [`design.md`](../openspec/changes/archive/2026-12-09-f2-control/desig
 
 ## La carta con Qwen3-VL (`carta-qwen-vl`, 09/12)
 
-Detalle en [`design.md`](../openspec/changes/carta-qwen-vl/design.md).
+Detalle en [`design.md`](../openspec/changes/archive/2026-12-09-carta-qwen-vl/design.md).
 
 | Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
 |---|---|---|---|---|
@@ -121,7 +121,7 @@ Detalle en [`design.md`](../openspec/changes/carta-qwen-vl/design.md).
 | 09/12 | El modelo se carga en float16 solo al pedir la carta y se libera al acabar, también si falla | La T4 no tiene bfloat16, y en float16 ocupa unos 9 GB de los 15 | Se descartó 4 bits, porque añade bitsandbytes y no hace falta en memoria | Decisión 6 |
 | 09/12 | Si la respuesta se corta en los 6.000 tokens, Unlost se queda con los platos que llegaron enteros y lo apunta | En local, Rione 13 necesitó unos 3.000 tokens sin cajas ni vegetariano, y perder la carta entera por un plato a medias no tiene sentido | El prompt pide el idioma y la moneda antes que los platos, para que lleguen aunque se corte | Decisión 7 |
 | 09/12 | La carta preparada se rehace con un script, con la lista de números de cada plato y la leyenda al pie | La de antes decía los alérgenos con frases, y ahora solo cuentan los números | Las tagliatelle, sin números, salen grises también para Tom | Decisión 11 |
-| 09/12 | Se deja de generar el cuaderno de comparación de modelos | Usaba el OCR y la tabla de frases, que ya no existen | El que había se queda con sus salidas de Colab, como constancia | Decisión 12, supuesto 9 |
+| 09/12 | Se deja de generar el cuaderno de comparación de modelos | Usaba el OCR y la tabla de frases, que ya no existen | El que había se queda tal cual, como constancia del código. No tiene salidas, y el resultado de la comparación está como texto en el cuaderno de entrega | Decisión 12, supuesto 9 |
 | 09/12 | La foto entera, sin reducir | En local, con un máximo de 1.600 px de lado, las dos cartas no se redujeron y Rione 13 dio 2.048 tokens de imagen | | Supuesto 6 |
 | 09/12 | ✅ 5.1 en Colab (T4) con la carta, dónde estoy y el control | | Sin errores y todo cabe en la T4. Qwen3-VL-4B carga en 108 s la primera vez y en unos 31 s las demás. Lee la carta preparada en 46-47 s, Rione 13 en 6 min 34 s y 6 min 32 s (cortada las dos veces en los 6.000 tokens, con 55 platos), Da Enzo en 1 min 49 s, Voglia di Pizza en 2 min, Mama Eat en 1 min 18 s y el cartel del metro en 3 s, que pide otra foto | Tarea 5.1 |
 | 09/12 | ❌ La carta preparada da 6 de 7 con Lucía y con Tom, y se da por buena | Los Carciofi alla giudia salen grises porque Qwen3-VL no leyó su «(9)», y sin números la carta «no dice» si lleva gluten | El fallo va hacia el gris y no hacia el verde, así que queda como límite conocido en el cuaderno | Tarea 5.1, decisión 3 |

@@ -112,7 +112,7 @@ Lo que probó el autor en local el 09/12 con Qwen3-VL-4B-Instruct en Rione 13: 5
 12. **El cuaderno.**
     - `INSTALACION` cambia `easyocr` por `transformers>=4.57 torchvision`.
     - `ORDEN` quita `frases_carta`.
-    - Se deja de generar `cuadernos/comparar_modelos.ipynb`, con `COMPARAR_MODELOS`, `construir_comparacion` y sus tests. Se hizo en la 2.1, porque sin `frases_carta.py` ese código ya no se podía importar. La comparación usa el OCR y la tabla de frases, que ya no existen. El `.ipynb` que ya está en el repo se queda con sus salidas de Colab como constancia.
+    - Se deja de generar `cuadernos/comparar_modelos.ipynb`, con `COMPARAR_MODELOS`, `construir_comparacion` y sus tests. Se hizo en la 2.1, porque sin `frases_carta.py` ese código ya no se podía importar. La comparación usa el OCR y la tabla de frases, que ya no existen. El `.ipynb` que ya está en el repo se queda tal cual, como constancia del código. No tiene salidas, y el resultado de la comparación está como texto en el cuaderno de entrega (`RESULTADO_COMPARACION`).
     - La celda que leía sin la tabla de frases también se quita. Los textos de lo que salió mal con Qwen2.5 se quedan, con una línea que dice que llevaron a la tabla de frases y que esta llevó a Qwen3-VL.
     - Los límites de las cartas reales se reescriben con lo de Rione 13 en local y con lo que salga en Colab.
 
