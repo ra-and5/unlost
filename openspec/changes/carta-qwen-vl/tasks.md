@@ -11,7 +11,7 @@ Cada tarea deja `pytest` en verde y el notebook regenerado con `python scripts/e
   - «(1,3,7)», «1-3-7» y «1 · 7» se leen igual.
   - El 15 y el 0 se ignoran.
   - Una alergia que no está en la tabla da «no dice».
-- [ ] 1.2 Leer la dieta con el ingrediente y las cajas (decisiones 4 y 5, supuesto 4). Hecho cuando `tests/test_lectura_carta.py` pasa con estos casos.
+- [x] 1.2 Leer la dieta con el ingrediente y las cajas (decisiones 4 y 5, supuesto 4). Hecho cuando `tests/test_lectura_carta.py` pasa con estos casos.
   - «no» por «guanciale», con guanciale en la descripción, da no apto.
   - «no» por «pollo», sin pollo en el plato, da «no dice» y lo apunta (criterio 6).
   - «sí» da apto.

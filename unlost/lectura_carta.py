@@ -3,6 +3,7 @@ juntan en platos: por el número del plato si la carta los numera y, si no, por
 posición, cada plato hasta su precio."""
 
 import re
+import unicodedata
 from dataclasses import dataclass
 
 from unlost.carta import APTO, NO_APTO, NO_DICE, Plato
@@ -44,6 +45,42 @@ def leer_alergenos(plato: Plato, escrito: str | None, perfil: Perfil) -> tuple[s
         plato.dice[alergia] = NO_APTO if numero in numeros else APTO
         plato.citas[alergia] = f"{escrito} · {numero} {ALERGENOS_REGLAMENTO[numero]}"
     return numeros, ignorados
+
+
+def _sin_tildes(texto: str) -> str:
+    return unicodedata.normalize("NFKD", texto.lower()).encode("ascii", "ignore").decode()
+
+
+def leer_dieta(plato: Plato, descripcion: str | None, vegetariano: str | None, ingrediente: str | None,
+               perfil: Perfil) -> bool | None:
+    """Lo que dice el modelo de si el plato es vegetariano. Su «no» solo cuenta
+    si el ingrediente que lo decide está escrito en el plato. Su «sí» no se
+    puede comprobar y se acepta. Devuelve si el ingrediente estaba, o None."""
+    if perfil.dieta is None:
+        return None
+    plato.dice[perfil.dieta] = NO_DICE
+    if perfil.dieta != "vegetariana":
+        return None  # solo se pregunta por la vegetariana, la de la demo
+    if vegetariano == "sí":
+        plato.dice[perfil.dieta] = APTO
+        plato.citas[perfil.dieta] = "vegetariano según Qwen3-VL"
+    elif vegetariano == "no":
+        esta = bool(ingrediente) and _sin_tildes(ingrediente.strip()) in _sin_tildes(f"{plato.nombre} {descripcion or ''}")
+        if esta:
+            plato.dice[perfil.dieta] = NO_APTO
+            plato.citas[perfil.dieta] = ingrediente.strip()
+        return esta
+    return None
+
+
+def caja_en_pixeles(caja, ancho: int, alto: int) -> tuple[int, int, int, int] | None:
+    """La caja del modelo, de 0 a 1000, en píxeles de la foto, recortada a sus
+    bordes. None si no son 4 números o si está al revés."""
+    if not isinstance(caja, list) or len(caja) != 4 or not all(
+            isinstance(v, (int, float)) and not isinstance(v, bool) for v in caja):
+        return None
+    x0, y0, x1, y1 = (round(min(max(v, 0), 1000) * lado / 1000) for v, lado in zip(caja, (ancho, alto, ancho, alto)))
+    return (x0, y0, x1, y1) if x1 > x0 and y1 > y0 else None
 
 
 @dataclass

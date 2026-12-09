@@ -236,3 +236,77 @@ def test_una_alergia_sin_numero_en_la_tabla_no_dice():
     p = Plato("Pane")
     leer_alergenos(p, "1, 11", con_kiwi)
     assert p.dice == {"gluten": NO_APTO, "kiwi": NO_DICE}
+
+
+# La dieta con el ingrediente que la decide y las cajas (carta-qwen-vl).
+
+from unlost.lectura_carta import caja_en_pixeles, leer_dieta
+
+
+def test_un_no_con_el_ingrediente_en_el_plato_no_es_apto():
+    p = Plato("Bucatini all'amatriciana")
+    assert leer_dieta(p, "guanciale, pecorino, pomodoro", "no", "Guanciale", LUCIA) is True
+    assert p.dice == {"vegetariana": NO_APTO}
+    assert p.citas == {"vegetariana": "Guanciale"}
+
+
+def test_el_ingrediente_se_busca_sin_mayusculas_ni_tildes_y_tambien_en_el_nombre():
+    p = Plato("Bacalhau à Brás")
+    assert leer_dieta(p, None, "no", "bacalhau", LUCIA) is True
+    assert p.dice["vegetariana"] == NO_APTO
+    p = Plato("Polpette")
+    assert leer_dieta(p, "con ragù di manzo", "no", "ragu", LUCIA) is True
+
+
+def test_criterio_6_un_no_con_un_ingrediente_que_no_esta_no_dice():
+    p = Plato("Parmigiana")
+    assert leer_dieta(p, "melanzane, pomodoro, mozzarella", "no", "pollo", LUCIA) is False
+    assert p.dice == {"vegetariana": NO_DICE}
+    assert p.citas == {}
+
+
+def test_un_no_sin_ingrediente_no_dice():
+    p = Plato("Lasagne")
+    assert leer_dieta(p, "al forno", "no", None, LUCIA) is False
+    assert p.dice == {"vegetariana": NO_DICE}
+
+
+def test_un_si_es_apto_sin_comprobar_el_texto():
+    p = Plato("Carciofi alla giudia")
+    assert leer_dieta(p, "carciofi fritti", "sí", None, LUCIA) is None
+    assert p.dice == {"vegetariana": APTO}
+    assert p.citas == {"vegetariana": "vegetariano según Qwen3-VL"}
+
+
+@pytest.mark.parametrize("valor", ["no dice", None, "forse", "yes"])
+def test_un_valor_raro_no_dice(valor):
+    p = Plato("Gnocchi")
+    leer_dieta(p, "", valor, "burro", LUCIA)
+    assert p.dice == {"vegetariana": NO_DICE}
+
+
+def test_tom_sin_dieta_no_la_mira():
+    p = Plato("Bucatini all'amatriciana")
+    assert leer_dieta(p, "guanciale", "no", "guanciale", TOM) is None
+    assert p.dice == {}
+
+
+def test_una_dieta_vegana_queda_en_no_dice():
+    vegano = Perfil("es", "EUR", [], "vegana", 15.0, "Roma", 4, "cabina")
+    p = Plato("Carciofi")
+    leer_dieta(p, "", "sí", None, vegano)
+    assert p.dice == {"vegana": NO_DICE}
+
+
+def test_la_caja_de_0_a_1000_pasa_a_pixeles():
+    assert caja_en_pixeles([100, 200, 500, 250], 1600, 1200) == (160, 240, 800, 300)
+
+
+@pytest.mark.parametrize("caja", [[500, 200, 100, 250], [100, 250, 500, 250], [1, 2, 3], None, "100,200,500,250",
+                                  [100, "200", 500, 250], [True, 0, 500, 250]])
+def test_una_caja_que_no_vale_es_none(caja):
+    assert caja_en_pixeles(caja, 1600, 1200) is None
+
+
+def test_una_caja_que_se_sale_un_poco_se_recorta():
+    assert caja_en_pixeles([-10, 900, 1010, 1003], 1000, 2000) == (0, 1800, 1000, 2000)
