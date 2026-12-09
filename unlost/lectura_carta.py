@@ -363,19 +363,22 @@ def leer_con_qwen_vl(foto: str) -> tuple[str, dict]:
     import time
 
     import torch
-    from transformers import AutoProcessor, Qwen3VLForConditionalGeneration
+    from PIL import Image
+    from transformers import AutoModelForImageTextToText, AutoProcessor
 
     modelo = procesador = None
     try:
         inicio = time.perf_counter()
-        modelo = Qwen3VLForConditionalGeneration.from_pretrained(MODELO_CARTA, dtype=torch.float16, device_map="cuda")
         procesador = AutoProcessor.from_pretrained(MODELO_CARTA)
+        modelo = AutoModelForImageTextToText.from_pretrained(MODELO_CARTA, dtype=torch.float16, device_map="cuda")
         cargado = time.perf_counter()
-        mensajes = [{"role": "user", "content": [{"type": "image", "image": foto}, {"type": "text", "text": INSTRUCCIONES}]}]
+        imagen = Image.open(foto).convert("RGB")
+        mensajes = [{"role": "user", "content": [{"type": "image", "image": imagen}, {"type": "text", "text": INSTRUCCIONES}]}]
         entrada = procesador.apply_chat_template(mensajes, tokenize=True, add_generation_prompt=True,
                                                  return_dict=True, return_tensors="pt").to(modelo.device)
-        salida = modelo.generate(**entrada, max_new_tokens=MAXIMO_TOKENS_CARTA, do_sample=False)
-        texto = procesador.decode(salida[0, entrada["input_ids"].shape[1]:], skip_special_tokens=True)
+        with torch.no_grad():
+            salida = modelo.generate(**entrada, max_new_tokens=MAXIMO_TOKENS_CARTA, do_sample=False)
+        texto = procesador.batch_decode(salida[:, entrada["input_ids"].shape[1]:], skip_special_tokens=True)[0]
         return texto, {"carga_s": round(cargado - inicio, 1), "lectura_s": round(time.perf_counter() - cargado, 1)}
     finally:
         del modelo, procesador

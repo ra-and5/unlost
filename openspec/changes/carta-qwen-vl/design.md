@@ -73,8 +73,8 @@ Lo que probó el autor en local el 09/12 con Qwen3-VL-4B-Instruct en Rione 13: 5
 5. **Las cajas.** `bbox_2d` va de 0 a 1000 sobre la foto. `caja_en_pixeles` la multiplica por el ancho y el alto entre 1000. Si no son 4 números, o si `x1 <= x0` o `y1 <= y0`, la caja queda en `None`, y `marcar` ya salta los platos sin caja. Si una caja se sale un poco de la foto, se recorta a sus bordes.
 
 6. **Cargar, leer y liberar en cada petición de la carta.** `leer_con_qwen_vl(foto)` hace lo siguiente.
-   - Importa `Qwen3VLForConditionalGeneration` y `AutoProcessor` dentro de la función, como Whisper y GeoCLIP.
-   - Carga el modelo con `torch_dtype=torch.float16` y `device_map="cuda"`.
+   - Importa `AutoModelForImageTextToText` y `AutoProcessor` dentro de la función, como Whisper y GeoCLIP. Es la forma que funcionó en la prueba en local del 09/12 con la librería real (transformers 5.27). Sin `torchvision` no arranca.
+   - Carga el modelo con `dtype=torch.float16` y `device_map="cuda"`, y pasa la foto como imagen PIL en RGB dentro del mensaje, con `apply_chat_template(tokenize=True, return_dict=True)`.
    - Genera sin muestreo y con `max_new_tokens=MAXIMO_TOKENS_CARTA`. Rione 13, con 56 platos y sus cajas, necesita unos 5.000 tokens (supuesto 3).
    - En un `finally` hace `del modelo, procesador`, `gc.collect()` y `torch.cuda.empty_cache()`.
 

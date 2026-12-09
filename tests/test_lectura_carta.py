@@ -393,8 +393,11 @@ def test_cortada_antes_del_primer_plato_no_vale_pero_sabe_que_se_corto():
 
 # Qwen3-VL de mentira, sin transformers ni torch (carta-qwen-vl).
 
+import contextlib
 import sys
 import types
+
+from PIL import Image
 
 from unlost.lectura_carta import MAXIMO_TOKENS_CARTA, MODELO_CARTA, leer_con_qwen_vl
 
@@ -420,6 +423,7 @@ def qwen_vl_de_mentira(monkeypatch):
     torch = types.ModuleType("torch")
     torch.float16 = "float16"
     torch.cuda = types.SimpleNamespace(empty_cache=lambda: llamadas.__setitem__("vaciar", llamadas["vaciar"] + 1))
+    torch.no_grad = contextlib.nullcontext
 
     class Modelo:
         device = "cuda:0"
@@ -444,12 +448,12 @@ def qwen_vl_de_mentira(monkeypatch):
             llamadas["mensajes"] = mensajes
             return _Entrada(input_ids=_Ids())
 
-        def decode(self, tokens, skip_special_tokens):
+        def batch_decode(self, tokens, skip_special_tokens):
             llamadas["decodificar"] = tokens
-            return '{"platos": []}'
+            return ['{"platos": []}']
 
     transformers = types.ModuleType("transformers")
-    transformers.Qwen3VLForConditionalGeneration = Modelo
+    transformers.AutoModelForImageTextToText = Modelo
     transformers.AutoProcessor = Procesador
     monkeypatch.setitem(sys.modules, "torch", torch)
     monkeypatch.setitem(sys.modules, "transformers", transformers)
@@ -464,9 +468,9 @@ def test_criterio_8_carga_en_float16_lee_sin_muestreo_y_libera(qwen_vl_de_mentir
     assert qwen_vl_de_mentira["generar"]["do_sample"] is False
     assert qwen_vl_de_mentira["generar"]["max_new_tokens"] == MAXIMO_TOKENS_CARTA == 6000
     imagen, instrucciones = qwen_vl_de_mentira["mensajes"][0]["content"]
-    assert imagen == {"type": "image", "image": "ejemplos/carta_preparada.png"}
+    assert imagen["type"] == "image" and isinstance(imagen["image"], Image.Image) and imagen["image"].mode == "RGB"
     assert "sin usar la leyenda" in instrucciones["text"]
-    assert qwen_vl_de_mentira["decodificar"] == ("tokens", (0, slice(50, None)))  # solo lo que escribe
+    assert qwen_vl_de_mentira["decodificar"] == ("tokens", (slice(None), slice(50, None)))  # solo lo que escribe
     assert qwen_vl_de_mentira["vaciar"] == 1
 
 
