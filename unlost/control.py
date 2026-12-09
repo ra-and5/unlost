@@ -7,8 +7,8 @@ import json
 import os
 from dataclasses import dataclass
 
-from unlost.owl import solape
-from unlost.vectores import mas_parecido, parecido
+from unlost.owl import detectar, limpiar, solape
+from unlost.vectores import mas_parecido, parecido, vector_clip_imagen, vector_clip_texto, vector_dino
 
 # Los dos umbrales salen de la prueba de Colab del 09/12 con una bandeja de
 # verdad. Lo que estaba dio de 0,48 a 0,98 y lo que faltaba de 0,18 a 0,27.
@@ -130,6 +130,7 @@ FRASES_CONTROL = {
         "comprueba": "Comprueba {lista}.",
         "de_mas": "Hay algo que no estaba en tu bandeja ({lista}). Mira si es tuyo.",
         "nada": "No veo los objetos de la bandeja. Mírala otra vez.",
+        "sin_foto": "Mira la bandeja para que la vea.",
         "y": "y",
         "tu": "",
     },
@@ -143,6 +144,7 @@ FRASES_CONTROL = {
         "comprueba": "Check {lista}.",
         "de_mas": "There's something that wasn't in your tray ({lista}). Check if it's yours.",
         "nada": "I can't see the things in the tray. Please look at it again.",
+        "sin_foto": "Look at the tray so I can see it.",
         "y": "and",
         "tu": "your ",
     },
@@ -275,3 +277,44 @@ def borrar_bandeja(carpeta: str) -> None:
     la de antes de otro control."""
     if os.path.exists(ruta_bandeja(carpeta)):
         os.remove(ruta_bandeja(carpeta))
+
+
+# Lo que se le pide a OWLv2. Son textos cortos porque solo tiene que decir
+# dónde hay algo; el nombre bueno lo pone CLIP con NOMBRES. Es la lista de la
+# prueba de Colab del 09/12, que encontró todos los objetos de la bandeja.
+BUSCAR = ["a phone", "a wallet", "keys", "a watch", "a belt", "headphones", "earphones",
+          "a charger", "sunglasses", "a passport", "coins", "a water bottle"]
+
+_vectores_nombres = None  # los de CLIP de cada nombre, se calculan una vez
+
+
+def enderezar(foto: str, salida: str) -> str:
+    """Guarda la foto derecha en `salida` y devuelve la ruta. El móvil guarda
+    el giro aparte (EXIF) y sin esto las cajas no coinciden con la foto."""
+    from PIL import Image, ImageOps
+
+    imagen = ImageOps.exif_transpose(Image.open(foto)).convert("RGB")
+    imagen.save(salida)
+    return salida
+
+
+def objetos_de_la_foto(foto: str) -> list:
+    """Los objetos de una foto ya derecha: OWLv2 dice dónde, CLIP pone el
+    nombre y DINOv2 da el vector."""
+    global _vectores_nombres
+    from PIL import Image
+
+    if _vectores_nombres is None:
+        _vectores_nombres = []
+        for nombre in NOMBRES:
+            _vectores_nombres.append(vector_clip_texto("a photo of " + nombre))
+    nombres = list(NOMBRES)
+
+    imagen = Image.open(foto).convert("RGB")
+    detecciones = limpiar(detectar(imagen, BUSCAR), imagen.width, imagen.height)
+    objetos = []
+    for deteccion in detecciones:
+        recorte = imagen.crop(deteccion.caja)
+        posicion, p = mas_parecido(vector_clip_imagen(recorte), _vectores_nombres)
+        objetos.append(Objeto(nombres[posicion], deteccion.caja, vector_dino(recorte)))
+    return objetos

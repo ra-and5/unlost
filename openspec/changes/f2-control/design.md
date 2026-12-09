@@ -30,8 +30,8 @@ Ver proposal.md, «Why». `atender(audio, perfil, imagen=None)` recibe la ruta d
 5. **Objetos de más.** Un objeto de después es nuevo si no se parece al menos `UMBRAL_FALTA` a ningún objeto de antes **y** no está metido (solape de más de 0,3) en un objeto de después que sí se parece a uno de antes. Se avisa con su nombre («hay algo que no estaba en tu bandeja»). Hacen falta las dos reglas porque OWLv2 saca trozos sueltos y no corta igual las dos fotos. En la prueba del 09/12, con todo en la bandeja, salían tres falsos avisos: un trozo del llavero que se parecía 0,40 a uno de antes (lo para la primera regla) y el borde de las llaves y la clavija de los auriculares, que no se parecían a nada pero estaban dentro de objetos reconocidos (solape 0,46 y 0,44; los para la segunda).
 6. **Avisos antes de pasar.** Si antes aparece una botella, se añade una frase fija por idioma sobre líquidos y portátil. Es general, no la normativa de cada aeropuerto. El portátil no se detecta: ocupa más de un cuarto de la foto y `limpiar` lo quita, y CLIP llamaba «portátil» al móvil.
 7. **La respuesta la escribe el código.** Frases fijas por idioma, como en la base: la lista de objetos, «Lo tienes todo», «Te falta la cartera», «Comprueba el reloj», «Hay algo que no estaba…». Los objetos se agrupan por nombre y cada nombre se dice una vez con el peor estado de sus objetos: si de dos móviles falta uno, «Te falta el móvil»; si el llavero sale en tres trozos, se nombra una vez.
-8. **`atender` llama al control.** Si la elección es `control` y hay imagen, `ver_bandeja(audio, imagen, perfil, modelos, carpeta)` devuelve el texto, la ruta de la foto marcada y lo que va al registro. Sin imagen, pide ver la bandeja. Los modelos de OWLv2 llegan como argumentos para los tests.
-9. **La foto marcada es la de antes.** Es la que tiene todos los objetos, así se ve en rojo lo que falta. Se pinta con `imagen.py` de la carta cuando esté en `main`.
+8. **`atender` llama al control.** Si la elección es `control` y hay imagen, `ver_bandeja(audio, imagen, perfil, modelos, carpeta)` devuelve el texto, la ruta de la foto marcada y lo que va al registro. Sin imagen, pide ver la bandeja. Sin objetos en la foto, lo dice y no guarda ni borra nada. OWLv2, CLIP y DINOv2 van juntos en `objetos_de_la_foto` y llegan como argumento (`ModelosControl`) para los tests.
+9. **La foto marcada.** Antes del escáner, cada objeto en amarillo con su nombre (aún no se sabe si volverá). Después, la foto de antes, que tiene todos los objetos, con cada uno en verde, gris o rojo; así se ve en rojo lo que falta. Se pinta con `imagen.py`. Primero se guarda una copia derecha de la foto en `salidas/`, porque el móvil guarda el giro aparte (EXIF) y las cajas no coincidirían.
 10. **El registro gana un bloque `control`.** Momento (antes o después), objetos con su nombre, puntuación y estado, objetos de más, avisos y umbrales.
 
 ## Risks / Trade-offs
@@ -41,7 +41,6 @@ Ver proposal.md, «Why». `atender(audio, perfil, imagen=None)` recibe la ruta d
 - [Tres modelos en Colab] → OWLv2, CLIP y DINOv2 pequeño caben de sobra en la T4 junto a Qwen, y cada uno se carga solo la primera vez que hace falta.
 - [Dos objetos casi iguales (dos móviles negros)] → el emparejamiento uno a uno hace que, si vuelve uno, el otro falte. Lo que no se puede saber es *cuál* de los dos ha vuelto. Falta probarlo con fotos de verdad.
 - [Dos bandejas seguidas sin recoger la primera] → la segunda se tomaría como «después». Queda como límite (fuera de alcance).
-- [`imagen.py` vive en `f1-carta`] → se une la carta a `main` antes de la tarea 4.1, o se rebasa esta rama.
 
 ## Supuestos
 

@@ -20,8 +20,8 @@ Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `sc
 
 ## 3. Asistente
 
-- [ ] 3.1 `ver_bandeja` y la llamada desde `atender`, con la foto que no vale y el bloque `control` en el registro (decisiones 8 y 10). Hecho cuando `tests/test_asistente.py` pasa con los criterios 9 y 11 y con «control» sin imagen.
-- [ ] 3.2 La foto de antes marcada en `salidas/` (decisión 9). Hecho cuando `tests/test_asistente.py` comprueba que se guarda con el nombre del audio.
+- [x] 3.1 `ver_bandeja` y la llamada desde `atender`, con la foto que no vale y el bloque `control` en el registro (decisiones 8 y 10). Hecho cuando `tests/test_asistente.py` pasa con los criterios 9 y 11 y con «control» sin imagen.
+- [x] 3.2 La foto de antes marcada en `salidas/` (decisión 9). Hecho cuando `tests/test_asistente.py` comprueba que se guarda con el nombre del audio.
 
 ## 4. Demo
 
