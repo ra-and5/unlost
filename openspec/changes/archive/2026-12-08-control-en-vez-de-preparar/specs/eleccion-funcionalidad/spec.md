@@ -1,7 +1,13 @@
-## MODIFIED Requirements
+## REMOVED Requirements
 
 ### Requirement: Elegir entre las cuatro funcionalidades por la frase
-El sistema SHALL elegir una de estas salidas a partir de la frase transcrita: carta, cinta, control, album, ninguna o duda. Un modelo de lenguaje SHALL dar la seguridad de cada opción (carta, cinta, control, album, ninguna) y el código MUST tomar la decisión final con un umbral. La elección MUST NOT depender de palabras clave exactas ni de la imagen. La cinta y el control MUST distinguirse por dónde está el viajero en el aeropuerto (esperando su equipaje en la cinta o en el control de seguridad con la bandeja del escáner).
+**Reason**: haz la maleta (`preparar`, criterio 3 «preparar la mochila») se sustituye por el control de seguridad.
+**Migration**: lo cubre «Elegir la funcionalidad por la frase», con las mismas reglas y los escenarios 1, 2, 4 y 10, y el 3 con el control.
+
+## ADDED Requirements
+
+### Requirement: Elegir la funcionalidad por la frase
+El sistema SHALL elegir una de estas salidas a partir de la frase transcrita: carta, cinta, control, album, ninguna o duda. Un modelo de lenguaje SHALL dar la seguridad de cada opción salvo duda, y el código MUST tomar la decisión final con un umbral. La elección MUST NOT depender de palabras clave exactas ni de la imagen. La cinta y el control MUST distinguirse por dónde está el viajero en el aeropuerto, en la cinta de equipajes o en el control de seguridad.
 
 #### Scenario: 1. Carta
 - **GIVEN** que tengo una carta delante
@@ -27,6 +33,8 @@ El sistema SHALL elegir una de estas salidas a partir de la frase transcrita: ca
 - **GIVEN** que tengo las fotos del viaje
 - **WHEN** digo «hazme el diario del viaje»
 - **THEN** Unlost elige album
+
+## MODIFIED Requirements
 
 ### Requirement: Preguntar cuando duda
 Cuando la opción más segura no llegue al umbral, el sistema SHALL no elegir ninguna funcionalidad, decir que no está seguro y preguntar, en el idioma del perfil, entre las dos opciones más probables. Si una de esas dos es ninguna, MUST preguntar solo por la otra funcionalidad, sin ofrecer una tercera.

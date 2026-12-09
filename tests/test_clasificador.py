@@ -64,7 +64,7 @@ def test_duda_si_ninguna_llega_al_umbral():
     assert decision.candidatas == ("carta", "cinta")
 
 
-# Criterio 6, «mira mi maleta». Vale para la cinta y para preparar.
+# Criterio 6, «mira mi maleta». Vale para la cinta y para el control.
 MIRA_MI_MALETA = seguras(cinta=0.48, control=0.45, carta=0.02, album=0.02, ninguna=0.03)
 
 

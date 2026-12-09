@@ -252,7 +252,7 @@ Hay 272, uno o varios por cada escenario de las specs. En `tests/test_asistente.
 
 > Como viajero que no entiende la carta de un restaurante, quiero mirarla con las gafas y preguntar «¿Qué puedo pedir?» para saber de un vistazo qué puedo comer, cuánto me cuesta en mi moneda y qué es típico del sitio, sin jugarme la salud.
 
-Es la Historia 2 del diario, con 10 criterios. Están en `openspec/changes/f1-carta/specs/carta/`. Los supuestos del design se aceptaron de forma provisional el 07/12 y se revisan después de probarla en Colab.
+Es la Historia 2 del diario, con 10 criterios. Están en `openspec/specs/carta/`. Los supuestos del design se aceptaron de forma provisional el 07/12 y se revisan después de probarla en Colab.
 
 **El recorrido.** Cuando el clasificador elige `carta` y llega una foto, `atender` llama a `ver_carta`:
 
@@ -414,8 +414,8 @@ git log --oneline                     # la historia del proyecto, una tarea por 
 ### Paso 2 · Lee el qué (20 min)
 
 1. Las secciones 1 a 3 de esta guía.
-2. `openspec/changes/base-unlost/proposal.md` (qué y por qué).
-3. `openspec/changes/base-unlost/specs/eleccion-funcionalidad/spec.md`, que tiene los criterios 1 a 6 escritos como escenarios.
+2. `openspec/changes/archive/2026-12-04-base-unlost/proposal.md` (qué y por qué).
+3. `openspec/changes/archive/2026-12-04-base-unlost/specs/eleccion-funcionalidad/spec.md`, que tiene los criterios 1 a 6 escritos como escenarios.
 
 ### Paso 3 · Lee el código en orden (40 min)
 

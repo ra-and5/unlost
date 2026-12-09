@@ -21,7 +21,7 @@ CARPETA_SALIDAS = "salidas"
 @dataclass
 class Respuesta:
     oido: str            # lo que entendió Whisper
-    eleccion: str        # carta, cinta, preparar, album, ninguna o duda
+    eleccion: str        # carta, cinta, control, album, ninguna o duda
     texto: str           # lo que contesta Unlost
     audio: str | None    # ruta del mp3 con la respuesta hablada
     imagen_respuesta: str | None = None  # ruta de la foto marcada, si la hay
