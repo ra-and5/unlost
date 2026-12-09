@@ -17,7 +17,7 @@ Cuando viajas a un país cuyo idioma no conoces, lo difícil no es traducir. Lo 
 | **La carta sin sustos** | "¿Qué puedo pedir?", mirando una carta en cualquier idioma | Cada plato recuadrado en verde, amarillo o rojo según tus alergias, tu dieta y tu presupuesto, en gris con la pregunta para el camarero si la carta no lo aclara, y el precio en tu moneda. Por voz, los platos típicos que puedes comer |
 | **Tu maleta en la cinta** | "¿Ya sale la mía?", mirando la cinta de equipajes | Tu maleta recuadrada en el vídeo en cuanto aparece, y un aviso por voz |
 | **El control de seguridad** | "¿Está todo en la bandeja?", al dejarla en el escáner y al recogerla | Cada objeto de la bandeja en verde si sigue ahí y en rojo si falta, y un aviso por voz de lo que te dejas |
-| **Álbum del viaje** | "Hazme el diario", con las fotos del viaje | Cada foto con su etiqueta (museo, playa, comida) y el diario del viaje montado |
+| **¿Dónde estoy?** | "¿Dónde estoy?", con una foto de lo que tienes delante | La ciudad y el barrio por voz, sacados solo de la foto con GeoCLIP y sin GPS, y un mapa con los 3 puntos más probables. Si esos puntos caen lejos unos de otros, te dice que no está seguro y te pide una foto de algo reconocible |
 
 ## Cómo trabajamos
 
@@ -44,8 +44,9 @@ Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](doc
 | Base (perfil, elegir funcionalidad, voz, registro y notebook de entrega) | ✅ Hecha, con tests y probada en Colab |
 | Cambio común (el clasificador elige entre `carta`, `cinta`, `preparar` y `album`, `atender` recibe la imagen de las gafas y cada respuesta queda en `salidas/`) | ✅ Hecho con tests, probado en Colab y archivado, con 8 de 9 criterios y 3 de 5 a ciegas. «Mira mi maleta» sale cinta en vez de duda y queda como límite conocido |
 | La carta sin sustos | 🟡 Desde el 09/12 la lee Qwen3-VL-4B mirando la foto entera, en la rama `carta-qwen-vl`, y el código decide los colores. Traduce los números de alérgeno con la tabla del reglamento, solo acepta el «no vegetariano» si el ingrediente está escrito en el plato y termina siempre pidiendo que se confirme con el camarero. Hecha con tests y probada en local con Rione 13. Falta probarla en Colab |
-| Cambio del control (`preparar` pasa a ser `control`, 08/12) | Hecho con tests. Faltan sus audios y probarlo en Colab |
-| Tu maleta en la cinta, el control de seguridad y álbum del viaje | Pendientes |
+| Cambio del control (`preparar` pasa a ser `control`, 08/12) | ✅ Hecho con tests, probado en Colab el 08/12 y archivado. La frontera entre la cinta y el control va bien |
+| ¿Dónde estoy? (sustituye al álbum del viaje, 08/12) | ✅ Hecho con tests, probado en Colab el 08/12 y archivado, con seis fotos de ejemplo (dos nuestras que no están en internet). Acierta la zona en cinco, de 0,2 a 2,2 km, y manda Brașov a Italia sin dudar, que queda como límite. Con cuatro opciones la prueba a ciegas baja a 1 de 5 |
+| Tu maleta en la cinta y el control de seguridad | En sus ramas, `f3-cinta` y `f2-control` |
 
 ## Autores
 

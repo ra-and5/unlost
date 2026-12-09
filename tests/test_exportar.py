@@ -4,6 +4,7 @@ import types
 from pathlib import Path
 
 from exportar_notebook import (
+    DONDE,
     CARTA,
     COMPARACION_EN_LA_ENTREGA,
     INSTALACION,
@@ -88,7 +89,7 @@ def test_hay_un_ejemplo_por_criterio_del_1_al_7_y_el_10():
 
 
 def test_cada_funcionalidad_tiene_su_ejemplo():
-    assert {e["esperado"] for e in ejemplos()} >= {"carta", "cinta", "control", "album"}
+    assert {e["esperado"] for e in ejemplos()} >= {"carta", "cinta", "control", "donde"}
 
 
 def test_ya_no_quedan_ejemplos_del_timo():
@@ -332,8 +333,9 @@ def test_los_limites_de_la_carta_con_qwen3_vl():
         assert dato in LIMITES_CARTA
 
 
-def test_la_instalacion_lleva_transformers_y_torchvision_sin_easyocr():
-    assert INSTALACION == '!pip install -q openai-whisper gTTS "transformers>=4.57" torchvision'
+def test_la_instalacion_lleva_geoclip_staticmap_transformers_y_torchvision_sin_easyocr():
+    assert INSTALACION == ('!pip install -q openai-whisper gTTS geoclip==1.3.0 staticmap==0.5.7 '
+                           '"transformers>=4.57" torchvision')
 
 
 def test_easyocr_solo_sale_en_la_historia(tmp_path):
@@ -424,3 +426,51 @@ def test_la_comparacion_lleva_el_resultado_de_colab_y_explica_el_cero_de_tom(tmp
     for dato in ("| Qwen2.5-1.5B | 1 | 0 | 7 |", "| Qwen2.5-3B | 3 | 0 | 108 |", "| Qwen2.5-7B en 4 bits | 2 | 0 | 406 |",
                  "Por qué Tom saca 0", "Un modelo mayor no arregla la lectura"):
         assert dato in RESULTADO_COMPARACION
+
+
+
+
+def ejemplos_donde():
+    return json.loads((RAIZ / DONDE).read_text(encoding="utf-8"))
+
+
+def test_donde_cada_foto_y_audio_existen_y_el_perfil_vale():
+    for ejemplo in ejemplos_donde():
+        assert (RAIZ / ejemplo["audio"]).is_file(), ejemplo["audio"]
+        assert (RAIZ / ejemplo["imagen"]).is_file(), ejemplo["imagen"]
+        assert ejemplo["perfil"] in PERFILES_DEMO
+        lat, lon = ejemplo["real"]
+        assert -90 <= lat <= 90 and -180 <= lon <= 180
+
+
+def test_donde_cubre_los_criterios_2_3_4_y_6_y_alfama_es_de_tom():
+    ejemplos = ejemplos_donde()
+    assert {e["criterio"] for e in ejemplos} == {2, 3, 4, 6}
+    assert [e["perfil"] for e in ejemplos if "Alfama" in e["sitio"]] == ["tom"]
+    assert {e["audio"] for e in ejemplos if e["perfil"] == "tom"} == {"ejemplos/c14_where_am_i.wav"}
+
+
+def test_donde_una_celda_por_foto_con_su_credito_y_los_limites(tmp_path):
+    celdas = leer_notebook(tmp_path)["cells"]
+    codigo = celdas_de_codigo({"cells": celdas})
+    texto = "".join("".join(c["source"]) for c in celdas if c["cell_type"] == "markdown")
+    for ejemplo in ejemplos_donde():
+        llamada = llamada_ver_ejemplo(ejemplo["audio"], ejemplo["perfil"], "donde", ejemplo["imagen"], real=ejemplo["real"])
+        assert codigo.count(llamada) == 1
+        assert (ejemplo["credito"] or "Foto nuestra, que no está en internet") in texto
+    # Criterio 5
+    for limite in ("Acierta la zona, no la calle", "Con un sitio genérico puede perderse",
+                   "Las fotos famosas pueden estar en su entrenamiento",
+                   "Los 3 puntos salen siempre juntos, también cuando se equivoca",
+                   "Estás en Ciudad del Vaticano"):
+        assert limite in texto
+
+
+def test_ver_ejemplo_con_sitio_real_dice_los_km():
+    assert "real=(41.8986, 12.4769)" in llamada_ver_ejemplo("a.wav", "lucia", "donde", "f.jpg", real=[41.8986, 12.4769])
+    assert "del sitio real" in VER_EJEMPLO
+
+
+def test_la_prueba_a_ciegas_cuenta_el_resultado_del_08_12(tmp_path):
+    texto = "".join("".join(c["source"]) for c in leer_notebook(tmp_path)["cells"] if c["cell_type"] == "markdown")
+    assert "bajó de 3 de 5 a 1 de 5" in texto

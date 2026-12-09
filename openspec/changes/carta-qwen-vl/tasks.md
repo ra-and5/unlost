@@ -59,7 +59,7 @@ Cada tarea deja `pytest` en verde y el notebook regenerado con `python scripts/e
 
 ## 4. Unir con dónde estoy
 
-- [ ] 4.1 Cuando el PR #5 (`f2-donde`) esté unido, traer `main` a `carta-qwen-vl` y resolver los conflictos de `asistente.py`, `exportar_notebook.py`, la instalación y la documentación. La instalación queda con `geoclip`, `staticmap`, `transformers>=4.57` y `torchvision`. Hecho cuando pasan todos los tests y `openspec validate --strict` sale en verde.
+- [x] 4.1 Cuando el PR #5 (`f2-donde`) esté unido, traer `main` a `carta-qwen-vl` y resolver los conflictos de `asistente.py`, `exportar_notebook.py`, la instalación y la documentación. La instalación queda con `geoclip`, `staticmap`, `transformers>=4.57` y `torchvision`. Hecho cuando pasan todos los tests y `openspec validate --strict` sale en verde.
 
 ## 5. Comprobación a mano (la marca el autor)
 

@@ -25,7 +25,7 @@ def seguras(**valores):
 
 
 def test_las_opciones_son_las_cuatro_funcionalidades_y_ninguna():
-    assert FUNCIONALIDADES == ("carta", "cinta", "control", "album")
+    assert FUNCIONALIDADES == ("carta", "cinta", "control", "donde")
     assert OPCIONES == FUNCIONALIDADES + ("ninguna",)
 
 
@@ -43,11 +43,11 @@ def test_la_pregunta_separa_cinta_y_control_por_la_situacion():
 @pytest.mark.parametrize(
     "seguridades, esperada",
     [
-        (seguras(carta=0.90, cinta=0.04, control=0.03, album=0.01, ninguna=0.02), "carta"),
-        (seguras(carta=0.02, cinta=0.85, control=0.10, album=0.01, ninguna=0.02), "cinta"),
-        (seguras(carta=0.02, cinta=0.03, control=0.92, album=0.01, ninguna=0.02), "control"),
-        (seguras(carta=0.02, cinta=0.02, control=0.03, album=0.88, ninguna=0.05), "album"),
-        (seguras(carta=0.05, cinta=0.03, control=0.04, album=0.03, ninguna=0.85), "ninguna"),
+        (seguras(carta=0.90, cinta=0.04, control=0.03, donde=0.01, ninguna=0.02), "carta"),
+        (seguras(carta=0.02, cinta=0.85, control=0.10, donde=0.01, ninguna=0.02), "cinta"),
+        (seguras(carta=0.02, cinta=0.03, control=0.92, donde=0.01, ninguna=0.02), "control"),
+        (seguras(carta=0.02, cinta=0.02, control=0.03, donde=0.88, ninguna=0.05), "donde"),
+        (seguras(carta=0.05, cinta=0.03, control=0.04, donde=0.03, ninguna=0.85), "ninguna"),
     ],
 )
 def test_elige_la_opcion_clara(seguridades, esperada):
@@ -58,14 +58,14 @@ def test_elige_la_opcion_clara(seguridades, esperada):
 
 
 def test_duda_si_ninguna_llega_al_umbral():
-    decision = decidir(seguras(carta=0.35, cinta=0.25, control=0.20, album=0.10, ninguna=0.10))
+    decision = decidir(seguras(carta=0.35, cinta=0.25, control=0.20, donde=0.10, ninguna=0.10))
     assert decision.eleccion == "duda"
     assert "umbral" in decision.motivo
     assert decision.candidatas == ("carta", "cinta")
 
 
 # Criterio 6, «mira mi maleta». Vale para la cinta y para el control.
-MIRA_MI_MALETA = seguras(cinta=0.48, control=0.45, carta=0.02, album=0.02, ninguna=0.03)
+MIRA_MI_MALETA = seguras(cinta=0.48, control=0.45, carta=0.02, donde=0.02, ninguna=0.03)
 
 
 def test_criterio_6_duda_entre_cinta_y_control():
@@ -94,13 +94,13 @@ def test_justo_en_el_umbral_se_fia():
 
 
 # Una frase que roza una funcionalidad pero que el LLM ve más como ninguna.
-CASI_NINGUNA = seguras(ninguna=0.59, album=0.40, control=0.01)
+CASI_NINGUNA = seguras(ninguna=0.59, donde=0.40, control=0.01)
 
 
 def test_duda_con_ninguna_entre_las_dos_primeras_pregunta_solo_por_la_otra():
     decision = decidir(CASI_NINGUNA)
     assert decision.eleccion == "duda"
-    assert decision.candidatas == ("album",)
+    assert decision.candidatas == ("donde",)
 
 
 def test_duda_con_ninguna_segunda_pregunta_solo_por_la_primera():
@@ -123,10 +123,10 @@ def test_hay_mensajes_para_cada_idioma_del_perfil():
     [
         ("es", "Eso no lo sé hacer. Puedo decirte qué puedes comer de una carta, "
                "avisarte cuando salga tu maleta en la cinta, "
-               "mirar que no te dejes nada en la bandeja del control y hacerte el diario del viaje."),
+               "mirar que no te dejes nada en la bandeja del control y decirte dónde estás."),
         ("en", "I can't do that. I can tell you what you can eat from a menu, "
                "let you know when your suitcase comes out on the belt, "
-               "make sure you don't leave anything in the security tray and make your travel diary."),
+               "make sure you don't leave anything in the security tray and tell you where you are."),
     ],
 )
 def test_mensaje_de_ninguna_recuerda_las_cuatro_cosas(idioma, esperado):
@@ -150,8 +150,8 @@ def test_criterio_6_mensaje_pregunta_entre_cinta_y_control(idioma, esperado):
 @pytest.mark.parametrize(
     "idioma, esperado",
     [
-        ("es", "No estoy seguro de lo que me pides. ¿Quieres que haga el diario del viaje?"),
-        ("en", "I'm not sure what you're asking. Do you want me to make your travel diary?"),
+        ("es", "No estoy seguro de lo que me pides. ¿Quieres que te diga dónde estás?"),
+        ("en", "I'm not sure what you're asking. Do you want me to tell you where you are?"),
     ],
 )
 def test_mensaje_de_duda_con_ninguna_no_ofrece_una_tercera(idioma, esperado):
@@ -172,11 +172,11 @@ def test_cada_funcionalidad_tiene_su_pregunta_de_una_sola_opcion(funcionalidad):
         ("es", "carta", "Vale, miro la carta."),
         ("es", "cinta", "Vale, miro la cinta hasta que salga tu maleta."),
         ("es", "control", "Vale, miro tu bandeja."),
-        ("es", "album", "Vale, hago el diario del viaje."),
+        ("es", "donde", "Vale, miro dónde estás."),
         ("en", "carta", "OK, let me check the menu."),
         ("en", "cinta", "OK, let me watch the belt until your suitcase comes out."),
         ("en", "control", "OK, let me check your tray."),
-        ("en", "album", "OK, let me make your travel diary."),
+        ("en", "donde", "OK, let me check where you are."),
     ],
 )
 def test_confirmacion_de_cada_funcionalidad(idioma, funcionalidad, esperado):
@@ -191,7 +191,7 @@ def test_cada_idioma_tiene_todas_las_funcionalidades():
 
 def llm_de_mentira(frase):
     # Log-probabilidades fijas, como las que daría el LLM a «¿qué puedo comer aquí?»
-    return {"carta": -0.1, "cinta": -2.5, "control": -4.0, "album": -5.0, "ninguna": -3.0}
+    return {"carta": -0.1, "cinta": -2.5, "control": -4.0, "donde": -5.0, "ninguna": -3.0}
 
 
 def test_las_seguridades_suman_uno():
@@ -204,7 +204,7 @@ def test_las_seguridades_suman_uno():
 def test_las_seguridades_respetan_el_orden_del_llm():
     seguridades = puntuar_opciones("¿qué puedo comer aquí?", logprobs=llm_de_mentira)
     assert sorted(seguridades, key=seguridades.get, reverse=True) == [
-        "carta", "cinta", "ninguna", "control", "album"
+        "carta", "cinta", "ninguna", "control", "donde"
     ]
     assert decidir(seguridades).eleccion == "carta"
 
@@ -215,12 +215,12 @@ def test_log_probabilidades_muy_negativas_no_desbordan():
 
 
 # Tokens de cada opción con el tokenizador de Qwen2.5-1.5B-Instruct, sacados el
-# 06/12. Tienen de uno a tres tokens y cada una empieza por uno distinto.
+# 06/12 (donde el 08/12). Tienen de uno a tres tokens y cada una empieza por uno distinto.
 TOKENS_QWEN = {
     "carta": [11452, 64],          # cart · a
     "cinta": [66, 33469],          # c · inta
     "control": [2865],
-    "album": [21011],              # album
+    "donde": [15007, 450],         # don · de
     "ninguna": [1229, 8565],       # ning · una
 }
 
@@ -240,11 +240,11 @@ def test_solo_cuenta_el_primer_token_de_cada_opcion():
     logp = [-50.0] * 70000
     for opcion, valor in zip(OPCIONES, (-1.0, -2.0, -3.0, -4.0, -5.0)):
         logp[TOKENS_QWEN[opcion][0]] = valor
-    for resto in (64, 33469, 8565):
+    for resto in (64, 33469, 450, 8565):
         logp[resto] = -0.5  # los tokens que siguen al primero no deben contar
 
     puntos = logprobs_primer_token(logp, TokenizadorDeMentira(TOKENS_QWEN))
-    assert puntos == {"carta": -1.0, "cinta": -2.0, "control": -3.0, "album": -4.0, "ninguna": -5.0}
+    assert puntos == {"carta": -1.0, "cinta": -2.0, "control": -3.0, "donde": -4.0, "ninguna": -5.0}
 
 
 def test_cinta_gana_si_el_llm_la_empieza_con_mas_seguridad():
