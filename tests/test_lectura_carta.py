@@ -310,3 +310,82 @@ def test_una_caja_que_no_vale_es_none(caja):
 
 def test_una_caja_que_se_sale_un_poco_se_recorta():
     assert caja_en_pixeles([-10, 900, 1010, 1003], 1000, 2000) == (0, 1800, 1000, 2000)
+
+
+# Del JSON del modelo a platos (carta-qwen-vl).
+
+import json
+
+from unlost.lectura_carta import platos_de_la_respuesta
+
+DOS_PLATOS = {
+    "idioma": "it", "moneda": "€",
+    "platos": [
+        {"nombre": "Margherita", "precio": 9, "alergenos": "1, 7", "descripcion": "pomodoro, mozzarella",
+         "vegetariano": "sí", "ingrediente": None, "bbox_2d": [100, 200, 500, 250]},
+        {"nombre": "Diavola", "precio": 9, "alergenos": "1, 7", "descripcion": "salame piccante",
+         "vegetariano": "no", "ingrediente": "salame", "bbox_2d": [100, 260, 500, 310]},
+    ],
+}
+
+
+def test_dos_platos_con_su_precio_su_caja_y_lo_que_dicen():
+    lectura = platos_de_la_respuesta("```json\n" + json.dumps(DOS_PLATOS) + "\n```", LUCIA, 1000, 1000)
+    assert (lectura.idioma, lectura.moneda, lectura.no_vale, lectura.cortada) == ("it", "EUR", None, False)
+    margherita, diavola = lectura.platos
+    assert (margherita.nombre, margherita.precio, margherita.caja) == ("Margherita", 9.0, (100, 200, 500, 250))
+    assert margherita.dice == {"gluten": NO_APTO, "vegetariana": APTO}
+    assert diavola.dice == {"gluten": NO_APTO, "vegetariana": NO_APTO}
+    assert lectura.detalles[1] == {"alergenos_escritos": "1, 7", "alergenos": [1, 7], "ignorados": [],
+                                   "vegetariano": "no", "ingrediente": "salame", "ingrediente_en_el_plato": True,
+                                   "caja": (100, 260, 500, 310)}
+
+
+def test_criterio_2_el_precio_de_la_seccion_llega_repetido_del_modelo():
+    pizzas = {"platos": [{"nombre": n, "precio": "9,00"} for n in ("Margherita", "Marinara", "Diavola")]}
+    lectura = platos_de_la_respuesta(json.dumps(pizzas), TOM, 1000, 1000)
+    assert [p.precio for p in lectura.platos] == [9.0, 9.0, 9.0]
+
+
+@pytest.mark.parametrize("idioma, esperado", [("it", "it"), ("IT", "it"), ("ja", None), (None, None)])
+def test_solo_vale_un_idioma_de_los_seis(idioma, esperado):
+    datos = {"idioma": idioma, "platos": [{"nombre": "Ramen", "precio": 12}]}
+    assert platos_de_la_respuesta(json.dumps(datos), TOM, 100, 100).idioma == esperado
+
+
+@pytest.mark.parametrize("moneda, esperado", [("€", "EUR"), ("eur", "EUR"), ("£", "GBP"), ("₹", None), (None, None)])
+def test_la_moneda_con_la_tabla(moneda, esperado):
+    datos = {"moneda": moneda, "platos": [{"nombre": "Ramen", "precio": 12}]}
+    assert platos_de_la_respuesta(json.dumps(datos), TOM, 100, 100).moneda == esperado
+
+
+@pytest.mark.parametrize("texto, motivo", [
+    ('{"idioma": "it", "platos": []}', "el modelo no encontró ningún plato"),
+    ("No veo ninguna carta en esta foto.", "la respuesta del modelo no es JSON"),
+    ('{"idioma": "it"}', "la respuesta del modelo no tiene una lista de platos"),
+    ('[{"nombre": "Margherita"}]', "la respuesta del modelo no tiene una lista de platos"),
+    ('{"platos": [{"nombre": "Uscita"}, {"nombre": "Biglietti"}]}', "el modelo no encontró ningún plato con precio"),
+])
+def test_criterio_9_la_foto_que_no_vale_dice_por_que(texto, motivo):
+    lectura = platos_de_la_respuesta(texto, LUCIA, 100, 100)
+    assert lectura.no_vale == motivo
+
+
+def test_un_plato_sin_nombre_no_entra():
+    datos = {"platos": [{"nombre": " ", "precio": 3}, {"precio": 4}, "Margherita", {"nombre": "Marinara", "precio": 7}]}
+    assert [p.nombre for p in platos_de_la_respuesta(json.dumps(datos), TOM, 100, 100).platos] == ["Marinara"]
+
+
+def test_una_respuesta_cortada_se_queda_con_los_platos_enteros():
+    tres = dict(DOS_PLATOS, platos=DOS_PLATOS["platos"] + [{"nombre": "Capricciosa", "precio": 11}])
+    completo = json.dumps(tres)
+    cortado = completo[:completo.index("Capricciosa") + 5]  # se corta en mitad del tercero
+    lectura = platos_de_la_respuesta(cortado, LUCIA, 1000, 1000)
+    assert lectura.cortada is True
+    assert [p.nombre for p in lectura.platos] == ["Margherita", "Diavola"]
+    assert (lectura.idioma, lectura.moneda, lectura.no_vale) == ("it", "EUR", None)
+
+
+def test_cortada_antes_del_primer_plato_no_vale_pero_sabe_que_se_corto():
+    lectura = platos_de_la_respuesta('{"idioma": "it", "moneda": "€", "platos": [{"nombre": "Marg', LUCIA, 100, 100)
+    assert (lectura.platos, lectura.cortada, lectura.no_vale) == ([], True, "el modelo no encontró ningún plato")

@@ -2,12 +2,13 @@
 juntan en platos: por el número del plato si la carta los numera y, si no, por
 posición, cada plato hasta su precio."""
 
+import json
 import re
 import unicodedata
 from dataclasses import dataclass
 
-from unlost.carta import APTO, NO_APTO, NO_DICE, Plato
-from unlost.frases_carta import sin_listas_de_alergenos
+from unlost.carta import APTO, NO_APTO, NO_DICE, Plato, json_de
+from unlost.frases_carta import IDIOMAS_FRASES, sin_listas_de_alergenos
 from unlost.perfil import Perfil
 
 # Los 14 alérgenos del Reglamento (UE) 1169/2011, en su orden. El número de
@@ -81,6 +82,84 @@ def caja_en_pixeles(caja, ancho: int, alto: int) -> tuple[int, int, int, int] | 
         return None
     x0, y0, x1, y1 = (round(min(max(v, 0), 1000) * lado / 1000) for v, lado in zip(caja, (ancho, alto, ancho, alto)))
     return (x0, y0, x1, y1) if x1 > x0 and y1 > y0 else None
+
+
+@dataclass
+class Lectura:
+    """Lo que sale de la respuesta del modelo, ya decidido por el código."""
+    platos: list[Plato]
+    detalles: list[dict]       # por plato, lo que va al registro
+    idioma: str | None         # uno de IDIOMAS_FRASES, o None
+    moneda: str | None         # código ISO, o None
+    no_vale: str | None        # por qué la foto no vale, o None
+    cortada: bool = False      # la respuesta llegó al máximo de tokens
+
+
+def _respuesta_cortada(texto: str) -> dict | None:
+    """Si el JSON se cortó, el idioma, la moneda y los platos que llegaron
+    enteros. None si ni siquiera empieza la lista de platos."""
+    inicio = re.search(r'"platos"\s*:\s*\[', texto)
+    if not inicio:
+        return None
+    datos = {clave: json.loads(m.group(1)) for clave in ("idioma", "moneda")
+             if (m := re.search(rf'"{clave}"\s*:\s*("(?:[^"\\]|\\.)*")', texto[:inicio.start()]))}
+    datos["platos"], lector, i = [], json.JSONDecoder(), inicio.end()
+    while True:
+        while i < len(texto) and texto[i] in " \t\r\n,":
+            i += 1
+        try:
+            plato, i = lector.raw_decode(texto, i)
+        except ValueError:
+            return datos  # el plato cortado no entra
+        datos["platos"].append(plato)
+
+
+def _precio(valor) -> float | None:
+    if isinstance(valor, (int, float)) and not isinstance(valor, bool):
+        return float(valor)
+    try:
+        return float(str(valor).replace("€", "").replace(",", ".").strip())
+    except ValueError:
+        return None
+
+
+def platos_de_la_respuesta(texto: str, perfil: Perfil, ancho: int, alto: int) -> Lectura:
+    """Del texto del modelo a platos con lo que dice cada uno, la moneda, el
+    idioma y, si la foto no vale, por qué."""
+    cortada = False
+    try:
+        datos = json_de(texto)
+    except ValueError:
+        datos, cortada = _respuesta_cortada(texto), True
+        if datos is None:
+            return Lectura([], [], None, None, "la respuesta del modelo no es JSON")
+    if not isinstance(datos, dict) or not isinstance(datos.get("platos"), list):
+        return Lectura([], [], None, None, "la respuesta del modelo no tiene una lista de platos")
+
+    platos, detalles = [], []
+    for crudo in datos["platos"]:
+        if not isinstance(crudo, dict) or not str(crudo.get("nombre") or "").strip():
+            continue
+        plato = Plato(str(crudo["nombre"]).strip(), precio=_precio(crudo.get("precio")),
+                      caja=caja_en_pixeles(crudo.get("bbox_2d"), ancho, alto))
+        descripcion = str(crudo.get("descripcion") or "")
+        plato.texto = f"{plato.nombre} {descripcion}".strip()
+        escrito = str(crudo.get("alergenos") or "")
+        numeros, ignorados = leer_alergenos(plato, escrito, perfil)
+        esta = leer_dieta(plato, descripcion, crudo.get("vegetariano"), crudo.get("ingrediente"), perfil)
+        platos.append(plato)
+        detalles.append({"alergenos_escritos": escrito or None, "alergenos": sorted(numeros), "ignorados": ignorados,
+                         "vegetariano": crudo.get("vegetariano"), "ingrediente": crudo.get("ingrediente"),
+                         "ingrediente_en_el_plato": esta, "caja": plato.caja})
+
+    idioma = str(datos.get("idioma") or "").lower()
+    moneda = MONEDAS.get(str(datos.get("moneda") or "").strip().upper())
+    no_vale = None
+    if not platos:
+        no_vale = "el modelo no encontró ningún plato"
+    elif all(p.precio is None for p in platos):
+        no_vale = "el modelo no encontró ningún plato con precio"
+    return Lectura(platos, detalles, idioma if idioma in IDIOMAS_FRASES else None, moneda, no_vale, cortada)
 
 
 @dataclass

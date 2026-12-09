@@ -20,7 +20,7 @@ Cada tarea deja `pytest` en verde y el notebook regenerado con `python scripts/e
   - Una caja de 0 a 1000 se pasa a píxeles.
   - Una caja al revés o con 3 números da `None`.
   - Una caja que se sale un poco de la foto se recorta.
-- [ ] 1.3 Escribir `platos_de_la_respuesta`, que va del JSON del modelo a platos, idioma, moneda y motivo de la foto que no vale (decisiones 2, 7 y 8). Hecho cuando `tests/test_lectura_carta.py` pasa con estos casos.
+- [x] 1.3 Escribir `platos_de_la_respuesta`, que va del JSON del modelo a platos, idioma, moneda y motivo de la foto que no vale (decisiones 2, 7 y 8). Hecho cuando `tests/test_lectura_carta.py` pasa con estos casos.
   - Un JSON de dos platos da sus precios. El precio por sección ya viene repetido del modelo (criterio 2).
   - La moneda «€» da `EUR`.
   - Un idioma que no está en los seis da `None`.
