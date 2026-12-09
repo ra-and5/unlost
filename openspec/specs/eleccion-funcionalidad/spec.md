@@ -20,7 +20,7 @@ Cuando la opción más segura no llegue al umbral, el sistema SHALL no elegir ni
 #### Scenario: 6. Frase ambigua
 - **GIVEN** que la frase vale para dos cosas
 - **WHEN** digo «mira mi maleta»
-- **THEN** Unlost no adivina: dice que no está seguro y pregunta si quiero que mire si ya sale mi maleta o qué me falta en la maleta
+- **THEN** Unlost no adivina: dice que no está seguro y pregunta si quiero que mire si ya sale mi maleta o si está todo en mi bandeja
 
 #### Scenario: Duda entre una funcionalidad y ninguna
 - **WHEN** las dos opciones más probables son ninguna y una funcionalidad, y ninguna llega al umbral
@@ -31,11 +31,11 @@ Cuando la opción más segura no llegue al umbral, el sistema SHALL no elegir ni
 - **THEN** Unlost no elige esa opción y pregunta en vez de adivinar
 
 #### Scenario: Respuesta del modelo fuera de las opciones
-- **WHEN** el modelo de lenguaje devuelve algo que no es carta, cinta, preparar, album ni ninguna
+- **WHEN** el modelo de lenguaje devuelve algo que no es carta, cinta, control, album ni ninguna
 - **THEN** Unlost lo trata como duda y no elige ninguna funcionalidad
 
-### Requirement: Elegir entre las cuatro funcionalidades por la frase
-El sistema SHALL elegir una de estas salidas a partir de la frase transcrita: carta, cinta, preparar, album, ninguna o duda. Un modelo de lenguaje SHALL dar la seguridad de cada opción (carta, cinta, preparar, album, ninguna) y el código MUST tomar la decisión final con un umbral. La elección MUST NOT depender de palabras clave exactas ni de la imagen. La cinta y preparar MUST distinguirse por lo que quiere hacer el viajero, no por la palabra «maleta».
+### Requirement: Elegir la funcionalidad por la frase
+El sistema SHALL elegir una de estas salidas a partir de la frase transcrita: carta, cinta, control, album, ninguna o duda. Un modelo de lenguaje SHALL dar la seguridad de cada opción salvo duda, y el código MUST tomar la decisión final con un umbral. La elección MUST NOT depender de palabras clave exactas ni de la imagen. La cinta y el control MUST distinguirse por dónde está el viajero en el aeropuerto, en la cinta de equipajes o en el control de seguridad.
 
 #### Scenario: 1. Carta
 - **GIVEN** que tengo una carta delante
@@ -47,10 +47,10 @@ El sistema SHALL elegir una de estas salidas a partir de la frase transcrita: ca
 - **WHEN** digo «¿ya sale mi maleta?»
 - **THEN** Unlost elige cinta
 
-#### Scenario: 3. Preparar
-- **GIVEN** que tengo todas mis cosas encima de la cama
-- **WHEN** digo «preparar la mochila» o «preparar la maleta»
-- **THEN** Unlost elige preparar
+#### Scenario: 3. Control
+- **GIVEN** que estoy en el control de seguridad con mis cosas en la bandeja del escáner
+- **WHEN** digo «mira la bandeja» o «¿está todo en la bandeja?»
+- **THEN** Unlost elige control
 
 #### Scenario: 4. Otro idioma
 - **GIVEN** que mi perfil está en inglés y tengo una carta delante

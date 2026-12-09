@@ -19,7 +19,7 @@ Detalle en [`design.md`](../openspec/changes/archive/2026-12-07-cuatro-funcional
 
 ## La carta sin sustos (`f1-carta`, 07/12)
 
-Detalle en [`design.md`](../openspec/changes/f1-carta/design.md).
+Detalle en [`design.md`](../openspec/changes/archive/2026-12-08-f1-carta/design.md).
 
 | Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
 |---|---|---|---|---|
@@ -39,7 +39,7 @@ Detalle en [`design.md`](../openspec/changes/f1-carta/design.md).
 
 ## La leyenda de alérgenos por números (`f1-leyenda-alergenos`, 07/12)
 
-Detalle en [`design.md`](../openspec/changes/f1-leyenda-alergenos/design.md).
+Detalle en [`design.md`](../openspec/changes/archive/2026-12-08-f1-leyenda-alergenos/design.md).
 
 | Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
 |---|---|---|---|---|
@@ -51,7 +51,7 @@ Detalle en [`design.md`](../openspec/changes/f1-leyenda-alergenos/design.md).
 
 ## Las frases claras de la carta (`f1-frases-carta`, 07/12)
 
-Detalle en [`design.md`](../openspec/changes/f1-frases-carta/design.md).
+Detalle en [`design.md`](../openspec/changes/archive/2026-12-08-f1-frases-carta/design.md).
 
 | Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
 |---|---|---|---|---|
@@ -66,7 +66,7 @@ Detalle en [`design.md`](../openspec/changes/f1-frases-carta/design.md).
 
 ## El recorte del código de la carta (07/12)
 
-Detalle en las tareas 5.1 a 5.6 de [`tasks.md`](../openspec/changes/f1-frases-carta/tasks.md) y en los `design.md` de [`f1-carta`](../openspec/changes/f1-carta/design.md), [`f1-leyenda-alergenos`](../openspec/changes/f1-leyenda-alergenos/design.md) y [`f1-frases-carta`](../openspec/changes/f1-frases-carta/design.md).
+Detalle en las tareas 5.1 a 5.6 de [`tasks.md`](../openspec/changes/archive/2026-12-08-f1-frases-carta/tasks.md) y en los `design.md` de [`f1-carta`](../openspec/changes/archive/2026-12-08-f1-carta/design.md), [`f1-leyenda-alergenos`](../openspec/changes/archive/2026-12-08-f1-leyenda-alergenos/design.md) y [`f1-frases-carta`](../openspec/changes/archive/2026-12-08-f1-frases-carta/design.md).
 
 | Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
 |---|---|---|---|---|

@@ -10,9 +10,9 @@ OPCIONES = FUNCIONALIDADES + ("ninguna",)
 MODELO_LLM = "Qwen/Qwen2.5-1.5B-Instruct"
 
 # Ejemplos resueltos que van en la pregunta (few-shot). Marcan las dos
-# fronteras que más fallaban en Colab. Cinta y preparar hablan las dos de
-# maletas y se separan por la situación (esperarla en el aeropuerto o hacerla
-# antes del viaje). Ninguna y carta hablan las dos de comer y se separan por si
+# fronteras que más fallaban en Colab. Cinta y control son las dos del
+# aeropuerto y se separan por el sitio (la cinta de equipajes o la bandeja del
+# escáner en el control de seguridad). Ninguna y carta hablan las dos de comer y se separan por si
 # el viajero tiene una carta delante. Son frases distintas de las de la demo y
 # de la prueba a ciegas, para no darle al LLM la respuesta de lo que se evalúa.
 EJEMPLOS_PREGUNTA = (
@@ -29,9 +29,9 @@ EJEMPLOS_PREGUNTA = (
 )
 
 # La pregunta cerrada que se le hace al LLM. La frase del viajero va aparte,
-# como mensaje del usuario, y puede venir en cualquier idioma. La cinta y
-# preparar se separan por lo que quiere hacer el viajero (esperar su maleta en
-# el aeropuerto o hacerla antes del viaje), porque las dos hablan de maletas.
+# como mensaje del usuario, y puede venir en cualquier idioma. La cinta y el
+# control se separan por dónde está el viajero en el aeropuerto (esperando su
+# maleta en la cinta o en el control de seguridad con la bandeja del escáner).
 PREGUNTA = (
     "Eres el clasificador de Unlost, un asistente de viaje. "
     "Lee lo que pide el viajero y di qué funcionalidad necesita.\n"
@@ -108,7 +108,7 @@ UMBRAL = 0.7
 
 @dataclass
 class Decision:
-    eleccion: str              # carta, cinta, preparar, album, ninguna o duda
+    eleccion: str              # carta, cinta, control, album, ninguna o duda
     motivo: str                # por qué, en una frase, para el registro
     candidatas: tuple = ()     # si es duda, las funcionalidades por las que pregunta (una o dos)
 
