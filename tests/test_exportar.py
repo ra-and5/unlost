@@ -6,9 +6,6 @@ from pathlib import Path
 from exportar_notebook import (
     CARTA,
     COMPARACION_EN_LA_ENTREGA,
-    construir_comparacion,
-    COMPARAR_MODELOS,
-    INSTALAR_4_BITS,
     INTENTO_QWEN,
     LIMITE_CLASIFICADOR_CIEGAS,
     LIMITE_CLASIFICADOR_DEMO,
@@ -388,72 +385,6 @@ def test_la_comparacion_de_modelos_no_va_en_el_cuaderno_de_entrega(tmp_path):
     textos = ["".join(c["source"]) for c in entrega["cells"] if c["cell_type"] == "markdown"]
     assert COMPARACION_EN_LA_ENTREGA in textos
     assert "cuadernos/comparar_modelos.ipynb" in COMPARACION_EN_LA_ENTREGA
-
-
-def test_el_cuaderno_aparte_lleva_el_codigo_y_la_comparacion(tmp_path):
-    ruta = exportar(tmp_path / "comparar_modelos.ipynb", construir=construir_comparacion)
-    codigos = celdas_de_codigo(json.loads(ruta.read_text(encoding="utf-8")))
-    for nombre in ORDEN:  # todo el código de unlost, para que el cuaderno funcione solo
-        assert sin_imports_internos((RAIZ / "unlost" / f"{nombre}.py").read_text(encoding="utf-8")) in codigos
-    assert codigos[-3:] == [SUBIR_EJEMPLOS, INSTALAR_4_BITS, COMPARAR_MODELOS + "\n\ncomparar_modelos()\n"]
-
-
-def test_comparar_modelos_saca_aciertos_y_tiempo_de_carga(monkeypatch, capsys):
-    # Con modelos de mentira: el «bueno» lee la carta como la tabla de frases y
-    # el «malo» no aclara nada. El OCR es el de verdad de la carta preparada.
-    import unlost.asistente as asistente
-    import unlost.carta as carta_
-    import unlost.lectura_carta as lectura
-    from datos_ocr import OCR_CARTA_PREPARADA
-    from unlost.frases_carta import lo_que_dice
-
-    monkeypatch.chdir(RAIZ)
-    espacio = {n: getattr(lectura, n) for n in dir(lectura) if not n.startswith("__")}
-    espacio.update({n: getattr(asistente, n) for n in dir(asistente) if not n.startswith("__")})
-    espacio.update({n: getattr(carta_, n) for n in dir(carta_) if not n.startswith("__")})
-
-    def extraer(textos, buscadas, notas=()):
-        if espacio["_llm"] == "malo":
-            return {"platos": []}
-        notas = ["Nessun piatto contiene frutta a guscio, tranne il n 7 ."]
-        platos = []
-        for t in textos:
-            dato = {}
-            for r in buscadas:
-                dice, cita = lo_que_dice(t, r)
-                if dice == "no dice" and r == "frutos secos" and not t.startswith("7"):
-                    dice, cita = "apto", notas[0]
-                dato[r] = {"dice": dice, "cita": cita}
-            platos.append(dato)
-        return {"idioma": "it", "platos": platos}
-
-    def sin_red(de, a):
-        raise OSError("sin red")
-
-    espacio.update({
-        "leer_texto": lambda imagen: list(OCR_CARTA_PREPARADA),
-        "pedir_a_la_web": sin_red, "_llm": None,
-        "PERFILES_DEMO": PERFILES_DEMO,
-    })
-    exec(COMPARAR_MODELOS, espacio)
-    espacio["extraer_con_qwen"] = extraer  # Qwen de mentira en lugar del de la celda
-    cargados = []
-
-    def cargar(nombre, en_4_bits):
-        cargados.append((nombre, en_4_bits))
-        return "bueno" if "7B" in nombre else "malo"
-
-    filas = espacio["comparar_modelos"](cargar=cargar)
-
-    assert cargados == [("Qwen/Qwen2.5-1.5B-Instruct", False), ("Qwen/Qwen2.5-3B-Instruct", False),
-                        ("Qwen/Qwen2.5-7B-Instruct", True)]
-    assert [(etiqueta, aciertos) for etiqueta, aciertos, _ in filas] == [
-        # Todo gris acierta solo las tagliatelle de Lucía, que tienen que salir grises.
-        ("Qwen2.5-1.5B", [1, 0]), ("Qwen2.5-3B", [1, 0]), ("Qwen2.5-7B en 4 bits", [7, 7])]
-    assert espacio["_llm"] is None  # al acabar, la base vuelve a cargar su modelo
-    salida = capsys.readouterr().out
-    assert "| Modelo | lucia, aciertos de 7 | tom, aciertos de 7 | Carga (s) |" in salida
-    assert "| Qwen2.5-7B en 4 bits | 7 | 7 |" in salida
 
 
 def test_los_limites_del_clasificador_van_en_el_texto_del_cuaderno(tmp_path):

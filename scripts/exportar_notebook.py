@@ -15,10 +15,9 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 SALIDA = RAIZ / "entrega" / "unlost.ipynb"
 # La comparación de modelos de la 6.2 va en un cuaderno aparte, que no se entrega.
-SALIDA_COMPARACION = RAIZ / "cuadernos" / "comparar_modelos.ipynb"
 
 # Orden en que se usan las piezas. Cada una solo usa las de antes.
-ORDEN = ["perfil", "registro", "voz", "clasificador", "cambio", "carta", "frases_carta", "lectura_carta", "imagen", "asistente"]
+ORDEN = ["perfil", "registro", "voz", "clasificador", "cambio", "carta", "lectura_carta", "imagen", "asistente"]
 
 INSTALACION = "!pip install -q openai-whisper gTTS easyocr"
 
@@ -115,111 +114,6 @@ Antes de la tabla de frases, la carta la leía Qwen2.5-1.5B-Instruct, el LLM de 
 TABLA_DE_FRASES = """#### Con la tabla de frases
 
 El código lee «senza glutine», «contiene glutine», «vegetariano», «carne», «pistacchio» y parecidas en seis idiomas, y las notas para todos los platos («Nessun piatto contiene frutta a guscio, tranne il n. 7»). Debajo de cada ejemplo se compara plato a plato el color que sale con el esperado."""
-
-# La comparación de modelos de la 6.2. Pasa la carta preparada por varios Qwen
-# solo con el LLM, sin la tabla de frases, para medir lo que aporta cada uno.
-# Es solo una comparación: la base sigue leyendo con la tabla.
-INSTALAR_4_BITS = "!pip install -q bitsandbytes"
-
-COMPARAR_MODELOS = '''import gc
-import json
-import time
-
-MODELOS_A_COMPARAR = [
-    ("Qwen2.5-1.5B", "Qwen/Qwen2.5-1.5B-Instruct", False),
-    ("Qwen2.5-3B", "Qwen/Qwen2.5-3B-Instruct", False),
-    ("Qwen2.5-7B en 4 bits", "Qwen/Qwen2.5-7B-Instruct", True),
-]
-
-
-def cargar_modelo(nombre, en_4_bits):
-    import torch
-    from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
-
-    if en_4_bits:
-        ajustes = {"quantization_config": BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.float16)}
-    else:
-        ajustes = {"torch_dtype": "auto"}
-    return AutoTokenizer.from_pretrained(nombre), AutoModelForCausalLM.from_pretrained(nombre, device_map="auto", **ajustes)
-
-
-def liberar_llm():
-    # Quita el modelo cargado de la GPU antes del siguiente. Con None, la
-    # próxima petición vuelve a cargar el de la base.
-    globals()["_llm"] = None
-    gc.collect()
-    try:
-        import torch
-
-        torch.cuda.empty_cache()
-    except ImportError:
-        pass
-
-
-def extraer_con_qwen(textos, buscadas, notas):
-    # La lectura con Qwen que se midió en la 6.2, antes de que la base pasara a leer
-    # solo con la tabla de frases. Solo vive en este cuaderno.
-    claves = ", ".join(f'"{r}"' for r in buscadas)
-    return preguntar_al_llm(
-        "Te doy los platos de una carta, numerados desde 0, y sus notas generales. Para cada plato y "
-        f"cada una de estas claves, {claves}, di lo que dice LA CARTA: \\"apto\\", \\"no apto\\" o "
-        "\\"no dice\\". No uses lo que sepas del plato. En \\"cita\\" copia las palabras de la carta. "
-        'Responde solo con JSON, por ejemplo {"platos": [{"gluten": {"dice": "apto", "cita": "senza glutine"}}]}.',
-        "\\n".join(f"{i}: {t}" for i, t in enumerate(textos)) + "\\nNotas generales:\\n" + "\\n".join(notas),
-        maximo_tokens=200 + 60 * len(textos) * len(buscadas),
-    )
-
-
-def leer_con_el_llm(platos, notas, perfil):
-    # Solo cuenta lo que Qwen cita tal cual del plato o de una nota.
-    buscadas = restricciones(perfil)
-    try:
-        por_plato = extraer_con_qwen([p.texto for p in platos], buscadas, notas)["platos"]
-    except Exception:
-        por_plato = []
-    for i, plato in enumerate(platos):
-        dato = por_plato[i] if i < len(por_plato) and isinstance(por_plato[i], dict) else {}
-        for r in buscadas:
-            d = dato.get(r) if isinstance(dato.get(r), dict) else {}
-            cita = d.get("cita") or ""
-            citada = cita and any(cita.lower() in t.lower() for t in [plato.texto] + notas)
-            plato.dice[r] = d.get("dice") if d.get("dice") in (APTO, NO_APTO) and citada else NO_DICE
-
-
-def colores_solo_con_el_llm(lineas, perfil):
-    # Como ver_carta, pero sin la tabla de frases, las notas ni la leyenda.
-    de_los_platos = [l for l in en_renglones(lineas) if not es_de_la_leyenda(l.texto)]
-    platos, _ = agrupar_platos(de_los_platos)
-    leer_con_el_llm(platos, notas_generales(de_los_platos, platos), perfil)
-    moneda = moneda_de_la_carta(de_los_platos)
-    pintar(platos, perfil, cambio(moneda, perfil.moneda, pedir_a_la_web) if moneda else None)
-    return [p.color for p in platos]
-
-
-def comparar_modelos(imagen="ejemplos/carta_preparada.png", modelos=MODELOS_A_COMPARAR, cargar=cargar_modelo):
-    with open("ejemplos/carta.json", encoding="utf-8") as archivo:
-        ejemplos = json.load(archivo)["como_funciona"]
-    lineas = leer_texto(imagen)
-    filas = []
-    for etiqueta, nombre, en_4_bits in modelos:
-        liberar_llm()
-        inicio = time.time()
-        globals()["_llm"] = cargar(nombre, en_4_bits)  # preguntar_al_llm usa el que esté cargado
-        carga = time.time() - inicio
-        aciertos = []
-        for ejemplo in ejemplos:
-            colores = colores_solo_con_el_llm(lineas, PERFILES_DEMO[ejemplo["perfil"]])
-            aciertos.append(sum(1 for i, (_, color) in enumerate(ejemplo["esperado"])
-                                if i < len(colores) and colores[i] == color))
-        filas.append((etiqueta, aciertos, carga))
-    liberar_llm()
-    quienes = [ejemplo["perfil"] for ejemplo in ejemplos]
-    print("| Modelo | " + " | ".join(f"{q}, aciertos de 7" for q in quienes) + " | Carga (s) |")
-    print("|---|" + "---|" * len(quienes) + "---|")
-    for etiqueta, aciertos, carga in filas:
-        print(f"| {etiqueta} | " + " | ".join(str(a) for a in aciertos) + f" | {carga:.0f} |")
-    return filas
-'''
 
 # Límites conocidos del clasificador, que vienen del cambio común en main y no
 # se tocan en la rama de la carta.
@@ -376,20 +270,6 @@ def notebook(celdas: list[dict]) -> dict:
     }
 
 
-def construir_comparacion(raiz: Path = RAIZ) -> dict:
-    """El cuaderno aparte de la comparación de modelos. No se entrega."""
-    celdas = [celda_markdown(
-        "# Unlost · comparación de modelos\n\n"
-        "No se entrega. Pasa la carta preparada por Qwen2.5-1.5B, Qwen2.5-3B y Qwen2.5-7B en 4 bits, solo con "
-        "el LLM y sin la tabla de frases, y saca cuántos platos de 7 acierta cada uno con Lucía y con Tom y "
-        "cuánto tarda en cargar. Se genera con `scripts/exportar_notebook.py` y hay que ejecutarlo con GPU."
-    )]
-    celdas += celdas_del_codigo(raiz)
-    celdas += [celda_markdown("## Comparación"), celda_codigo(SUBIR_EJEMPLOS), celda_codigo(INSTALAR_4_BITS),
-               celda_codigo(COMPARAR_MODELOS + "\n\ncomparar_modelos()\n")]
-    return notebook(celdas)
-
-
 def construir_notebook(raiz: Path = RAIZ) -> dict:
     celdas = [
         celda_markdown(
@@ -450,4 +330,3 @@ def exportar(salida: Path = SALIDA, raiz: Path = RAIZ, construir=construir_noteb
 if __name__ == "__main__":
     ruta = exportar(Path(sys.argv[1]) if len(sys.argv) > 1 else SALIDA)
     print(f"Notebook escrito en {ruta}")
-    print(f"Comparación de modelos escrita en {exportar(SALIDA_COMPARACION, construir=construir_comparacion)}")

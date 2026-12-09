@@ -33,7 +33,7 @@ Cada tarea deja `pytest` en verde y el notebook regenerado con `python scripts/e
 
 ## 2. Unlost con la carta nueva
 
-- [ ] 2.1 Cambiar `ver_carta` para que use `leer_con_qwen_vl` y `platos_de_la_respuesta`. Al mismo tiempo, quitar `unlost/frases_carta.py`, `tests/test_frases_carta.py`, `tests/datos_ocr.py` y lo que leía con EasyOCR, mover `IDIOMAS_FRASES` a `carta.py` y añadir el aviso del camarero (decisiones 1, 9 y 10). El registro de la carta queda con el modelo y los campos nuevos de cada plato. Hecho cuando `tests/test_asistente.py` pasa con un lector de mentira con estos casos.
+- [x] 2.1 Cambiar `ver_carta` para que use `leer_con_qwen_vl` y `platos_de_la_respuesta`. Al mismo tiempo, quitar `unlost/frases_carta.py`, `tests/test_frases_carta.py`, `tests/datos_ocr.py` y lo que leía con EasyOCR, mover `IDIOMAS_FRASES` a `carta.py` como `IDIOMAS_CARTA`, quitar del script del cuaderno la comparación de modelos con sus tests, porque usa el OCR, y añadir el aviso del camarero (decisiones 1, 9 y 10). El registro de la carta queda con el modelo y los campos nuevos de cada plato. Hecho cuando `tests/test_asistente.py` pasa con un lector de mentira con estos casos.
   - Lucía con colores, recomendación y foto marcada.
   - Tom en libras.
   - El cambio fijo.
@@ -50,7 +50,6 @@ Cada tarea deja `pytest` en verde y el notebook regenerado con `python scripts/e
 - [ ] 3.1 Hacer estos cambios en `scripts/exportar_notebook.py` (decisión 12, supuestos 4 y 9).
   - `INSTALACION` con `transformers>=4.57 torchvision` y sin `easyocr`.
   - `ORDEN` sin `frases_carta`.
-  - Fuera la comparación de modelos y la celda que leía sin la tabla de frases, con sus tests.
   - Los textos de la historia de Qwen2.5 con la línea que lleva a Qwen3-VL.
   - Los límites de las cartas reales con lo de Rione 13 en local («4pz», La gialla sin el 8 y Napoli sin el 14).
   - El límite del «sí» vegetariano, que no se puede comprobar en el texto y es el error peligroso, porque Lucía comería carne (supuesto 4).

@@ -15,7 +15,7 @@ Lo que probó el autor en local el 09/12 con Qwen3-VL-4B-Instruct en Rione 13: 5
 
 **Goals:**
 - Que cada criterio tenga su test con un modelo de mentira que devuelve un JSON fijo, sin GPU ni descargas.
-- Que el código de la carta quede más corto que ahora. `frases_carta.py` (308 líneas) desaparece, y `lectura_carta.py` pasa de 187 líneas a unas 120.
+- Que el código de la carta quede más corto que ahora. `frases_carta.py` (308 líneas) desaparece. `lectura_carta.py` pasa de 187 a 209 líneas, porque ahora hace también lo que hacían la tabla de frases y la leyenda. Entre `carta.py`, `lectura_carta.py` y `ver_carta` la carta baja de unas 810 a unas 530 líneas.
 - Que en una T4 quepan a la vez Whisper, Qwen2.5-1.5B y el modelo de visión durante una petición de la carta.
 
 **Non-Goals:**
@@ -33,7 +33,7 @@ Lo que probó el autor en local el 09/12 con Qwen3-VL-4B-Instruct en Rione 13: 5
    - `platos_de_la_respuesta(datos, perfil, ancho, alto)`, que da los platos, el idioma, la moneda y el motivo si la foto no vale;
    - `leer_con_qwen_vl(foto)`, el modelo.
 
-   La tabla `MONEDAS` y `json_de` ya existen y se reutilizan. `IDIOMAS_FRASES` pasa a `carta.py`, al lado de `PREGUNTAS_CAMARERO`, que es quien lo necesita. Se descarta un archivo nuevo `vision_carta.py`, porque dejaría `lectura_carta.py` vacío o con dos formas de leer la carta.
+   La tabla `MONEDAS` y `json_de` ya existen y se reutilizan. `IDIOMAS_FRASES` pasa a `carta.py` como `IDIOMAS_CARTA`, al lado de `PREGUNTAS_CAMARERO`, porque ya no hay frases. `Plato.texto`, que juntaba las líneas del OCR, desaparece. Se descarta un archivo nuevo `vision_carta.py`, porque dejaría `lectura_carta.py` vacío o con dos formas de leer la carta.
 
 2. **Un solo JSON con todo, y el código decide.** El prompt pide esto y nada más.
 
@@ -112,7 +112,7 @@ Lo que probó el autor en local el 09/12 con Qwen3-VL-4B-Instruct en Rione 13: 5
 12. **El cuaderno.**
     - `INSTALACION` cambia `easyocr` por `transformers>=4.57 torchvision`.
     - `ORDEN` quita `frases_carta`.
-    - Se deja de generar `cuadernos/comparar_modelos.ipynb`, con `COMPARAR_MODELOS`, `construir_comparacion` y sus tests. La comparación usa el OCR y la tabla de frases, que ya no existen. El `.ipynb` que ya está en el repo se queda con sus salidas de Colab como constancia.
+    - Se deja de generar `cuadernos/comparar_modelos.ipynb`, con `COMPARAR_MODELOS`, `construir_comparacion` y sus tests. Se hizo en la 2.1, porque sin `frases_carta.py` ese código ya no se podía importar. La comparación usa el OCR y la tabla de frases, que ya no existen. El `.ipynb` que ya está en el repo se queda con sus salidas de Colab como constancia.
     - La celda que leía sin la tabla de frases también se quita. Los textos de lo que salió mal con Qwen2.5 se quedan, con una línea que dice que llevaron a la tabla de frases y que esta llevó a Qwen3-VL.
     - Los límites de las cartas reales se reescriben con lo de Rione 13 en local y con lo que salga en Colab.
 

@@ -19,7 +19,6 @@ VERDE, AMARILLO, ROJO, GRIS = "verde", "amarillo", "rojo", "gris"
 @dataclass
 class Plato:
     nombre: str
-    texto: str = ""                  # todas sus líneas de la carta, juntas
     precio: float | None = None      # en la moneda de la carta
     caja: tuple | None = None        # (x0, y0, x1, y1) en la foto
     dice: dict = field(default_factory=dict)   # restricción → APTO, NO_APTO o NO_DICE
@@ -70,6 +69,9 @@ def pintar(platos: list[Plato], perfil: Perfil, cambio: Cambio | None) -> list[P
         plato.color, plato.motivo = color_del_plato(plato, perfil, cambio)
     return platos
 
+
+# Los idiomas de carta que Unlost conoce: los de las preguntas al camarero y las cocinas.
+IDIOMAS_CARTA = ("it", "es", "en", "fr", "de", "pt")
 
 # La pregunta para el camarero, en el idioma de la carta. Fijas, porque son de salud.
 PREGUNTAS_CAMARERO = {
@@ -137,6 +139,7 @@ FRASES = {
         "sin_moneda": " No sé en qué moneda están los precios de la carta.",
         "sin_foto": "Para mirar la carta necesito verla. Mírala con las gafas y vuelve a preguntarme.",
         "no_vale": "No veo una carta en la foto. ¿Puedes hacer otra?",
+        "camarero": "Confírmalo con el camarero antes de pedir.",
     },
     "en": {
         "recomiendo_tipico": "I recommend {nombre}, a typical {pais} dish: {porque}.",
@@ -156,6 +159,7 @@ FRASES = {
         "sin_moneda": " I don't know which currency the menu prices are in.",
         "sin_foto": "To check the menu I need to see it. Look at it with the glasses and ask me again.",
         "no_vale": "I can't see a menu in the photo. Can you take another one?",
+        "camarero": "Check with the waiter before you order.",
     },
 }
 
