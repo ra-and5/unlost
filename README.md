@@ -46,7 +46,8 @@ Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](doc
 | La carta sin sustos | ✅ Hecha con tests, probada en Colab el 07/12 y archivada. Las frases claras de la carta las lee el código con una tabla en seis idiomas, porque Qwen 1.5B no sabía leerlas, y también entiende los alérgenos por números con su leyenda al pie. El notebook la enseña en dos partes, con una carta preparada por nosotros y con cuatro cartas reales de Roma |
 | Cambio del control (`preparar` pasa a ser `control`, 08/12) | ✅ Hecho con tests, probado en Colab el 08/12 y archivado. La frontera entre la cinta y el control va bien |
 | ¿Dónde estoy? (sustituye al álbum del viaje, 08/12) | ✅ Hecho con tests, probado en Colab el 08/12 y archivado, con seis fotos de ejemplo (dos nuestras que no están en internet). Acierta la zona en cinco, de 0,2 a 2,2 km, y manda Brașov a Italia sin dudar, que queda como límite. Con cuatro opciones la prueba a ciegas baja a 1 de 5 |
-| Tu maleta en la cinta y el control de seguridad | En sus ramas, `f3-cinta` y `f2-control` |
+| El control de seguridad | ✅ Hecho con tests y probado en Colab el 09/12, con tres fotos de una bandeja nuestra. Antes nombra los 7 objetos, sin las llaves dice «Te faltan las llaves y el mando del coche» y con todo «Lo tienes todo». Los umbrales salen de una sola bandeja y quedan como límite |
+| Tu maleta en la cinta | En su rama, `f3-cinta` |
 
 ## Autores
 

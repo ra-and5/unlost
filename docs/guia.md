@@ -348,7 +348,8 @@ Para ser conscientes de dónde estamos de verdad.
 | Usar la imagen | 🟡 La base elige solo por la frase. La carta ya lee la foto en `f1-carta` |
 | **La carta sin sustos** | ✅ **Hecha con tests en `f1-carta`, con la leyenda de alérgenos por números.** Fotos, audios y cuaderno en dos partes hechos. ✅ Probada en Colab el 07/12 y archivada |
 | **¿Dónde estoy?** | ✅ **Hecha con tests, probada en Colab el 08/12 y archivada el 09/12**, con sus audios y sus seis fotos. Acierta la zona en cinco de seis. Brașov cae en Italia sin dudar y la prueba a ciegas baja a 1 de 5, los dos como límites |
-| **La cinta y el control** | 🟡 En sus ramas (`f3-cinta` y `f2-control`), de Nikolas |
+| **El control de seguridad** | ✅ **Hecho con tests y probado en Colab el 09/12**, con sus audios y tres fotos de una bandeja nuestra. Las cuatro fotos dieron lo esperado. Los umbrales salen de una sola bandeja, como límite |
+| **La cinta** | 🟡 En su rama (`f3-cinta`), de Nikolas |
 
 ### Lo que dijo el profesor en la S2 (03/12)
 
