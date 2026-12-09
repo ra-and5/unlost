@@ -12,8 +12,9 @@ context: |
   - Conoce el perfil del viajero (alergias, dieta, presupuesto, moneda, idioma)
     y adapta cada respuesta a él.
   - Cuatro funcionalidades, dos por persona. La carta sin sustos, tu
-    maleta en la cinta (con vídeo), el control de seguridad y álbum del viaje
-    (elegidas el 04/12; el control sustituye a haz la maleta el 08/12).
+    maleta en la cinta (con vídeo), el control de seguridad y ¿Dónde estoy?
+    (elegidas el 04/12; el control sustituye a haz la maleta y ¿Dónde estoy?
+    al álbum del viaje, los dos el 08/12).
     ¿Me están timando? se descartó el 03/12.
   - Práctica de Interacción Persona-Máquina (Universidad de Alicante). Se
     entrega el 16/12/2026 un comprimido con el notebook .ipynb (con las

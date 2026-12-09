@@ -4,7 +4,7 @@ el código decide con un umbral."""
 import math
 from dataclasses import dataclass
 
-FUNCIONALIDADES = ("carta", "cinta", "control", "album")
+FUNCIONALIDADES = ("carta", "cinta", "control", "donde")
 OPCIONES = FUNCIONALIDADES + ("ninguna",)
 
 MODELO_LLM = "Qwen/Qwen2.5-1.5B-Instruct"
@@ -22,8 +22,8 @@ EJEMPLOS_PREGUNTA = (
     ("I'm at baggage claim, can you spot my bag?", "cinta"),
     ("Acabo de pasar el escáner, ¿sigue todo en mi bandeja?", "control"),
     ("I'm going through security, did I leave anything in the tray?", "control"),
-    ("Junta las fotos de Lisboa en un resumen del viaje", "album"),
-    ("Turn my holiday pictures into a travel journal", "album"),
+    ("¿Sabes en qué parte de la ciudad estoy?", "donde"),
+    ("What neighbourhood is this?", "donde"),
     ("¿Dónde puedo cenar cerca del hotel?", "ninguna"),
     ("What time does the museum close?", "ninguna"),
 )
@@ -40,11 +40,11 @@ PREGUNTA = (
     "saber si ya sale su maleta.\n"
     "- control: está en el control de seguridad del aeropuerto y quiere saber "
     "si sigue en la bandeja del escáner todo lo que dejó.\n"
-    "- album: quiere un diario o un álbum del viaje con sus fotos.\n"
+    "- donde: quiere saber en qué sitio o en qué zona de la ciudad está a partir de lo que ve.\n"
     "- ninguna: pide otra cosa.\n"
     "Ejemplos:\n"
     + "".join(f"«{frase}» → {opcion}\n" for frase, opcion in EJEMPLOS_PREGUNTA)
-    + "Responde solo con una palabra: carta, cinta, control, album o ninguna."
+    + "Responde solo con una palabra: carta, cinta, control, donde o ninguna."
 )
 
 _llm = None  # (tokenizador, modelo), se carga la primera vez que hace falta y lo comparte la carta
@@ -108,7 +108,7 @@ UMBRAL = 0.7
 
 @dataclass
 class Decision:
-    eleccion: str              # carta, cinta, control, album, ninguna o duda
+    eleccion: str              # carta, cinta, control, donde, ninguna o duda
     motivo: str                # por qué, en una frase, para el registro
     candidatas: tuple = ()     # si es duda, las funcionalidades por las que pregunta (una o dos)
 
@@ -120,7 +120,7 @@ MENSAJES = {
         "ninguna": (
             "Eso no lo sé hacer. Puedo decirte qué puedes comer de una carta, "
             "avisarte cuando salga tu maleta en la cinta, "
-            "mirar que no te dejes nada en la bandeja del control y hacerte el diario del viaje."
+            "mirar que no te dejes nada en la bandeja del control y decirte dónde estás."
         ),
         "duda": "No estoy seguro de lo que me pides. ¿Quieres que {} o que {}?",
         "duda_una": "No estoy seguro de lo que me pides. ¿Quieres que {}?",
@@ -128,20 +128,20 @@ MENSAJES = {
             "carta": "mire qué puedes comer",
             "cinta": "mire si ya sale tu maleta",
             "control": "mire si está todo en tu bandeja",
-            "album": "haga el diario del viaje",
+            "donde": "te diga dónde estás",
         },
         "confirmacion": {
             "carta": "Vale, miro la carta.",
             "cinta": "Vale, miro la cinta hasta que salga tu maleta.",
             "control": "Vale, miro tu bandeja.",
-            "album": "Vale, hago el diario del viaje.",
+            "donde": "Vale, miro dónde estás.",
         },
     },
     "en": {
         "ninguna": (
             "I can't do that. I can tell you what you can eat from a menu, "
             "let you know when your suitcase comes out on the belt, "
-            "make sure you don't leave anything in the security tray and make your travel diary."
+            "make sure you don't leave anything in the security tray and tell you where you are."
         ),
         "duda": "I'm not sure what you're asking. Do you want me to {} or to {}?",
         "duda_una": "I'm not sure what you're asking. Do you want me to {}?",
@@ -149,13 +149,13 @@ MENSAJES = {
             "carta": "check what you can eat",
             "cinta": "check whether your suitcase is out yet",
             "control": "check that everything is in your tray",
-            "album": "make your travel diary",
+            "donde": "tell you where you are",
         },
         "confirmacion": {
             "carta": "OK, let me check the menu.",
             "cinta": "OK, let me watch the belt until your suitcase comes out.",
             "control": "OK, let me check your tray.",
-            "album": "OK, let me make your travel diary.",
+            "donde": "OK, let me check where you are.",
         },
     },
 }
