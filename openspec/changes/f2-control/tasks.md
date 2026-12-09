@@ -14,7 +14,7 @@ Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `sc
 ## 2. Lógica del control
 
 - [x] 2.1 `unlost/control.py` con el emparejamiento uno a uno y el estado de cada objeto a partir de su parecido y los dos umbrales (decisiones 3 y 4). Hecho cuando `tests/test_control.py` pasa con los criterios 3, 4, 5 y 7 con vectores de mentira.
-- [ ] 2.2 Los objetos de más (decisión 5). Hecho cuando `tests/test_control.py` pasa con el criterio 6 y con un objeto que se solapa con uno emparejado y no cuenta.
+- [x] 2.2 Los objetos de más (decisión 5). Hecho cuando `tests/test_control.py` pasa con el criterio 6 y con los dos tipos de trozo que no cuentan (uno parecido a un objeto de antes y uno metido en un objeto reconocido).
 - [ ] 2.3 Los avisos y las frases en `es` y `en` (decisiones 6 y 7). Hecho cuando `tests/test_control.py` pasa con los criterios 1, 2 y 10.
 - [ ] 2.4 Guardar y leer la bandeja de antes (decisión 2). Hecho cuando `tests/test_control.py` pasa con el criterio 8 (sin bandeja guardada) y con la bandeja borrada después de comparar.
 
