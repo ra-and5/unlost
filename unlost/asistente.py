@@ -8,6 +8,7 @@ from pathlib import Path
 from unlost.cambio import cambio, importe, pedir_a_la_web, precio_convertido
 from unlost.carta import FRASES, GRIS, pintar, preguntas_camarero, recomendacion, tipicos_con_qwen
 from unlost.clasificador import MODELO_LLM, decidir, mensaje, puntuar_opciones
+from unlost.donde import FRASES_DONDE, MODELO_GEO, duda, frase_del_sitio, nombre_del_punto, pedir_nombre, pintar_mapa, puntos_geoclip
 from unlost.frases_carta import aplicar_leyenda, es_de_la_leyenda, idioma_de_las_frases, leer_frases, leer_notas, leyenda_de_alergenos
 from unlost.imagen import Marca, marcar
 from unlost.lectura_carta import agrupar_platos, en_renglones, leer_texto, moneda_de_la_carta, notas_generales, por_que_no_vale
@@ -21,10 +22,10 @@ CARPETA_SALIDAS = "salidas"
 @dataclass
 class Respuesta:
     oido: str            # lo que entendió Whisper
-    eleccion: str        # carta, cinta, control, album, ninguna o duda
+    eleccion: str        # una funcionalidad, ninguna o duda
     texto: str           # lo que contesta Unlost
     audio: str | None    # ruta del mp3 con la respuesta hablada
-    imagen_respuesta: str | None = None  # ruta de la foto marcada, si la hay
+    imagen_respuesta: str | None = None  # ruta de la foto marcada o del mapa, si lo hay
 
 
 def ruta_salida(audio: str, extension: str, carpeta: str = CARPETA_SALIDAS, imagen: str | None = None) -> str:
@@ -98,6 +99,46 @@ def ver_carta(audio: str, imagen: str, perfil: Perfil, modelos: ModelosCarta, ca
     return texto, foto, registro
 
 
+@dataclass
+class ModelosDonde:
+    """GeoCLIP, Nominatim y el mapa. Por defecto los de verdad, y en los tests unos de mentira."""
+    puntos: object = puntos_geoclip
+    pedir_nombre: object = pedir_nombre
+    pintar: object = pintar_mapa
+
+
+def ver_donde(audio: str, imagen: str, perfil: Perfil, modelos: ModelosDonde, carpeta_salidas: str) -> tuple[str, str | None, dict]:
+    """¿Dónde estoy? Devuelve lo que dice Unlost, la ruta del mapa y lo que va al registro."""
+    puntos = modelos.puntos(imagen)
+    dudo, lejos, motivo = duda(puntos)
+    ciudad = zona = error_nombre = None
+    if dudo:
+        texto = FRASES_DONDE[perfil.idioma]["duda"]
+    else:
+        ciudad, zona, error_nombre = nombre_del_punto(puntos[0][0], puntos[0][1], perfil.idioma, modelos.pedir_nombre)
+        texto = frase_del_sitio(ciudad, zona, perfil.idioma)
+    # El mapa sale también cuando duda, para que se vea por qué. Sin red no hay
+    # mapa, pero la respuesta sale igual.
+    mapa = error_mapa = None
+    try:
+        mapa = modelos.pintar(puntos, ruta_salida(audio, "png", carpeta_salidas, imagen))
+    except Exception as error:
+        error_mapa = f"{type(error).__name__}: {error}"
+    registro = {
+        "modelo": MODELO_GEO,
+        "puntos": [{"lat": lat, "lon": lon, "probabilidad": p} for lat, lon, p in puntos],
+        "distancia_max_km": round(lejos, 1),
+        "duda": dudo,
+        "motivo": motivo,
+        "ciudad": ciudad,
+        "zona": zona,
+        "error_nombre": error_nombre,
+        "mapa": mapa,
+        "error_mapa": error_mapa,
+    }
+    return texto, mapa, registro
+
+
 def atender(
     audio: str,
     perfil: Perfil,
@@ -108,6 +149,7 @@ def atender(
     ruta_registro: str = RUTA_REGISTRO,
     carpeta_salidas: str = CARPETA_SALIDAS,
     modelos_carta: ModelosCarta | None = None,
+    modelos_donde: ModelosDonde | None = None,
 ) -> Respuesta:
     # imagen es la ruta de lo que ven las gafas, una foto o un vídeo. Cada
     # funcionalidad decide cómo leerla.
@@ -116,13 +158,19 @@ def atender(
     oido = transcribir(audio, perfil.idioma)
     seguridades = puntuar(oido)
     decision = decidir(seguridades)
-    texto = mensaje(decision, perfil.idioma)
-    foto, registro_carta = None, None
+    foto, registro_carta, registro_donde = None, None, None
     if decision.eleccion == "carta":
         if imagen is None:
             texto = FRASES[perfil.idioma]["sin_foto"]
         else:
             texto, foto, registro_carta = ver_carta(audio, imagen, perfil, modelos_carta or ModelosCarta(), carpeta_salidas)
+    elif decision.eleccion == "donde":
+        if imagen is None:
+            texto = FRASES_DONDE[perfil.idioma]["sin_foto"]
+        else:
+            texto, foto, registro_donde = ver_donde(audio, imagen, perfil, modelos_donde or ModelosDonde(), carpeta_salidas)
+    else:
+        texto = mensaje(decision, perfil.idioma)
     # gTTS necesita internet. Si falla, Unlost devuelve el texto igualmente y
     # apunta por qué no hubo voz, en vez de perder la respuesta entera.
     error_voz = None
@@ -152,6 +200,7 @@ def atender(
             "imagen_respuesta": foto,
             "error_voz": error_voz,
             "carta": registro_carta,
+            "donde": registro_donde,
         },
         ruta_registro,
     )

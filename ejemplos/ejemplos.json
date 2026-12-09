@@ -7,5 +7,6 @@
   {"criterio": 5, "perfil": "lucia", "audio": "ejemplos/c5_que_tiempo_hace.wav", "frase": "¿Qué tiempo hace mañana?", "esperado": "ninguna"},
   {"criterio": 6, "perfil": "lucia", "audio": "ejemplos/c6_mira_mi_maleta.wav", "frase": "Mira mi maleta", "esperado": "duda"},
   {"criterio": 7, "perfil": "lucia", "audio": "ejemplos/c7_me_he_dejado_algo.wav", "frase": "¿Me he dejado algo en la bandeja?", "esperado": "control"},
-  {"criterio": 10, "perfil": "lucia", "audio": "ejemplos/c10_diario_del_viaje.wav", "frase": "Hazme el diario del viaje", "esperado": "album"}
+  {"criterio": 10, "perfil": "lucia", "audio": "ejemplos/c10_donde_estoy.wav", "frase": "¿Dónde estoy?", "esperado": "donde"},
+  {"criterio": 10, "perfil": "tom", "audio": "ejemplos/c14_where_am_i.wav", "frase": "Where am I?", "esperado": "donde"}
 ]
