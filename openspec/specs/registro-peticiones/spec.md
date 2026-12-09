@@ -7,7 +7,7 @@ Deja traza de cada petición (qué oyó, qué eligió, con cuánta seguridad, co
 ## Requirements
 
 ### Requirement: Una línea por petición
-Por cada petición que Unlost responde, el sistema SHALL añadir una línea JSON a `registro.jsonl` con: fecha y hora, el audio y la imagen o el vídeo de la petición (o nada si no lo hay), lo que oyó, el idioma usado, la funcionalidad elegida (carta, cinta, control, album, ninguna o duda), la seguridad de cada opción, los modelos usados, el motivo de la decisión, el texto de la respuesta y dónde se guardó su audio. Las líneas anteriores MUST conservarse.
+Por cada petición que Unlost responde, el sistema SHALL añadir una línea JSON a `registro.jsonl` con: fecha y hora, el audio y la imagen o el vídeo de la petición (o nada si no lo hay), lo que oyó, el idioma usado, la funcionalidad elegida (carta, cinta, control, donde, ninguna o duda), la seguridad de cada opción, los modelos usados, el motivo de la decisión, el texto de la respuesta y dónde se guardó su audio. Las líneas anteriores MUST conservarse.
 
 #### Scenario: 8. Registro de la elección
 - **GIVEN** cualquiera de los casos de los criterios 1 a 7, 9 y 10
