@@ -1,7 +1,17 @@
 """La lógica del control con vectores de mentira, sin OWLv2 ni DINOv2. Los
 números de cada criterio son los de la historia."""
 
-from unlost.control import UMBRAL_ESTA, UMBRAL_FALTA, Objeto, de_mas, emparejar, estado
+from unlost.control import (
+    NOMBRES,
+    UMBRAL_ESTA,
+    UMBRAL_FALTA,
+    Objeto,
+    de_mas,
+    emparejar,
+    estado,
+    frase_antes,
+    frase_despues,
+)
 
 # Vectores de longitud 1 fáciles de seguir: dos iguales se parecen 1 y dos
 # perpendiculares se parecen 0.
@@ -109,3 +119,60 @@ def test_un_trozo_metido_en_un_objeto_reconocido_no_cuenta():
     auriculares = objeto("white wired earphones", CARTERA, (100, 100, 300, 300))
     clavija = objeto("white wired earphones", GAFAS, (280, 250, 320, 320))
     assert de_mas(antes, [auriculares, clavija]) == []
+
+
+def test_criterio_1_nombra_lo_que_ve_una_vez_cada_cosa():
+    nombres = ["a smartphone", "a bunch of keys", "a bunch of keys", "a wristwatch"]
+    assert frase_antes(nombres, "es") == "Veo en tu bandeja el móvil, las llaves y el reloj."
+
+
+def test_criterio_2_con_una_botella_avisa():
+    texto = frase_antes(["a smartphone", "a water bottle"], "es")
+    assert texto.startswith("Veo en tu bandeja el móvil y la botella de agua.")
+    assert "líquidos" in texto
+
+
+def test_criterio_9_si_no_ve_nada_lo_dice():
+    assert frase_antes([], "es") == "No veo los objetos de la bandeja. Mírala otra vez."
+
+
+def test_criterio_3_frase_de_todo():
+    nombres = ["a smartphone", "a leather wallet"]
+    assert frase_despues(nombres, ["verde", "verde"], [], "es") == "Lo tienes todo."
+
+
+def test_criterio_4_frase_de_lo_que_falta():
+    nombres = ["a smartphone", "a leather wallet", "a bunch of keys"]
+    assert frase_despues(nombres, ["verde", "rojo", "verde"], [], "es") == "Te falta la cartera."
+    assert frase_despues(nombres, ["verde", "verde", "rojo"], [], "es") == "Te faltan las llaves."
+
+
+def test_un_objeto_en_varios_trozos_se_dice_una_vez():
+    nombres = ["a bunch of keys", "a car key fob", "a car key fob", "a wristwatch"]
+    texto = frase_despues(nombres, ["rojo", "rojo", "rojo", "verde"], [], "es")
+    assert texto == "Te faltan las llaves y el mando del coche."
+
+
+def test_criterio_5_de_dos_moviles_falta_uno():
+    nombres = ["a smartphone", "a smartphone"]
+    assert frase_despues(nombres, ["verde", "rojo"], [], "es") == "Te falta el móvil."
+
+
+def test_criterio_6_frase_de_algo_que_no_estaba():
+    texto = frase_despues(["a smartphone"], ["verde"], ["sunglasses"], "es")
+    assert texto == "Hay algo que no estaba en tu bandeja (las gafas de sol). Mira si es tuyo."
+
+
+def test_criterio_7_frase_de_lo_dudoso():
+    nombres = ["a smartphone", "a wristwatch"]
+    assert frase_despues(nombres, ["verde", "gris"], [], "es") == "Comprueba el reloj."
+
+
+def test_criterio_10_en_ingles():
+    nombres = ["a smartphone", "a leather wallet"]
+    assert frase_despues(nombres, ["verde", "rojo"], [], "en") == "You're missing your wallet."
+
+
+def test_cada_nombre_tiene_las_dos_lenguas():
+    for nombre in NOMBRES:
+        assert NOMBRES[nombre]["es"] != "" and NOMBRES[nombre]["en"] != ""

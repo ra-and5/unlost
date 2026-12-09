@@ -96,3 +96,140 @@ def de_mas(antes: list, despues: list) -> list:
         if not es_un_trozo:
             resultado.append(objeto)
     return resultado
+
+
+# Los nombres entre los que elige CLIP, con cómo se dicen en cada idioma.
+# Son descriptivos porque con nombres cortos («keys», «a belt») CLIP confundía
+# un trozo del llavero con el cinturón. «plural» sirve para decir «te falta»
+# o «te faltan». No está el portátil: CLIP llamaba así al móvil y, además, un
+# portátil ocupa más de un cuarto de la foto y `limpiar` lo quita.
+NOMBRES = {
+    "a smartphone": {"es": "el móvil", "en": "phone", "plural": False},
+    "a leather wallet": {"es": "la cartera", "en": "wallet", "plural": False},
+    "a bunch of keys": {"es": "las llaves", "en": "keys", "plural": True},
+    "a car key fob": {"es": "el mando del coche", "en": "car key", "plural": False},
+    "a wristwatch": {"es": "el reloj", "en": "watch", "plural": False},
+    "a rolled-up belt": {"es": "el cinturón", "en": "belt", "plural": False},
+    "white wired earphones": {"es": "los auriculares", "en": "earphones", "plural": True},
+    "a phone charger": {"es": "el cargador", "en": "charger", "plural": False},
+    "sunglasses": {"es": "las gafas de sol", "en": "sunglasses", "plural": True},
+    "a passport": {"es": "el pasaporte", "en": "passport", "plural": False},
+    "a water bottle": {"es": "la botella de agua", "en": "water bottle", "plural": False},
+}
+
+FRASES_CONTROL = {
+    "es": {
+        "antes": "Veo en tu bandeja {lista}.",
+        "aviso_botella": "Ojo: en muchos aeropuertos los líquidos van en una bolsa "
+                         "transparente y el portátil va aparte.",
+        "todo": "Lo tienes todo.",
+        "falta": "Te falta {lista}.",
+        "faltan": "Te faltan {lista}.",
+        "comprueba": "Comprueba {lista}.",
+        "de_mas": "Hay algo que no estaba en tu bandeja ({lista}). Mira si es tuyo.",
+        "nada": "No veo los objetos de la bandeja. Mírala otra vez.",
+        "y": "y",
+        "tu": "",
+    },
+    "en": {
+        "antes": "In your tray I can see {lista}.",
+        "aviso_botella": "Heads up: at many airports liquids go in a clear bag "
+                         "and laptops go separately.",
+        "todo": "You've got everything.",
+        "falta": "You're missing {lista}.",
+        "faltan": "You're missing {lista}.",
+        "comprueba": "Check {lista}.",
+        "de_mas": "There's something that wasn't in your tray ({lista}). Check if it's yours.",
+        "nada": "I can't see the things in the tray. Please look at it again.",
+        "y": "and",
+        "tu": "your ",
+    },
+}
+
+
+def decir_nombre(nombre: str, idioma: str) -> str:
+    """«las llaves» en español y «your keys» en inglés."""
+    return FRASES_CONTROL[idioma]["tu"] + NOMBRES[nombre][idioma]
+
+
+def juntar(partes: list, idioma: str) -> str:
+    """«a», «a y b», «a, b y c»."""
+    if len(partes) == 1:
+        return partes[0]
+    principio = ", ".join(partes[:-1])
+    return principio + " " + FRASES_CONTROL[idioma]["y"] + " " + partes[-1]
+
+
+def sin_repetir(nombres: list) -> list:
+    """Los nombres en el mismo orden pero una sola vez. El llavero salía en
+    varias cajas y no hay que decir tres veces «las llaves»."""
+    resultado = []
+    for nombre in nombres:
+        if nombre not in resultado:
+            resultado.append(nombre)
+    return resultado
+
+
+def frase_antes(nombres: list, idioma: str) -> str:
+    """Lo que dice Unlost al guardar la bandeja (criterios 1 y 2)."""
+    frases = FRASES_CONTROL[idioma]
+    if len(nombres) == 0:
+        return frases["nada"]
+    partes = []
+    for nombre in sin_repetir(nombres):
+        partes.append(decir_nombre(nombre, idioma))
+    texto = frases["antes"].format(lista=juntar(partes, idioma))
+    if "a water bottle" in nombres:
+        texto = texto + " " + frases["aviso_botella"]
+    return texto
+
+
+def peor_estado(nombres: list, estados: list) -> dict:
+    """El estado de cada nombre: el peor de sus objetos (rojo, luego gris,
+    luego verde). Si había dos móviles y falta uno, «el móvil» sale rojo. Es
+    mejor pedir que lo compruebe que decir que está todo."""
+    orden = {"verde": 0, "gris": 1, "rojo": 2}
+    resultado = {}
+    for i in range(len(nombres)):
+        nombre = nombres[i]
+        if nombre not in resultado or orden[estados[i]] > orden[resultado[nombre]]:
+            resultado[nombre] = estados[i]
+    return resultado
+
+
+def frase_despues(nombres: list, estados: list, de_mas: list, idioma: str) -> str:
+    """Lo que dice Unlost al recoger la bandeja (criterios 3, 4, 6, 7 y 10).
+    `nombres` y `estados` son los de los objetos de antes, en el mismo orden,
+    y `de_mas` los nombres de lo que no estaba."""
+    frases = FRASES_CONTROL[idioma]
+    por_nombre = peor_estado(nombres, estados)
+    faltan = []
+    dudosos = []
+    for nombre in sin_repetir(nombres):
+        if por_nombre[nombre] == "rojo":
+            faltan.append(nombre)
+        elif por_nombre[nombre] == "gris":
+            dudosos.append(nombre)
+
+    partes = []
+    if len(faltan) > 0:
+        dichos = []
+        for nombre in faltan:
+            dichos.append(decir_nombre(nombre, idioma))
+        if len(faltan) == 1 and not NOMBRES[faltan[0]]["plural"]:
+            partes.append(frases["falta"].format(lista=juntar(dichos, idioma)))
+        else:
+            partes.append(frases["faltan"].format(lista=juntar(dichos, idioma)))
+    if len(dudosos) > 0:
+        dichos = []
+        for nombre in dudosos:
+            dichos.append(decir_nombre(nombre, idioma))
+        partes.append(frases["comprueba"].format(lista=juntar(dichos, idioma)))
+    if len(de_mas) > 0:
+        dichos = []
+        for nombre in sin_repetir(de_mas):
+            dichos.append(NOMBRES[nombre][idioma])
+        partes.append(frases["de_mas"].format(lista=juntar(dichos, idioma)))
+    if len(partes) == 0:
+        return frases["todo"]
+    return " ".join(partes)
