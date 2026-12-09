@@ -4,15 +4,16 @@ Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `sc
 
 ## 0. Prueba de los supuestos (la marca el autor)
 
-- [ ] 0.1 Fotos `antes`, `despues_todo` y `despues_falta` de una bandeja y prueba en Colab de OWLv2 por texto y por imagen (y DINOv2 como plan B). Hecho cuando las puntuaciones de lo que está y de lo que falta están apuntadas y se han elegido los dos umbrales (supuestos 1 a 3).
+- [x] 0.1 Fotos `antes`, `despues_todo` y `despues_falta` de una bandeja y prueba en Colab de OWLv2 por texto y por imagen (y DINOv2 como plan B). Hecho cuando las puntuaciones de lo que está y de lo que falta están apuntadas y se han elegido los dos umbrales (supuestos 1 a 3). Hecho el 09/12: OWLv2 por imagen no sirve y se usa DINOv2 (decisión 3).
 
-## 1. OWLv2
+## 1. Modelos
 
-- [x] 1.1 `unlost/owl.py` con `detectar` y `buscar`, cajas en píxeles de la imagen original y el modelo cargado la primera vez que hace falta (decisiones 1 y 3). Hecho cuando los tests siguen en verde sin torch ni transformers instalados.
+- [x] 1.1 `unlost/owl.py` con `detectar` y `limpiar`, cajas en píxeles de la imagen original y el modelo cargado la primera vez que hace falta (decisiones 1 y 3). Hecho cuando los tests siguen en verde sin torch ni transformers instalados.
+- [x] 1.2 `unlost/vectores.py` con los vectores de CLIP y DINOv2, `parecido` y `mas_parecido` (decisiones 1 y 3). Hecho cuando `tests/test_vectores.py` pasa sin torch ni transformers instalados.
 
 ## 2. Lógica del control
 
-- [ ] 2.1 `unlost/control.py` con el estado de cada objeto a partir de su puntuación y los dos umbrales (decisión 4). Hecho cuando `tests/test_control.py` pasa con los criterios 3, 4, 5 y 7 con puntuaciones de mentira.
+- [x] 2.1 `unlost/control.py` con el emparejamiento uno a uno y el estado de cada objeto a partir de su parecido y los dos umbrales (decisiones 3 y 4). Hecho cuando `tests/test_control.py` pasa con los criterios 3, 4, 5 y 7 con vectores de mentira.
 - [ ] 2.2 Los objetos de más (decisión 5). Hecho cuando `tests/test_control.py` pasa con el criterio 6 y con un objeto que se solapa con uno emparejado y no cuenta.
 - [ ] 2.3 Los avisos y las frases en `es` y `en` (decisiones 6 y 7). Hecho cuando `tests/test_control.py` pasa con los criterios 1, 2 y 10.
 - [ ] 2.4 Guardar y leer la bandeja de antes (decisión 2). Hecho cuando `tests/test_control.py` pasa con el criterio 8 (sin bandeja guardada) y con la bandeja borrada después de comparar.

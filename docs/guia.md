@@ -26,7 +26,7 @@ Tendrá **cuatro funcionalidades, dos cada uno** (elegidas el 04/12):
 |---|---|---|
 | **La carta sin sustos** | Miras una carta en otro idioma y te marca cada plato en verde, amarillo o rojo según tus alergias, tu dieta y tu presupuesto | OCR + traducción + LLM |
 | **Tu maleta en la cinta** | En la cinta de equipajes, te avisa cuando sale tu maleta. Con **vídeo** | OWL + CLIP |
-| **El control de seguridad** | Miras la bandeja al dejarla en el escáner y al recogerla, y te dice si falta algo | OWLv2 (detector de vocabulario abierto), por texto y por imagen |
+| **El control de seguridad** | Miras la bandeja al dejarla en el escáner y al recogerla, y te dice si falta algo | OWLv2 (dónde hay objetos), CLIP (qué es cada uno) y DINOv2 (si es el mismo antes y después) |
 | **¿Dónde estoy?** | Haces una foto de lo que tienes delante y te dice la ciudad y el barrio en un mapa, sin GPS. Sustituye al álbum del viaje desde el 08/12 | GeoCLIP |
 
 **Ninguna está hecha todavía.** Lo que hay es **la base** que todas necesitan.

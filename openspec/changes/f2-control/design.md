@@ -9,18 +9,24 @@ Ver proposal.md, «Why». `atender(audio, perfil, imagen=None)` recibe la ruta d
 **Goals:**
 - Que cada criterio de la historia tenga su test con modelos de mentira, sin GPU.
 - Que cada estado (verde, rojo, gris) se pueda explicar en la defensa con una puntuación y un umbral.
-- Código corto: un archivo para OWLv2 y otro para la lógica.
+- Código corto y fácil de seguir: un archivo por modelo y otro para la lógica.
 
 **Non-Goals:**
 - Tocar el clasificador, el umbral o el modelo de la base.
-- Un segundo modelo si OWLv2 por imagen basta (DINOv2 queda como plan B, supuesto 3).
+- Entrenar o ajustar ningún modelo. Los tres se usan tal cual.
 
 ## Decisions
 
-1. **Dos archivos nuevos.** `owl.py` con `detectar(imagen, textos)` (OWLv2 por texto) y `buscar(imagen, recorte)` (OWLv2 por imagen), que devuelven puntuaciones y cajas en píxeles. Los usará también la cinta. `control.py` con la lógica en código puro (emparejar, decidir el estado, objetos de más, avisos y mensajes en `es` y `en`). Descartado un solo archivo, porque la cinta necesita OWLv2 sin la lógica del control.
+1. **Tres archivos nuevos, cada modelo para una cosa.** `owl.py`: OWLv2 dice *dónde* hay objetos (`detectar`) y `limpiar` deja una caja por objeto. `vectores.py`: CLIP dice *qué* es cada objeto y DINOv2 da un vector de cada uno para saber si dos fotos son *el mismo* objeto. `control.py`: la lógica en código puro (emparejar, decidir el estado, objetos de más, avisos y mensajes en `es` y `en`). La cinta usará `owl.py` y `vectores.py` sin la lógica del control. Descartado un solo archivo por eso mismo.
 2. **Antes o después, por si hay una bandeja guardada (supuesto 4).** Al guardar, se escribe `salidas/bandeja.json` con la ruta de la foto de antes y la caja y el nombre de cada objeto. Si existe, la petición es «después»: se compara y se borra. Descartado pasar las dos fotos en una petición, porque las gafas ven una cosa cada vez.
-3. **OWLv2 por imagen para emparejar (supuesto 2).** Cada objeto de antes se recorta y se busca en la foto de después. Se usa la puntuación sin reescalar (sigmoide de los logits), porque `post_process_image_guided_detection` reescala y la mejor caja sale siempre con 1. Descartado CLIP para emparejar, porque es la pieza de la cinta. Plan B, DINOv2 sobre los recortes detectados por texto.
-4. **Tres estados con dos umbrales (supuesto 3).** Verde si la puntuación llega a `UMBRAL_ESTA`, rojo si queda por debajo de `UMBRAL_FALTA`, gris en medio. Los dos se fijan con las fotos de la prueba en Colab y se apuntan en `decisiones.md`.
+3. **DINOv2 para emparejar (supuesto 2).** OWLv2 detecta los objetos en las dos fotos, se recorta cada uno y DINOv2 da un vector de cada recorte. Cada objeto de antes se empareja con el de después que más se parece, y cada objeto de después solo puede ser pareja de uno (así, si había dos móviles y vuelve uno, el otro falta). Se emparejan primero las parejas más parecidas. Descartado OWLv2 por imagen: en la prueba del 09/12 daba casi 1 a las llaves también cuando no estaban, porque siempre encuentra algo parecido. Descartado CLIP para emparejar: separaba peor (0,75 frente a 0,81).
+
+   **CLIP para el nombre.** OWLv2 se equivoca de nombre (llamó «headphones» al cinturón), así que el nombre lo pone CLIP eligiendo entre una lista de nombres descriptivos («a bunch of keys», «a rolled-up belt»). Con nombres cortos («keys», «a belt») confundía un trozo del llavero con el cinturón.
+4. **Tres estados con dos umbrales (supuesto 3).** Verde si el parecido llega a `UMBRAL_ESTA` (0,45), rojo si queda por debajo de `UMBRAL_FALTA` (0,35) y gris en medio. Salen de la prueba del 09/12: lo que estaba dio de 0,48 a 0,98 y lo que faltaba de 0,18 a 0,27. Se apuntan en `decisiones.md`.
+
+   **Un objeto puede salir en varias cajas.** El llavero salió en tres (llaves, anilla y mando). Al decirlo por voz se agrupan por nombre y se dice una vez («te faltan las llaves»), pero en la foto se pintan todas.
+
+   **La foto se endereza al abrirla.** El móvil guarda el giro aparte (EXIF) y sin enderezarla salía tumbada.
 5. **Objetos de más.** En la foto de después también se detecta por texto. Lo que no se solapa (IoU < 0,3) con ninguna caja emparejada es «algo que no estaba en tu bandeja», con su nombre.
 6. **Avisos antes de pasar.** Si antes aparece «a laptop» o «a water bottle», se añade una frase fija por idioma. Es general, no la normativa de cada aeropuerto.
 7. **La respuesta la escribe el código.** Frases fijas por idioma, como en la base: la lista de objetos, «Lo tienes todo», «Te falta la cartera», «Comprueba las llaves», «Hay algo que no estaba…».
@@ -31,14 +37,16 @@ Ver proposal.md, «Why». `atender(audio, perfil, imagen=None)` recibe la ruta d
 ## Risks / Trade-offs
 
 - [OWLv2 no ve objetos pequeños o tapados] → la lista de nombres se ajusta en Colab y se usa `owlv2-large` si hace falta. Lo que no detecta antes no se puede comprobar después, y se cuenta como límite.
-- [Dos objetos casi iguales (dos móviles negros)] → pueden salir los dos verdes. Se prueba en Colab y, si falla, gris.
+- [El margen por arriba es pequeño] → lo que estaba dio 0,48 como mínimo y el umbral es 0,45. Si con otras fotos algo que está sale gris, se baja el umbral; mejor gris («compruébalo») que rojo por error.
+- [Tres modelos en Colab] → OWLv2, CLIP y DINOv2 pequeño caben de sobra en la T4 junto a Qwen, y cada uno se carga solo la primera vez que hace falta.
+- [Dos objetos casi iguales (dos móviles negros)] → el emparejamiento uno a uno hace que, si vuelve uno, el otro falte. Lo que no se puede saber es *cuál* de los dos ha vuelto. Falta probarlo con fotos de verdad.
 - [Dos bandejas seguidas sin recoger la primera] → la segunda se tomaría como «después». Queda como límite (fuera de alcance).
 - [`imagen.py` vive en `f1-carta`] → se une la carta a `main` antes de la tarea 4.1, o se rebasa esta rama.
 
 ## Supuestos
 
-1. La lista de objetos es la de la propuesta, en inglés, porque OWLv2 se entrenó con texto en inglés. Se ajusta con las fotos.
-2. OWLv2 por imagen separa un objeto que está de uno que falta en la misma bandeja.
-3. Dos umbrales fijos bastan para separar verde, gris y rojo.
+1. La lista de objetos es la de la propuesta, en inglés, porque OWLv2 y CLIP se entrenaron con texto en inglés. **Comprobado el 09/12:** con la lista encontró los 6 objetos de la bandeja.
+2. ~~OWLv2 por imagen separa un objeto que está de uno que falta.~~ **No se cumplió el 09/12** (las llaves daban casi 1 sin estar). Se cambia por: DINOv2 sobre los recortes de OWLv2 separa un objeto que está de uno que falta. **Comprobado el 09/12:** está de 0,48 a 0,98 y falta de 0,18 a 0,27.
+3. Dos umbrales fijos bastan para separar verde, gris y rojo. **Comprobado el 09/12** con una bandeja; falta probar con más fotos.
 4. Basta un archivo `salidas/bandeja.json` para recordar la bandeja entre las dos peticiones.
 5. Las fotos de la demo se hacen con una bandeja o caja en casa con móvil, cartera, llaves, reloj y auriculares.
