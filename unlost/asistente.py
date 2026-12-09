@@ -10,9 +10,8 @@ from unlost.carta import FRASES, GRIS, pintar, preguntas_camarero, recomendacion
 from unlost.clasificador import MODELO_LLM, decidir, mensaje, puntuar_opciones
 from unlost.control import FRASES_CONTROL, NOMBRES, UMBRAL_ESTA, UMBRAL_FALTA, borrar_bandeja, de_mas, emparejar, enderezar, estados, frase_antes, frase_despues, guardar_bandeja, leer_bandeja, objetos_de_la_foto
 from unlost.donde import FRASES_DONDE, MODELO_GEO, duda, frase_del_sitio, nombre_del_punto, pedir_nombre, pintar_mapa, puntos_geoclip
-from unlost.frases_carta import aplicar_leyenda, es_de_la_leyenda, idioma_de_las_frases, leer_frases, leer_notas, leyenda_de_alergenos
 from unlost.imagen import Marca, marcar
-from unlost.lectura_carta import agrupar_platos, en_renglones, leer_texto, moneda_de_la_carta, notas_generales, por_que_no_vale
+from unlost.lectura_carta import MODELO_CARTA, leer_con_qwen_vl, platos_de_la_respuesta
 from unlost.perfil import Perfil
 from unlost.registro import RUTA_REGISTRO, registrar
 from unlost.voz import MODELO_VOZ, MODELO_WHISPER, hablar, transcribir
@@ -41,7 +40,7 @@ def ruta_salida(audio: str, extension: str, carpeta: str = CARPETA_SALIDAS, imag
 @dataclass
 class ModelosCarta:
     """Los modelos de la carta. Por defecto los de verdad, y en los tests unos de mentira."""
-    leer: object = leer_texto
+    leer: object = leer_con_qwen_vl
     tipicos: object = tipicos_con_qwen
     pedir_cambio: object = pedir_a_la_web
 
@@ -49,56 +48,51 @@ class ModelosCarta:
 def ver_carta(audio: str, imagen: str, perfil: Perfil, modelos: ModelosCarta, carpeta_salidas: str) -> tuple[str, str | None, dict]:
     """La carta sin sustos. Devuelve lo que dice Unlost, la ruta de la foto
     marcada y lo que va al registro."""
-    frases = FRASES[perfil.idioma]
-    try:
-        lineas = en_renglones(modelos.leer(imagen))
-    except Exception as error:
-        lineas, fallo = [], f"el OCR falló, {type(error).__name__}: {error}"
-    else:
-        fallo = por_que_no_vale(lineas)
-    if fallo:
-        return frases["no_vale"], None, {"foto_no_vale": fallo}
+    from PIL import Image
 
-    de_los_platos = [l for l in lineas if not es_de_la_leyenda(l.texto)]
-    platos, metodo = agrupar_platos(de_los_platos)
-    notas = notas_generales(de_los_platos, platos)
-    # Lo que dice cada plato lo lee el código: frases, notas y leyenda.
-    leer_frases(platos, perfil)
-    leer_notas(platos, notas, perfil)
-    leyenda = leyenda_de_alergenos(lineas, perfil)
-    aplicar_leyenda(platos, leyenda)
-    idioma_carta = idioma_de_las_frases([p.texto for p in platos] + notas)
-    moneda = moneda_de_la_carta(lineas)
+    frases = FRASES[perfil.idioma]
+    registro = {"modelo_carta": MODELO_CARTA}
+    try:
+        respuesta, registro["tiempos"] = modelos.leer(imagen)
+        with Image.open(imagen) as foto:
+            ancho, alto = foto.size
+    except Exception as error:
+        registro["foto_no_vale"] = f"el modelo falló, {type(error).__name__}: {error}"
+        return frases["no_vale"], None, registro
+
+    lectura = platos_de_la_respuesta(respuesta, perfil, ancho, alto)
+    registro["respuesta_cortada"] = lectura.cortada
+    if lectura.no_vale:
+        registro.update(foto_no_vale=lectura.no_vale, respuesta_modelo=respuesta[:500])
+        return frases["no_vale"], None, registro
+
+    moneda = lectura.moneda
     cambio_ = cambio(moneda, perfil.moneda, modelos.pedir_cambio) if moneda else None
-    pintar(platos, perfil, cambio_)
+    pintar(lectura.platos, perfil, cambio_)
 
     marcas, registro_platos = [], []
-    for plato in platos:
+    for plato, detalle in zip(lectura.platos, lectura.detalles):
         precio = ""
         if plato.precio is not None:
             precio = precio_convertido(plato.precio, moneda, cambio_, perfil.idioma) if moneda else importe(plato.precio, "", perfil.idioma).strip()
-        preguntas = preguntas_camarero(plato, perfil, idioma_carta or "") if plato.color == GRIS else []
-        etiqueta = "? " + " / ".join(preguntas) if plato.color == GRIS else precio
+        preguntas = preguntas_camarero(plato, perfil, lectura.idioma or "") if plato.color == GRIS else []
         if plato.caja:
-            marcas.append(Marca(plato.caja, plato.color, etiqueta))
+            marcas.append(Marca(plato.caja, plato.color, "? " + " / ".join(preguntas) if plato.color == GRIS else precio))
         registro_platos.append({"nombre": plato.nombre, "precio": precio or None, "color": plato.color,
-                                "motivo": plato.motivo, "citas": plato.citas, "preguntas": preguntas})
+                                "motivo": plato.motivo, "citas": plato.citas, "preguntas": preguntas, **detalle})
 
-    texto = recomendacion(platos, perfil, cambio_, moneda, modelos.tipicos, idioma_carta)
-    if moneda is None and any(p.precio is not None for p in platos):
+    texto = recomendacion(lectura.platos, perfil, cambio_, moneda, modelos.tipicos, lectura.idioma)
+    if moneda is None and any(p.precio is not None for p in lectura.platos):
         texto += frases["sin_moneda"]
-    foto = marcar(imagen, marcas, ruta_salida(audio, "jpg", carpeta_salidas, imagen))
-    registro = {
-        "metodo_platos": metodo,
-        "idioma_carta": idioma_carta,
-        "moneda_carta": moneda,
-        "leyenda": {alergia: entrada for alergia, (_, entrada) in leyenda.items()},
-        "cambio": {"origen": cambio_.origen, "fecha": cambio_.fecha, "tipo": cambio_.tipo} if cambio_ else None,
-        "platos": registro_platos,
-        "foto_no_vale": None,
-    }
-    return texto, foto, registro
-
+    texto += " " + frases["camarero"]
+    registro.update(
+        idioma_carta=lectura.idioma,
+        moneda_carta=moneda,
+        cambio={"origen": cambio_.origen, "fecha": cambio_.fecha, "tipo": cambio_.tipo} if cambio_ else None,
+        platos=registro_platos,
+        foto_no_vale=None,
+    )
+    return texto, marcar(imagen, marcas, ruta_salida(audio, "jpg", carpeta_salidas, imagen)), registro
 
 @dataclass
 class ModelosDonde:

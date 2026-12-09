@@ -14,13 +14,12 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 SALIDA = RAIZ / "entrega" / "unlost.ipynb"
-# La comparación de modelos de la 6.2 va en un cuaderno aparte, que no se entrega.
-SALIDA_COMPARACION = RAIZ / "cuadernos" / "comparar_modelos.ipynb"
 
 # Orden en que se usan las piezas. Cada una solo usa las de antes.
-ORDEN = ["perfil", "registro", "voz", "clasificador", "cambio", "carta", "frases_carta", "lectura_carta", "imagen", "donde", "owl", "vectores", "control", "asistente"]
+ORDEN = ["perfil", "registro", "voz", "clasificador", "cambio", "carta", "lectura_carta", "imagen", "donde", "owl", "vectores", "control", "asistente"]
 
-INSTALACION = "!pip install -q openai-whisper gTTS easyocr geoclip==1.3.0 staticmap==0.5.7"
+# Las comillas evitan que la terminal lea «>=» como una redirección.
+INSTALACION = '!pip install -q openai-whisper gTTS geoclip==1.3.0 staticmap==0.5.7 "transformers>=4.57" torchvision'
 
 EJEMPLOS = Path("ejemplos") / "ejemplos.json"
 LIBRES = Path("ejemplos") / "libres.json"  # sin frase, el audio va sin la carpeta delante
@@ -87,12 +86,12 @@ def ver_ejemplo(audio, perfil, esperado, imagen=None, colores=None, real=None):
     print(json.dumps(ultima, ensure_ascii=False, indent=2))
 '''
 
-# Lo que respondió Qwen2.5-1.5B-Instruct con la carta preparada el 07/12, con el
-# OCR de verdad y sin muestreo, como en Colab. Es por lo que la base lee las
-# frases claras con una tabla (cambio f1-frases-carta).
+# Lo que respondió Qwen2.5-1.5B-Instruct con la carta preparada de entonces el
+# 07/12, con el OCR de verdad y sin muestreo. Es por lo que la carta pasó a
+# leerse con una tabla de frases (f1-frases-carta) y después con Qwen3-VL.
 INTENTO_QWEN = """#### Primero lo intentamos con Qwen 1.5B
 
-Antes de la tabla de frases, la carta la leía Qwen2.5-1.5B-Instruct, el LLM de la base, y el código solo aceptaba lo que citara tal cual. El 07/12 pasamos la carta preparada con lo que leyó EasyOCR de verdad, sin muestreo, de tres formas. Las tres fallaron.
+Esto es historia. La carta preparada de entonces decía los alérgenos con frases («senza glutine», «contiene glutine») y no con números. Antes de la tabla de frases, la carta la leía Qwen2.5-1.5B-Instruct, el LLM de la base, y el código solo aceptaba lo que citara tal cual. El 07/12 pasamos la carta preparada con lo que leyó EasyOCR de verdad, sin muestreo, de tres formas. Las tres fallaron.
 
 **1. Toda la carta de golpe** (la extracción de `f1-carta`). De 7 platos devolvió 3, y para el carciofi citó «contiene frutta a guscio» como motivo de que no es vegetariano. La cita estaba en la carta, en la nota del pie, así que pasaba la comprobación. A Lucía solo le salió bien el cacio e pepe, y a Tom todo gris.
 
@@ -121,114 +120,41 @@ Antes de la tabla de frases, la carta la leía Qwen2.5-1.5B-Instruct, el LLM de 
 
 **Lo que aprendimos.** Un modelo de 1,5B encuentra la frase, pero no sabe qué significa. Las frases que importan para la salud son pocas y fijas en cada idioma, así que las lee el código con una tabla, como la leyenda de los números. Qwen solo completa lo que la tabla no aclara, y su cita tiene que estar en la carta y nombrar la restricción."""
 
-TABLA_DE_FRASES = """#### Con la tabla de frases
+# Cómo se lee la carta desde el 09/12 (cambio carta-qwen-vl).
+LECTURA_CON_QWEN_VL = """#### Ahora, con Qwen3-VL
 
-El código lee «senza glutine», «contiene glutine», «vegetariano», «carne», «pistacchio» y parecidas en seis idiomas, y las notas para todos los platos («Nessun piatto contiene frutta a guscio, tranne il n. 7»). Debajo de cada ejemplo se compara plato a plato el color que sale con el esperado."""
+Después vino una tabla de frases en seis idiomas, leída por el código sobre lo que daba EasyOCR. Con la carta preparada acertaba los 7 platos, pero con las cartas reales no. Las columnas se mezclaban, el precio que va una vez por sección no llegaba a cada plato, las leyendas de 8 píxeles no se leían y el OCR pegaba a un plato palabras de otro. Por eso desde el 09/12 la carta la lee Qwen3-VL-4B-Instruct.
 
-# La comparación de modelos de la 6.2. Pasa la carta preparada por varios Qwen
-# solo con el LLM, sin la tabla de frases, para medir lo que aporta cada uno.
-# Es solo una comparación: la base sigue leyendo con la tabla.
-INSTALAR_4_BITS = "!pip install -q bitsandbytes"
+1. **El modelo copia.** Mira la foto entera y devuelve un JSON. Por cada plato da el nombre, el precio, los alérgenos tal como están escritos, la descripción, si es vegetariano con el ingrediente que lo decide, y su caja en la foto.
+2. **El código decide.** Traduce cada número de alérgeno con la tabla fija del Reglamento (UE) 1169/2011, sin mirar la leyenda de la foto, e ignora lo que no sea un número del 1 al 14. Un plato sin números sale gris. Un «no vegetariano» solo cuenta si el ingrediente está escrito en el plato. Después pinta con las mismas reglas de siempre.
+3. **Siempre con el camarero.** Toda respuesta termina pidiendo que se confirme con el camarero.
 
-COMPARAR_MODELOS = '''import gc
-import json
-import time
+Se carga en float16 (la T4 no tiene bfloat16) solo al pedir la carta y se libera al acabar. La carta preparada se rehízo el 09/12 con la lista de números de cada plato y la leyenda al pie. Debajo de cada ejemplo se compara plato a plato el color que sale con el esperado."""
 
-MODELOS_A_COMPARAR = [
-    ("Qwen2.5-1.5B", "Qwen/Qwen2.5-1.5B-Instruct", False),
-    ("Qwen2.5-3B", "Qwen/Qwen2.5-3B-Instruct", False),
-    ("Qwen2.5-7B en 4 bits", "Qwen/Qwen2.5-7B-Instruct", True),
-]
-
-
-def cargar_modelo(nombre, en_4_bits):
-    import torch
-    from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
-
-    if en_4_bits:
-        ajustes = {"quantization_config": BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.float16)}
-    else:
-        ajustes = {"torch_dtype": "auto"}
-    return AutoTokenizer.from_pretrained(nombre), AutoModelForCausalLM.from_pretrained(nombre, device_map="auto", **ajustes)
-
-
-def liberar_llm():
-    # Quita el modelo cargado de la GPU antes del siguiente. Con None, la
-    # próxima petición vuelve a cargar el de la base.
-    globals()["_llm"] = None
-    gc.collect()
-    try:
-        import torch
-
-        torch.cuda.empty_cache()
-    except ImportError:
-        pass
-
-
-def extraer_con_qwen(textos, buscadas, notas):
-    # La lectura con Qwen que se midió en la 6.2, antes de que la base pasara a leer
-    # solo con la tabla de frases. Solo vive en este cuaderno.
-    claves = ", ".join(f'"{r}"' for r in buscadas)
-    return preguntar_al_llm(
-        "Te doy los platos de una carta, numerados desde 0, y sus notas generales. Para cada plato y "
-        f"cada una de estas claves, {claves}, di lo que dice LA CARTA: \\"apto\\", \\"no apto\\" o "
-        "\\"no dice\\". No uses lo que sepas del plato. En \\"cita\\" copia las palabras de la carta. "
-        'Responde solo con JSON, por ejemplo {"platos": [{"gluten": {"dice": "apto", "cita": "senza glutine"}}]}.',
-        "\\n".join(f"{i}: {t}" for i, t in enumerate(textos)) + "\\nNotas generales:\\n" + "\\n".join(notas),
-        maximo_tokens=200 + 60 * len(textos) * len(buscadas),
-    )
-
-
-def leer_con_el_llm(platos, notas, perfil):
-    # Solo cuenta lo que Qwen cita tal cual del plato o de una nota.
-    buscadas = restricciones(perfil)
-    try:
-        por_plato = extraer_con_qwen([p.texto for p in platos], buscadas, notas)["platos"]
-    except Exception:
-        por_plato = []
-    for i, plato in enumerate(platos):
-        dato = por_plato[i] if i < len(por_plato) and isinstance(por_plato[i], dict) else {}
-        for r in buscadas:
-            d = dato.get(r) if isinstance(dato.get(r), dict) else {}
-            cita = d.get("cita") or ""
-            citada = cita and any(cita.lower() in t.lower() for t in [plato.texto] + notas)
-            plato.dice[r] = d.get("dice") if d.get("dice") in (APTO, NO_APTO) and citada else NO_DICE
-
-
-def colores_solo_con_el_llm(lineas, perfil):
-    # Como ver_carta, pero sin la tabla de frases, las notas ni la leyenda.
-    de_los_platos = [l for l in en_renglones(lineas) if not es_de_la_leyenda(l.texto)]
-    platos, _ = agrupar_platos(de_los_platos)
-    leer_con_el_llm(platos, notas_generales(de_los_platos, platos), perfil)
-    moneda = moneda_de_la_carta(de_los_platos)
-    pintar(platos, perfil, cambio(moneda, perfil.moneda, pedir_a_la_web) if moneda else None)
-    return [p.color for p in platos]
-
-
-def comparar_modelos(imagen="ejemplos/carta_preparada.png", modelos=MODELOS_A_COMPARAR, cargar=cargar_modelo):
-    with open("ejemplos/carta.json", encoding="utf-8") as archivo:
-        ejemplos = json.load(archivo)["como_funciona"]
-    lineas = leer_texto(imagen)
-    filas = []
-    for etiqueta, nombre, en_4_bits in modelos:
-        liberar_llm()
-        inicio = time.time()
-        globals()["_llm"] = cargar(nombre, en_4_bits)  # preguntar_al_llm usa el que esté cargado
-        carga = time.time() - inicio
-        aciertos = []
-        for ejemplo in ejemplos:
-            colores = colores_solo_con_el_llm(lineas, PERFILES_DEMO[ejemplo["perfil"]])
-            aciertos.append(sum(1 for i, (_, color) in enumerate(ejemplo["esperado"])
-                                if i < len(colores) and colores[i] == color))
-        filas.append((etiqueta, aciertos, carga))
-    liberar_llm()
-    quienes = [ejemplo["perfil"] for ejemplo in ejemplos]
-    print("| Modelo | " + " | ".join(f"{q}, aciertos de 7" for q in quienes) + " | Carga (s) |")
-    print("|---|" + "---|" * len(quienes) + "---|")
-    for etiqueta, aciertos, carga in filas:
-        print(f"| {etiqueta} | " + " | ".join(str(a) for a in aciertos) + f" | {carga:.0f} |")
-    return filas
-'''
+# Límites de la carta con Qwen3-VL, de la prueba en local y de la de Colab del 09/12.
+LIMITES_CARTA = (
+    "**Lo que salió en Colab (T4), 09/12.** Sin errores, y cabe en la T4 junto con la carta, dónde estoy y "
+    "el control. Qwen3-VL-4B tardó 108 s en cargar la primera vez y unos 31 s las demás. Leer la carta "
+    "preparada llevó 46-47 s, Rione 13 6 min 34 s y 6 min 32 s, Da Enzo 1 min 49 s, Voglia di Pizza 2 min, "
+    "Mama Eat 1 min 18 s y el cartel del metro 3 s, que pide otra foto. Rione 13 se cortó en los 6.000 "
+    "tokens las dos veces y Unlost se quedó con los 55 platos que llegaron enteros.\n\n"
+    "**Límite conocido. Un plato sin su número sale gris.** La carta preparada dio 6 de 7 con Lucía y con "
+    "Tom. Los Carciofi alla giudia salen grises en vez de verdes porque Qwen3-VL no leyó su «(9)», y sin "
+    "números la carta «no dice» si lleva gluten. Lo damos por bueno, porque el fallo va hacia el gris y no "
+    "hacia el verde.\n\n"
+    "**Límite conocido. Un número que falta no se ve.** En la prueba en local del 09/12 con Rione 13, Qwen3-VL "
+    "sacó los 56 platos con todos sus precios, y los alérgenos bien en 36 de 49. A La gialla le faltó el 8 "
+    "y a Napoli el 14. Un plato al que le falta el número de una alergia sale como que no la lleva, así que "
+    "a Tom La gialla le saldría verde. Unlost no lo puede detectar, y por eso pide siempre confirmarlo con el "
+    "camarero. También leyó «4pz» (el número de piezas) como alérgeno, y eso sí lo arregla el código, que lo "
+    "ignora y lo apunta en el registro.\n\n"
+    "**Límite conocido. El «sí» vegetariano no se comprueba.** Cuando el modelo dice que un plato no es "
+    "vegetariano, el ingrediente tiene que estar escrito en el plato. Cuando dice que sí lo es, no hay nada "
+    "en el texto con qué comprobarlo. Es el error peligroso, porque Lucía comería carne, y es el otro motivo "
+    "del aviso del camarero.\n\n"
+    "**Límite conocido. El orden del reglamento.** Los números se traducen siempre con la tabla del "
+    "reglamento. Una carta que use otro orden saldría mal."
+)
 
 # Límites conocidos del clasificador, que vienen del cambio común en main y no
 # se tocan en la rama de la carta.
@@ -261,7 +187,7 @@ RESULTADO_COMPARACION = """**Resultado en Colab (T4), 07/12.**
 # Lo que queda de la comparación en el cuaderno de entrega: solo el resultado.
 COMPARACION_EN_LA_ENTREGA = (
     "#### Comparación de modelos\n\n"
-    "La misma carta preparada, solo con el LLM y sin la tabla de frases, con Qwen2.5-1.5B (el de la base), "
+    "Esto también es historia, con la carta preparada de entonces. La misma carta, solo con el LLM y sin la tabla de frases, con Qwen2.5-1.5B (el de la base), "
     "Qwen2.5-3B y Qwen2.5-7B en 4 bits. Es solo una comparación, y su código está en "
     "`cuadernos/comparar_modelos.ipynb`, que no se entrega.\n\n" + RESULTADO_COMPARACION
 )
@@ -324,7 +250,7 @@ def celdas_de_la_carta(raiz: Path) -> list[dict]:
             "Con la misma carta, a cada uno le tiene que salir esto.\n\n" + tabla_de_colores(como)
         ),
         celda_markdown(INTENTO_QWEN),
-        celda_markdown(TABLA_DE_FRASES),
+        celda_markdown(LECTURA_CON_QWEN_VL),
     ]
     for ejemplo in como:
         celdas.append(celda_markdown(f"#### {NOMBRES[ejemplo['perfil']]} dice «{ejemplo['frase']}»"))
@@ -337,16 +263,7 @@ def celdas_de_la_carta(raiz: Path) -> list[dict]:
         "Fotos de cartas de verdad, hechas en Roma, con la pregunta de Lucía, y Rione 13 también con la de "
         "Tom, que tiene alergia a los frutos secos y lee la carta en inglés. Aquí no hay colores "
         "esperados. Se ve qué hace Unlost con cartas que no hemos preparado nosotros, con sus "
-        "columnas, sus fotos torcidas y sus leyendas de alérgenos.\n\n"
-        "**Límite conocido.** En la carta de Mama Eat los platos vegetarianos llevan un icono de hoja, "
-        "y el OCR no lee iconos. Para Lucía la carta no dice que sean vegetarianos y salen grises.\n\n"
-        "**Límite conocido.** Rione 13 tiene cuatro columnas y la foto está en ángulo, así que el OCR mezcla "
-        "platos de columnas distintas y lee mal los nombres. Su leyenda de alérgenos mide unos 8 píxeles de "
-        "alto y el OCR no la lee ni ampliada, así que los números de los platos no se pueden usar.\n\n"
-        "**Límite conocido.** Voglia di Pizza sí tiene la leyenda legible. El OCR lee «(1) glutine» y lo "
-        "aplica al tiramisù, pero a Lucía le sale gris igualmente, porque la carta no dice si es vegetariano "
-        "y la leyenda solo habla de alérgenos. Además la parmigiana sale como no vegetariana, porque el OCR "
-        "le pega un «Pollo» que es de otra línea."
+        "columnas, sus fotos torcidas y sus listas de alérgenos.\n\n" + LIMITES_CARTA
     ))
     for real in carta["cartas_reales"]:
         celdas.append(celda_markdown(f"#### {real['restaurante']} · {NOMBRES[real['perfil']]}"))
@@ -482,20 +399,6 @@ def notebook(celdas: list[dict]) -> dict:
     }
 
 
-def construir_comparacion(raiz: Path = RAIZ) -> dict:
-    """El cuaderno aparte de la comparación de modelos. No se entrega."""
-    celdas = [celda_markdown(
-        "# Unlost · comparación de modelos\n\n"
-        "No se entrega. Pasa la carta preparada por Qwen2.5-1.5B, Qwen2.5-3B y Qwen2.5-7B en 4 bits, solo con "
-        "el LLM y sin la tabla de frases, y saca cuántos platos de 7 acierta cada uno con Lucía y con Tom y "
-        "cuánto tarda en cargar. Se genera con `scripts/exportar_notebook.py` y hay que ejecutarlo con GPU."
-    )]
-    celdas += celdas_del_codigo(raiz)
-    celdas += [celda_markdown("## Comparación"), celda_codigo(SUBIR_EJEMPLOS), celda_codigo(INSTALAR_4_BITS),
-               celda_codigo(COMPARAR_MODELOS + "\n\ncomparar_modelos()\n")]
-    return notebook(celdas)
-
-
 def construir_notebook(raiz: Path = RAIZ) -> dict:
     celdas = [
         celda_markdown(
@@ -558,4 +461,3 @@ def exportar(salida: Path = SALIDA, raiz: Path = RAIZ, construir=construir_noteb
 if __name__ == "__main__":
     ruta = exportar(Path(sys.argv[1]) if len(sys.argv) > 1 else SALIDA)
     print(f"Notebook escrito en {ruta}")
-    print(f"Comparación de modelos escrita en {exportar(SALIDA_COMPARACION, construir=construir_comparacion)}")

@@ -23,7 +23,8 @@ context: |
 
   Stack y límites
   - Python 3 en Google Colab con GPU. Todos los modelos corren en local
-    (Whisper, YOLO, CLIP, OCR, traducción, un LLM pequeño). Una API externa
+    (Whisper, YOLO, CLIP, un modelo de visión que lee la carta, un LLM
+    pequeño). Una API externa
     solo como complemento opcional, nunca como única vía.
   - La voz de salida es gTTS, como en el notebook de la asignatura. El
     profesor la da por válida aunque necesite internet.

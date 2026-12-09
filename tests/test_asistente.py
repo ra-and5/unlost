@@ -8,7 +8,6 @@ import pytest
 from unlost.asistente import ModelosCarta, ModelosControl, ModelosDonde, atender
 from unlost.control import Objeto
 from unlost.carta import FRASES
-from unlost.lectura_carta import Linea
 from unlost.perfil import PERFILES_DEMO
 
 LUCIA = PERFILES_DEMO["lucia"]  # español
@@ -196,20 +195,27 @@ def test_con_voz_el_registro_no_tiene_error(tmp_path):
     assert entrada["error_voz"] is None
 
 
-# La carta con foto (Historia 2), con OCR, LLM y cambio de mentira.
+# La carta con foto (Historia 2), con Qwen3-VL, LLM y cambio de mentira.
 
-CARTA_ROMANA = [
-    "Primi piatti",
-    "1. Cacio e pepe", "pecorino, pepe nero. Senza glutine, vegetariano, senza frutta a guscio  12 €",
-    "2. Risotto ai funghi", "porcini. Senza glutine, vegetariano  18 €",
-    "3. Carbonara", "guanciale, uovo, pecorino  13 €",
-    "4. Tagliatelle ai funghi", "vegetariano  11 €",
-]
+CARTA_ROMANA = {
+    "idioma": "it", "moneda": "€",
+    "platos": [
+        {"nombre": "Cacio e pepe", "precio": 12, "alergenos": "7", "descripcion": "pecorino, pepe nero",
+         "vegetariano": "sí", "ingrediente": None, "bbox_2d": [50, 100, 950, 180]},
+        {"nombre": "Risotto ai funghi", "precio": 18, "alergenos": "7, 9", "descripcion": "porcini",
+         "vegetariano": "sí", "ingrediente": None, "bbox_2d": [50, 200, 950, 280]},
+        {"nombre": "Carbonara", "precio": 13, "alergenos": "1, 3, 7", "descripcion": "guanciale, uovo, pecorino",
+         "vegetariano": "no", "ingrediente": "guanciale", "bbox_2d": [50, 300, 950, 380]},
+        {"nombre": "Tagliatelle ai funghi", "precio": 11, "alergenos": None, "descripcion": "funghi porcini",
+         "vegetariano": "sí", "ingrediente": None, "bbox_2d": [50, 400, 950, 480]},
+    ],
+}
 
 
-def modelos_carta(textos=CARTA_ROMANA, confianza=0.95, cambio_falla=False):
+def modelos_carta(carta=CARTA_ROMANA, cambio_falla=False):
     def leer(imagen):
-        return [Linea(t, (20, 40 * i + 10, 380, 40 * i + 40), confianza) for i, t in enumerate(textos)]
+        texto = carta if isinstance(carta, str) else json.dumps(carta, ensure_ascii=False)
+        return texto, {"carga_s": 30.0, "lectura_s": 12.5}
 
     def tipicos(nombres, cocina):
         return ["Cacio e pepe"] if cocina == "italiana" else []
@@ -222,6 +228,14 @@ def modelos_carta(textos=CARTA_ROMANA, confianza=0.95, cambio_falla=False):
     return ModelosCarta(leer, tipicos, pedir_cambio)
 
 
+def con(**cambios):
+    """La carta romana con un plato cambiado, por su posición."""
+    carta = json.loads(json.dumps(CARTA_ROMANA))
+    for posicion, campos in cambios.items():
+        carta["platos"][int(posicion[1:])].update(campos)
+    return carta
+
+
 @pytest.fixture
 def foto_carta(tmp_path):
     Image = pytest.importorskip("PIL.Image")
@@ -231,17 +245,13 @@ def foto_carta(tmp_path):
 
 
 def pedir_carta(perfil, tmp_path, foto, modelos=None, audio="ejemplos/c11_que_puedo_pedir.wav"):
-    return pedir_con_carta("¿Qué puedo pedir?", perfil, tmp_path, foto, modelos or modelos_carta(), audio)
-
-
-def pedir_con_carta(frase, perfil, tmp_path, foto, modelos, audio):
-    m = Modelos(frase, SEGURIDADES["carta"])
+    m = Modelos("¿Qué puedo pedir?", SEGURIDADES["carta"])
     respuesta = atender(
         audio, perfil, imagen=foto,
         transcribir=m.transcribir, puntuar=m.puntuar, hablar=m.hablar,
         ruta_registro=str(tmp_path / "registro.jsonl"),
         carpeta_salidas=str(tmp_path / "salidas"),
-        modelos_carta=modelos,
+        modelos_carta=modelos or modelos_carta(),
     )
     return respuesta, lineas_del_registro(tmp_path)[-1]
 
@@ -250,7 +260,8 @@ def test_carta_lucia_colores_recomendacion_y_foto_marcada(tmp_path, foto_carta):
     respuesta, entrada = pedir_carta(LUCIA, tmp_path, foto_carta)
     assert respuesta.texto == (
         "Te recomiendo Cacio e pepe, típico de Italia: "
-        "es vegetariano y no lleva gluten según la carta, y cuesta 12 €."
+        "es vegetariano y no lleva gluten según la carta, y cuesta 12 €. "
+        "Confírmalo con el camarero antes de pedir."
     )
     assert respuesta.imagen_respuesta == str(tmp_path / "salidas" / "c11_que_puedo_pedir_carta_roma.jpg")
     assert Path(respuesta.imagen_respuesta).is_file()
@@ -259,34 +270,50 @@ def test_carta_lucia_colores_recomendacion_y_foto_marcada(tmp_path, foto_carta):
                        "Carbonara": "rojo", "Tagliatelle ai funghi": "gris"}
 
 
-def test_criterio_10_cada_plato_en_el_registro_con_su_color_y_su_motivo(tmp_path, foto_carta):
+def test_criterio_10_cada_plato_en_el_registro_con_lo_que_leyo_el_modelo(tmp_path, foto_carta):
     _, entrada = pedir_carta(LUCIA, tmp_path, foto_carta)
     carta = entrada["carta"]
-    assert carta["metodo_platos"] == "E"
-    assert carta["idioma_carta"] == "it"
-    assert carta["moneda_carta"] == "EUR"
+    assert carta["modelo_carta"] == "Qwen/Qwen3-VL-4B-Instruct"
+    assert carta["tiempos"] == {"carga_s": 30.0, "lectura_s": 12.5}
+    assert (carta["idioma_carta"], carta["moneda_carta"], carta["respuesta_cortada"]) == ("it", "EUR", False)
     assert carta["cambio"]["origen"] == "sin cambio"
-    tagliatelle = carta["platos"][3]
+    carbonara, tagliatelle = carta["platos"][2], carta["platos"][3]
+    assert carbonara["motivo"] == "rojo: la carta dice que lleva gluten"
+    assert carbonara["citas"] == {"gluten": "1, 3, 7 · 1 gluten", "vegetariana": "guanciale"}
     assert tagliatelle == {
         "nombre": "Tagliatelle ai funghi", "precio": "11 €", "color": "gris",
         "motivo": "gris: la carta no dice si lleva gluten",
-        "citas": {"vegetariana": "vegetariano"}, "preguntas": ["Questo piatto contiene glutine?"],
+        "citas": {"vegetariana": "vegetariano según Qwen3-VL"}, "preguntas": ["Questo piatto contiene glutine?"],
+        "alergenos_escritos": None, "alergenos": [], "ignorados": [], "vegetariano": "sí", "ingrediente": None,
+        "ingrediente_en_el_plato": None, "caja": [20, 168, 380, 202],
     }
-    assert entrada["imagen_respuesta"] == str(tmp_path / "salidas" / "c11_que_puedo_pedir_carta_roma.jpg")
 
 
-def test_criterio_5_tom_ve_los_precios_en_libras(tmp_path, foto_carta):
+def test_criterio_4_lo_ignorado_queda_en_el_registro(tmp_path, foto_carta):
+    _, entrada = pedir_carta(LUCIA, tmp_path, foto_carta, modelos_carta(con(p0={"alergenos": "4pz, 7"})))
+    cacio = entrada["carta"]["platos"][0]
+    assert (cacio["color"], cacio["alergenos"], cacio["ignorados"]) == ("verde", [7], ["4pz"])
+
+
+def test_criterio_6_el_ingrediente_que_no_esta_en_el_plato_deja_gris(tmp_path, foto_carta):
+    parmigiana = {"nombre": "Parmigiana", "descripcion": "melanzane, mozzarella", "vegetariano": "no",
+                  "ingrediente": "pollo", "alergenos": "7"}
+    _, entrada = pedir_carta(LUCIA, tmp_path, foto_carta, modelos_carta(con(p0=parmigiana)))
+    plato = entrada["carta"]["platos"][0]
+    assert (plato["color"], plato["ingrediente"], plato["ingrediente_en_el_plato"]) == ("gris", "pollo", False)
+    assert plato["preguntas"] == ["Questo piatto è vegetariano?"]
+
+
+def test_criterio_5_tom_ve_los_precios_en_libras_y_el_aviso_en_ingles(tmp_path, foto_carta):
     respuesta, entrada = pedir_carta(TOM, tmp_path, foto_carta)
     precios = {p["nombre"]: p["precio"] for p in entrada["carta"]["platos"]}
     assert precios["Cacio e pepe"] == "12 € ≈ 10.01 £"
     assert entrada["carta"]["cambio"] == {"origen": "web", "fecha": "2026-12-04", "tipo": 0.83413}
-    # Tom va a Lisboa, pero la carta está en italiano, así que se pregunta por la cocina
-    # italiana. Los demás platos no dicen nada de frutos secos.
-    assert respuesta.texto == (
-        "I recommend Cacio e pepe, a typical Italian dish: it has no nuts according to the menu, "
-        "and it costs 12 € ≈ 10.01 £."
-    )
-    assert [p["color"] for p in entrada["carta"]["platos"]] == ["verde", "gris", "gris", "gris"]
+    # Tom va a Lisboa, pero la carta está en italiano, así que se pregunta por la cocina italiana.
+    assert respuesta.texto.startswith("I recommend Cacio e pepe, a typical Italian dish: it has no nuts according "
+                                      "to the menu, and it costs 12 € ≈ 10.01 £.")
+    assert respuesta.texto.endswith(" Check with the waiter before you order.")
+    assert [p["color"] for p in entrada["carta"]["platos"]] == ["verde", "amarillo", "verde", "gris"]
 
 
 def test_criterio_6_sin_web_del_cambio_sigue_y_lo_apunta(tmp_path, foto_carta):
@@ -296,26 +323,46 @@ def test_criterio_6_sin_web_del_cambio_sigue_y_lo_apunta(tmp_path, foto_carta):
     assert respuesta.imagen_respuesta is not None
 
 
-def test_criterio_9_un_cartel_del_metro_pide_otra_foto(tmp_path, foto_carta):
-    metro = modelos_carta(textos=["Linea A", "Direzione Battistini", "Uscita"])
-    respuesta, entrada = pedir_carta(LUCIA, tmp_path, foto_carta, metro)
+def test_criterio_9_un_cartel_del_metro_pide_otra_foto_sin_aviso_del_camarero(tmp_path, foto_carta):
+    respuesta, entrada = pedir_carta(LUCIA, tmp_path, foto_carta, modelos_carta({"platos": []}))
     assert respuesta.texto == FRASES["es"]["no_vale"]
     assert respuesta.imagen_respuesta is None
-    assert entrada["carta"] == {"foto_no_vale": "el OCR no leyó ningún precio"}
+    assert entrada["carta"]["foto_no_vale"] == "el modelo no encontró ningún plato"
+    assert entrada["carta"]["respuesta_modelo"] == '{"platos": []}'
 
 
-def test_si_el_ocr_falla_lo_trata_como_foto_que_no_vale(tmp_path, foto_carta):
+def test_si_el_modelo_falla_lo_trata_como_foto_que_no_vale(tmp_path, foto_carta):
     roto = modelos_carta()
-    roto.leer = lambda imagen: (_ for _ in ()).throw(FileNotFoundError("no está la foto"))
+    roto.leer = lambda imagen: (_ for _ in ()).throw(RuntimeError("CUDA out of memory"))
     respuesta, entrada = pedir_carta(LUCIA, tmp_path, foto_carta, roto)
     assert respuesta.texto == FRASES["es"]["no_vale"]
-    assert entrada["carta"]["foto_no_vale"].startswith("el OCR falló, FileNotFoundError")
+    assert entrada["carta"]["foto_no_vale"] == "el modelo falló, RuntimeError: CUDA out of memory"
+
+
+def test_un_plato_sin_caja_se_dice_pero_no_se_pinta(tmp_path, foto_carta, monkeypatch):
+    import unlost.asistente as asistente
+
+    pintadas = []
+    monkeypatch.setattr(asistente, "marcar", lambda foto, marcas, salida: pintadas.extend(marcas) or salida)
+    respuesta, entrada = pedir_carta(LUCIA, tmp_path, foto_carta, modelos_carta(con(p0={"bbox_2d": None})))
+    assert "Cacio e pepe" in respuesta.texto
+    assert entrada["carta"]["platos"][0]["caja"] is None
+    assert len(pintadas) == 3
+
+
+def test_una_respuesta_cortada_se_apunta(tmp_path, foto_carta):
+    completa = json.dumps(CARTA_ROMANA, ensure_ascii=False)
+    cortada = completa[:completa.index("Tagliatelle")]
+    _, entrada = pedir_carta(LUCIA, tmp_path, foto_carta, modelos_carta(cortada))
+    assert entrada["carta"]["respuesta_cortada"] is True
+    assert [p["nombre"] for p in entrada["carta"]["platos"]] == ["Cacio e pepe", "Risotto ai funghi", "Carbonara"]
 
 
 def test_carta_sin_simbolo_de_moneda_lo_dice(tmp_path, foto_carta):
-    sin_euros = [t.replace(" €", "") for t in CARTA_ROMANA]
-    respuesta, entrada = pedir_carta(LUCIA, tmp_path, foto_carta, modelos_carta(textos=sin_euros))
-    assert respuesta.texto.endswith("No sé en qué moneda están los precios de la carta.")
+    sin_moneda = dict(CARTA_ROMANA, moneda=None)
+    respuesta, entrada = pedir_carta(LUCIA, tmp_path, foto_carta, modelos_carta(sin_moneda))
+    assert respuesta.texto.endswith("No sé en qué moneda están los precios de la carta. "
+                                    "Confírmalo con el camarero antes de pedir.")
     assert entrada["carta"]["moneda_carta"] is None
 
 
@@ -327,49 +374,6 @@ def test_otra_funcionalidad_no_lee_la_carta(tmp_path, foto_carta):
                         modelos_carta=ModelosCarta(leer=lambda i: pytest.fail("no es la carta")))
     assert respuesta.imagen_respuesta is None
     assert lineas_del_registro(tmp_path)[0]["carta"] is None
-
-
-# Una carta con la leyenda numerada de alérgenos, como la de Voglia di Pizza.
-
-CARTA_CON_LEYENDA = [
-    "1. Tiramisù - 3, 7  7 €",
-    "2. Bruschetta (1, 7)  6 €",
-    "3. Torta della nonna (1, 3, 7, 8)  6 €",
-    "4. Frutta di stagione  5 €",
-    "Allergeni",
-    "(1) glutine (2) crostacei (3) uova (4) pesce (5) arachidi (6) soia",
-    "(7) latte (8) frutta guscio (9) sedano (10) senape",
-]
-
-
-def test_criterio_6_leyenda_con_colores_y_citas_en_el_registro(tmp_path, foto_carta):
-    # El LLM de mentira no cita nada de estos platos, así que todo lo que no es
-    # gris sale de la leyenda.
-    _, entrada = pedir_carta(TOM, tmp_path, foto_carta, modelos_carta(CARTA_CON_LEYENDA))
-    carta = entrada["carta"]
-    assert carta["leyenda"] == {"frutos secos": "(8) frutta guscio"}
-    platos = {p["nombre"]: p for p in carta["platos"]}
-    assert platos["Tiramisù"]["color"] == "verde"
-    assert platos["Tiramisù"]["citas"] == {"frutos secos": "- 3, 7 · (8) frutta guscio"}
-    assert platos["Bruschetta"]["color"] == "verde"
-    assert platos["Torta della nonna"]["color"] == "rojo"
-    # Las líneas de la leyenda no se juntan con el último plato.
-    assert platos["Frutta di stagione"]["color"] == "gris"
-    assert len(platos) == 4
-
-
-def test_lucia_con_leyenda_sale_rojo_lo_que_tiene_el_1(tmp_path, foto_carta):
-    _, entrada = pedir_carta(LUCIA, tmp_path, foto_carta, modelos_carta(CARTA_CON_LEYENDA))
-    assert entrada["carta"]["leyenda"] == {"gluten": "(1) glutine"}
-    motivos = [p["motivo"] for p in entrada["carta"]["platos"]]
-    # El tiramisù no tiene el 1, pero la carta no dice si es vegetariano.
-    assert motivos[0] == "gris: la carta no dice si es vegetariana"
-    assert motivos[1] == "rojo: la carta dice que lleva gluten"
-
-
-def test_sin_leyenda_el_registro_la_deja_vacia(tmp_path, foto_carta):
-    _, entrada = pedir_carta(LUCIA, tmp_path, foto_carta)
-    assert entrada["carta"]["leyenda"] == {}
 
 
 def test_la_misma_pregunta_con_dos_cartas_no_se_pisa(tmp_path, foto_carta):
@@ -384,47 +388,48 @@ def test_la_misma_pregunta_con_dos_cartas_no_se_pisa(tmp_path, foto_carta):
     assert primera.audio != segunda.audio
 
 
-# La carta preparada de la demo, con lo que leyó EasyOCR de verdad y un LLM que
-# no responde. Los colores salen solo de lo que lee el código (f1-frases-carta).
+# La carta preparada de la demo, con lo que tiene que devolver Qwen3-VL de ella
+# y un LLM que no responde. Los colores salen solo de lo que decide el código.
 
 RAIZ = Path(__file__).resolve().parent.parent
-
-
-def llm_que_no_responde(*argumentos):
-    raise RuntimeError("sin LLM")
+PREPARADA = str(RAIZ / "ejemplos" / "carta_preparada.png")
 
 
 def modelos_de_la_carta_preparada():
-    from datos_ocr import OCR_CARTA_PREPARADA
+    respuesta = (Path(__file__).parent / "carta_preparada_qwen.json").read_text(encoding="utf-8")
+
+    def sin_llm(*argumentos):
+        raise RuntimeError("sin LLM")
 
     def sin_red(de, a):
         raise OSError("sin red")
 
-    return ModelosCarta(lambda imagen: list(OCR_CARTA_PREPARADA), llm_que_no_responde, sin_red)
+    return ModelosCarta(lambda imagen: (respuesta, {}), sin_llm, sin_red)
 
 
 @pytest.mark.parametrize("quien", ["lucia", "tom"])
 def test_criterio_6_la_carta_preparada_da_los_colores_esperados(tmp_path, quien):
-    pytest.importorskip("PIL.Image")
     ejemplo = next(e for e in json.loads((RAIZ / "ejemplos" / "carta.json").read_text(encoding="utf-8"))["como_funciona"]
                    if e["perfil"] == quien)
     perfil = LUCIA if quien == "lucia" else TOM
-    _, entrada = pedir_carta(perfil, tmp_path, str(RAIZ / ejemplo["imagen"]), modelos_de_la_carta_preparada(), ejemplo["audio"])
+    _, entrada = pedir_carta(perfil, tmp_path, str(RAIZ / ejemplo["imagen"]), modelos_de_la_carta_preparada(),
+                             ejemplo["audio"])
     platos = entrada["carta"]["platos"]
-    assert [p["color"] for p in platos] == [color for _, color in ejemplo["esperado"]]
+    assert [(p["nombre"], p["color"]) for p in platos] == [tuple(e) for e in ejemplo["esperado"]]
     assert entrada["carta"]["idioma_carta"] == "it"
+    assert all(p["caja"] for p in platos)
 
 
 def test_la_carta_preparada_explica_cada_color_con_la_carta(tmp_path):
-    _, lucia = pedir_carta(LUCIA, tmp_path, str(RAIZ / "ejemplos" / "carta_preparada.png"), modelos_de_la_carta_preparada())
-    tagliatelle = lucia["carta"]["platos"][2]
+    _, lucia = pedir_carta(LUCIA, tmp_path, PREPARADA, modelos_de_la_carta_preparada())
+    tagliatelle, bucatini, abbacchio = (lucia["carta"]["platos"][i] for i in (2, 3, 5))
     assert tagliatelle["motivo"] == "gris: la carta no dice si lleva gluten"
     assert tagliatelle["preguntas"] == ["Questo piatto contiene glutine?"]
-    _, tom = pedir_carta(TOM, tmp_path, str(RAIZ / "ejemplos" / "carta_preparada.png"), modelos_de_la_carta_preparada(),
-                         "ejemplos/c12_what_can_i_order.wav")
-    carciofi = tom["carta"]["platos"][0]
-    assert carciofi["citas"] == {"frutos secos": "Nessun piatto contiene frutta a guscio, tranne il n 7 ."}
-    assert tom["carta"]["platos"][6]["citas"] == {"frutos secos": "pistacchio"}
+    assert bucatini["citas"] == {"gluten": "1, 3, 7 · 1 gluten", "vegetariana": "guanciale"}
+    assert abbacchio["motivo"] == "rojo: la carta dice que no es vegetariana"
+    _, tom = pedir_carta(TOM, tmp_path, PREPARADA, modelos_de_la_carta_preparada(), "ejemplos/c12_what_can_i_order.wav")
+    assert tom["carta"]["platos"][2]["motivo"] == "gris: la carta no dice si lleva frutos secos"
+    assert tom["carta"]["platos"][6]["citas"] == {"frutos secos": "1, 3, 7, 8 · 8 frutos de cáscara"}
 
 
 # ¿Dónde estoy?

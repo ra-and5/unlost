@@ -6,13 +6,12 @@ from pathlib import Path
 from exportar_notebook import (
     CONTROL,
     DONDE,
-    INSTALACION,
     CARTA,
     COMPARACION_EN_LA_ENTREGA,
-    construir_comparacion,
-    COMPARAR_MODELOS,
-    INSTALAR_4_BITS,
+    INSTALACION,
     INTENTO_QWEN,
+    LECTURA_CON_QWEN_VL,
+    LIMITES_CARTA,
     LIMITE_CLASIFICADOR_CIEGAS,
     LIMITE_CLASIFICADOR_DEMO,
     RESULTADO_COMPARACION,
@@ -307,9 +306,10 @@ def test_como_funciona_con_la_carta_preparada_y_los_colores_decididos():
     assert lucia["imagen"] == tom["imagen"] == "ejemplos/carta_preparada.png"
     assert (lucia["perfil"], lucia["audio"]) == ("lucia", "ejemplos/c11_que_puedo_pedir.wav")
     assert (tom["perfil"], tom["audio"]) == ("tom", "ejemplos/c12_what_can_i_order.wav")
-    # Lo que decidió el autor el 07/12, plato a plato.
+    # Lo que decidió el autor, plato a plato. El 09/12 las tagliatelle, sin números de
+    # alérgenos, pasan a gris también para Tom (carta-qwen-vl).
     assert [c for _, c in lucia["esperado"]] == ["verde", "verde", "gris", "rojo", "amarillo", "rojo", "rojo"]
-    assert [c for _, c in tom["esperado"]] == ["verde", "verde", "verde", "verde", "amarillo", "amarillo", "rojo"]
+    assert [c for _, c in tom["esperado"]] == ["verde", "verde", "gris", "verde", "amarillo", "amarillo", "rojo"]
 
 
 def test_las_cartas_reales_de_roma_y_el_cartel():
@@ -335,7 +335,26 @@ def test_la_carta_en_el_notebook_en_dos_partes_y_el_cartel_al_final(tmp_path):
     assert titulos.index("### Pruebas con cartas reales de Roma") < titulos.index("### Criterio 9 · Un cartel del metro")
     textos = ["".join(c["source"]) for c in notebook["cells"]]
     assert any("hecha por nosotros" in t for t in textos)
-    assert any("icono de hoja" in t for t in textos)
+    reales = next(t for t in textos if t.startswith("### Pruebas con cartas reales de Roma"))
+    assert LIMITES_CARTA in reales
+
+
+def test_los_limites_de_la_carta_con_qwen3_vl():
+    for dato in ("36 de 49", "La gialla", "el 8", "Napoli", "«4pz»", "camarero", "Lucía comería carne",
+                 "otro orden", "6 de 7", "Carciofi alla giudia", "«(9)»", "55 platos", "108 s"):
+        assert dato in LIMITES_CARTA
+
+
+def test_la_instalacion_lleva_geoclip_staticmap_transformers_y_torchvision_sin_easyocr():
+    assert INSTALACION == ('!pip install -q openai-whisper gTTS geoclip==1.3.0 staticmap==0.5.7 '
+                           '"transformers>=4.57" torchvision')
+
+
+def test_easyocr_solo_sale_en_la_historia(tmp_path):
+    celdas = ["".join(c["source"]) for c in leer_notebook(tmp_path)["cells"]]
+    historia = {INTENTO_QWEN, LECTURA_CON_QWEN_VL}
+    assert [c[:60] for c in celdas if "easyocr" in c.lower() and c not in historia] == []
+    assert "Qwen3-VL" in LECTURA_CON_QWEN_VL and "1169/2011" in LECTURA_CON_QWEN_VL
 
 
 def test_hay_una_celda_por_ejemplo_de_la_carta(tmp_path):
@@ -404,72 +423,6 @@ def test_la_comparacion_de_modelos_no_va_en_el_cuaderno_de_entrega(tmp_path):
     assert "cuadernos/comparar_modelos.ipynb" in COMPARACION_EN_LA_ENTREGA
 
 
-def test_el_cuaderno_aparte_lleva_el_codigo_y_la_comparacion(tmp_path):
-    ruta = exportar(tmp_path / "comparar_modelos.ipynb", construir=construir_comparacion)
-    codigos = celdas_de_codigo(json.loads(ruta.read_text(encoding="utf-8")))
-    for nombre in ORDEN:  # todo el código de unlost, para que el cuaderno funcione solo
-        assert sin_imports_internos((RAIZ / "unlost" / f"{nombre}.py").read_text(encoding="utf-8")) in codigos
-    assert codigos[-3:] == [SUBIR_EJEMPLOS, INSTALAR_4_BITS, COMPARAR_MODELOS + "\n\ncomparar_modelos()\n"]
-
-
-def test_comparar_modelos_saca_aciertos_y_tiempo_de_carga(monkeypatch, capsys):
-    # Con modelos de mentira: el «bueno» lee la carta como la tabla de frases y
-    # el «malo» no aclara nada. El OCR es el de verdad de la carta preparada.
-    import unlost.asistente as asistente
-    import unlost.carta as carta_
-    import unlost.lectura_carta as lectura
-    from datos_ocr import OCR_CARTA_PREPARADA
-    from unlost.frases_carta import lo_que_dice
-
-    monkeypatch.chdir(RAIZ)
-    espacio = {n: getattr(lectura, n) for n in dir(lectura) if not n.startswith("__")}
-    espacio.update({n: getattr(asistente, n) for n in dir(asistente) if not n.startswith("__")})
-    espacio.update({n: getattr(carta_, n) for n in dir(carta_) if not n.startswith("__")})
-
-    def extraer(textos, buscadas, notas=()):
-        if espacio["_llm"] == "malo":
-            return {"platos": []}
-        notas = ["Nessun piatto contiene frutta a guscio, tranne il n 7 ."]
-        platos = []
-        for t in textos:
-            dato = {}
-            for r in buscadas:
-                dice, cita = lo_que_dice(t, r)
-                if dice == "no dice" and r == "frutos secos" and not t.startswith("7"):
-                    dice, cita = "apto", notas[0]
-                dato[r] = {"dice": dice, "cita": cita}
-            platos.append(dato)
-        return {"idioma": "it", "platos": platos}
-
-    def sin_red(de, a):
-        raise OSError("sin red")
-
-    espacio.update({
-        "leer_texto": lambda imagen: list(OCR_CARTA_PREPARADA),
-        "pedir_a_la_web": sin_red, "_llm": None,
-        "PERFILES_DEMO": PERFILES_DEMO,
-    })
-    exec(COMPARAR_MODELOS, espacio)
-    espacio["extraer_con_qwen"] = extraer  # Qwen de mentira en lugar del de la celda
-    cargados = []
-
-    def cargar(nombre, en_4_bits):
-        cargados.append((nombre, en_4_bits))
-        return "bueno" if "7B" in nombre else "malo"
-
-    filas = espacio["comparar_modelos"](cargar=cargar)
-
-    assert cargados == [("Qwen/Qwen2.5-1.5B-Instruct", False), ("Qwen/Qwen2.5-3B-Instruct", False),
-                        ("Qwen/Qwen2.5-7B-Instruct", True)]
-    assert [(etiqueta, aciertos) for etiqueta, aciertos, _ in filas] == [
-        # Todo gris acierta solo las tagliatelle de Lucía, que tienen que salir grises.
-        ("Qwen2.5-1.5B", [1, 0]), ("Qwen2.5-3B", [1, 0]), ("Qwen2.5-7B en 4 bits", [7, 7])]
-    assert espacio["_llm"] is None  # al acabar, la base vuelve a cargar su modelo
-    salida = capsys.readouterr().out
-    assert "| Modelo | lucia, aciertos de 7 | tom, aciertos de 7 | Carga (s) |" in salida
-    assert "| Qwen2.5-7B en 4 bits | 7 | 7 |" in salida
-
-
 def test_los_limites_del_clasificador_van_en_el_texto_del_cuaderno(tmp_path):
     textos = ["".join(c["source"]) for c in leer_notebook(tmp_path)["cells"] if c["cell_type"] == "markdown"]
     demo = next(t for t in textos if t.startswith("## Demo"))
@@ -487,16 +440,6 @@ def test_la_comparacion_lleva_el_resultado_de_colab_y_explica_el_cero_de_tom(tmp
         assert dato in RESULTADO_COMPARACION
 
 
-def test_las_cartas_reales_cuentan_sus_limites(tmp_path):
-    # Tarea 3.1 de la leyenda, comprobada en Colab el 07/12.
-    texto = "".join("".join(c["source"]) for c in leer_notebook(tmp_path)["cells"] if c["cell_type"] == "markdown")
-    assert "Su leyenda de alérgenos mide unos 8 píxeles" in texto
-    assert "Voglia di Pizza sí tiene la leyenda legible" in texto
-    assert "«Pollo» que es de otra línea" in texto
-
-
-def test_la_instalacion_trae_geoclip_y_staticmap():
-    assert "geoclip==1.3.0" in INSTALACION and "staticmap" in INSTALACION
 
 
 def ejemplos_donde():
