@@ -75,7 +75,7 @@ Detalle en las tareas 5.1 a 5.6 de [`tasks.md`](../openspec/changes/archive/2026
 
 ## ¿Dónde estoy? (`f2-donde`, 08/12)
 
-Detalle en [`design.md`](../openspec/changes/f2-donde/design.md).
+Detalle en [`design.md`](../openspec/changes/archive/2026-12-09-f2-donde/design.md).
 
 | Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
 |---|---|---|---|---|
@@ -90,3 +90,38 @@ Detalle en [`design.md`](../openspec/changes/f2-donde/design.md).
 | 08/12 | ❌ 4.2 en Colab (T4) con las seis fotos. La duda por distancia no se toca y queda como límite | | Panteón a 0,6 km, Trevi a 2,2 km, Alfama a 0,8 km, Callao (nuestra) a 0,2 km y Vicolo del Cedro a 0,3 km. Brașov (nuestra) cayó en Lecco (Italia), a 1.256 km, sin dudar, con los 3 puntos a 0,5 km entre sí y la probabilidad más alta de todas (0,038). Los 3 mejores puntos de GeoCLIP salen siempre juntos, también cuando se equivoca, así que la duda no saltó en ninguna foto | Tarea 4.2 |
 | 08/12 | Si Nominatim no da ciudad, Unlost dice el país, sin zona | ❌ El punto de Trevi (41.9037, 12.4575) cayó dentro del Vaticano, un país sin ciudad. Nominatim solo dio el país y el barrio, y Unlost dijo «Estás aquí». Ahora dice «Estás en Ciudad del Vaticano» | Cada país rellena la dirección a su manera | Decisión 4 |
 | 08/12 | ❌ La prueba a ciegas baja de 3 de 5 a 1 de 5 con carta, cinta, control y donde, y no se retoca | No se ajustan los ejemplos de la pregunta a la prueba que se evalúa | libre_2 («Me están choriendo») sale carta, y libre_3, libre_4 y libre_5 salen duda. Con cuatro opciones el modelo de 1,5B duda más. Duda es el fallo seguro, carta para libre_2 no | Tarea 4.2 |
+
+## El control de seguridad (`f2-control`, 09/12)
+
+Detalle en [`design.md`](../openspec/changes/archive/2026-12-09-f2-control/design.md).
+
+| Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
+|---|---|---|---|---|
+| 09/12 | Tres modelos, cada uno para una cosa: OWLv2 dice dónde hay objetos, CLIP qué es cada uno y DINOv2 si es el mismo antes y después | El YOLO de la asignatura no tiene cartera, llaves ni cargador. OWLv2 se equivoca de nombre (llamó «headphones» al cinturón) | `owl.py` y `vectores.py` los usará también la cinta | Decisión 1 |
+| 09/12 | Se compara con DINOv2 y no con OWLv2 por imagen ni con CLIP | OWLv2 daba casi 1 a las llaves también cuando no estaban, y CLIP separaba peor (0,75 frente a 0,81) | | Decisión 3 |
+| 09/12 | Emparejamiento uno a uno, primero las parejas más parecidas | Si había dos móviles y vuelve uno, el otro tiene que faltar | Lo que no se sabe es cuál de los dos ha vuelto | Decisión 3 |
+| 09/12 | Verde desde 0,45, rojo por debajo de 0,35 y gris en medio | En la prueba en local lo que estaba dio de 0,48 a 0,98 y lo que faltaba de 0,18 a 0,27. Mejor gris («compruébalo») que rojo por error | El margen por arriba es pequeño y sale de una sola bandeja | Decisión 4 |
+| 09/12 | Un trozo rojo metido más de 0,3 en un objeto verde pasa a gris | OWLv2 no corta igual las dos fotos. Con las fotos a 1.600 px un trozo del mando dio 0,26 con todo en la bandeja | Unlost dice «Comprueba el mando del coche» en vez de «Lo tienes todo», nunca al revés | Decisión 4 |
+| 09/12 | Un objeto es «de más» si no se parece a nada de antes y no está metido en un objeto reconocido | ❌ Con una sola regla salían tres falsos avisos con todo en la bandeja (trozos del llavero, el borde de las llaves y la clavija de los auriculares) | Hacen falta las dos reglas | Decisión 5 |
+| 09/12 | Cada nombre se dice una vez, con el peor estado de sus objetos | El llavero sale en tres cajas, y por voz no tiene que repetirse | | Decisión 7 |
+| 09/12 | La foto se endereza (EXIF) y se guarda una copia derecha en `salidas/` antes de marcarla | ❌ Las fotos del móvil salían tumbadas y las cajas no coincidían | | Decisión 9 |
+| 09/12 | Los imports de `unlost` van en una línea, y un test compila cada celda del cuaderno | ❌ La primera vez en Colab, el import del control en varias líneas dejó los nombres sueltos al exportar y dio error de sintaxis | Los tests no lo veían porque prueban los archivos, no el cuaderno | Tarea 4.3 |
+| 09/12 | ✅ 4.3 en Colab (T4) con las fotos de la bandeja | | Las cuatro fotos dieron lo esperado. Antes nombró los 7 objetos. Sin las llaves, las llaves y los dos trozos del mando dieron 0 y dijo «Te faltan las llaves y el mando del coche». Con todo, de 0,51 a 0,93 y «Lo tienes todo». Sin objetos de más en ninguna | Tarea 4.3 |
+
+## La carta con Qwen3-VL (`carta-qwen-vl`, 09/12)
+
+Detalle en [`design.md`](../openspec/changes/carta-qwen-vl/design.md).
+
+| Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
+|---|---|---|---|---|
+| 09/12 | La carta la lee Qwen3-VL-4B-Instruct mirando la foto entera, en lugar de EasyOCR, la tabla de frases y el agrupado de líneas en platos. El modelo copia en JSON y el código decide | Con las cartas reales el OCR mezclaba columnas, no llevaba el precio de la sección a cada plato, no leía las leyendas de 8 px y pegaba a un plato palabras de otro. Se descartó pedirle al modelo los alérgenos ya traducidos («gluten»), porque la salud dependería de él | En la prueba en local, Rione 13 salió con los 56 platos y todos sus precios bien, y con los alérgenos bien en 36 de 49 platos. Con el OCR no se leía ninguno | Decisiones 1 y 2 |
+| 09/12 | Los números de alérgeno se traducen con la tabla fija del Reglamento (UE) 1169/2011 y no con la leyenda de la foto. Lo que no es un número del 1 al 14 se ignora y se apunta | La leyenda de Rione 13 no se leía, y el modelo leyó «4pz» como alérgeno | Una carta con otro orden saldría mal. Queda como límite | Decisión 3 |
+| 09/12 | Un plato sin alérgenos escritos sale gris, nunca verde | Puede que la carta no los ponga o que el modelo no los vea | Un plato al que le falta un número no se puede detectar (La gialla sin el 8, Napoli sin el 14). Por eso Unlost pide siempre confirmarlo con el camarero | Decisión 3 |
+| 09/12 | El modelo dice si un plato es vegetariano y nombra el ingrediente que lo decide. Su «no» solo cuenta si el ingrediente está escrito en el plato | La parmigiana de Voglia di Pizza salía no vegetariana por un «Pollo» de otra línea | El «sí» no se puede comprobar en el texto y es el error peligroso, porque Lucía comería carne. Se deja así y va a los límites del cuaderno | Decisión 4, supuesto 4 |
+| 09/12 | El modelo se carga en float16 solo al pedir la carta y se libera al acabar, también si falla | La T4 no tiene bfloat16, y en float16 ocupa unos 9 GB de los 15 | Se descartó 4 bits, porque añade bitsandbytes y no hace falta en memoria | Decisión 6 |
+| 09/12 | Si la respuesta se corta en los 6.000 tokens, Unlost se queda con los platos que llegaron enteros y lo apunta | En local, Rione 13 necesitó unos 3.000 tokens sin cajas ni vegetariano, y perder la carta entera por un plato a medias no tiene sentido | El prompt pide el idioma y la moneda antes que los platos, para que lleguen aunque se corte | Decisión 7 |
+| 09/12 | La carta preparada se rehace con un script, con la lista de números de cada plato y la leyenda al pie | La de antes decía los alérgenos con frases, y ahora solo cuentan los números | Las tagliatelle, sin números, salen grises también para Tom | Decisión 11 |
+| 09/12 | Se deja de generar el cuaderno de comparación de modelos | Usaba el OCR y la tabla de frases, que ya no existen | El que había se queda con sus salidas de Colab, como constancia | Decisión 12, supuesto 9 |
+| 09/12 | La foto entera, sin reducir | En local, con un máximo de 1.600 px de lado, las dos cartas no se redujeron y Rione 13 dio 2.048 tokens de imagen | | Supuesto 6 |
+| 09/12 | ✅ 5.1 en Colab (T4) con la carta, dónde estoy y el control | | Sin errores y todo cabe en la T4. Qwen3-VL-4B carga en 108 s la primera vez y en unos 31 s las demás. Lee la carta preparada en 46-47 s, Rione 13 en 6 min 34 s y 6 min 32 s (cortada las dos veces en los 6.000 tokens, con 55 platos), Da Enzo en 1 min 49 s, Voglia di Pizza en 2 min, Mama Eat en 1 min 18 s y el cartel del metro en 3 s, que pide otra foto | Tarea 5.1 |
+| 09/12 | ❌ La carta preparada da 6 de 7 con Lucía y con Tom, y se da por buena | Los Carciofi alla giudia salen grises porque Qwen3-VL no leyó su «(9)», y sin números la carta «no dice» si lleva gluten | El fallo va hacia el gris y no hacia el verde, así que queda como límite conocido en el cuaderno | Tarea 5.1, decisión 3 |

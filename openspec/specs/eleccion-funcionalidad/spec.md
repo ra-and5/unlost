@@ -31,11 +31,11 @@ Cuando la opción más segura no llegue al umbral, el sistema SHALL no elegir ni
 - **THEN** Unlost no elige esa opción y pregunta en vez de adivinar
 
 #### Scenario: Respuesta del modelo fuera de las opciones
-- **WHEN** el modelo de lenguaje devuelve algo que no es carta, cinta, control, album ni ninguna
+- **WHEN** el modelo de lenguaje devuelve algo que no es carta, cinta, control, donde ni ninguna
 - **THEN** Unlost lo trata como duda y no elige ninguna funcionalidad
 
-### Requirement: Elegir la funcionalidad por la frase
-El sistema SHALL elegir una de estas salidas a partir de la frase transcrita: carta, cinta, control, album, ninguna o duda. Un modelo de lenguaje SHALL dar la seguridad de cada opción salvo duda, y el código MUST tomar la decisión final con un umbral. La elección MUST NOT depender de palabras clave exactas ni de la imagen. La cinta y el control MUST distinguirse por dónde está el viajero en el aeropuerto, en la cinta de equipajes o en el control de seguridad.
+### Requirement: Elegir la funcionalidad por lo que pide el viajero
+El sistema SHALL elegir una de estas salidas a partir de la frase transcrita: carta, cinta, control, donde, ninguna o duda. Un modelo de lenguaje SHALL dar la seguridad de cada opción salvo duda, y el código MUST tomar la decisión final con un umbral. La elección MUST NOT depender de palabras clave exactas ni de la imagen. La cinta y el control MUST distinguirse por dónde está el viajero en el aeropuerto, en la cinta de equipajes o en el control de seguridad.
 
 #### Scenario: 1. Carta
 - **GIVEN** que tengo una carta delante
@@ -57,7 +57,16 @@ El sistema SHALL elegir una de estas salidas a partir de la frase transcrita: ca
 - **WHEN** digo «what can I eat here?»
 - **THEN** Unlost elige carta
 
-#### Scenario: 10. Álbum
-- **GIVEN** que tengo las fotos del viaje
-- **WHEN** digo «hazme el diario del viaje»
-- **THEN** Unlost elige album
+#### Scenario: 10. Dónde estoy
+- **GIVEN** que estoy en una ciudad que no conozco y tengo delante lo que quiero situar
+- **WHEN** digo «¿Dónde estoy?»
+- **THEN** Unlost elige donde
+
+#### Scenario: 1. Dónde estoy en inglés (historia 3)
+- **GIVEN** que mi perfil está en inglés
+- **WHEN** digo «Where am I?»
+- **THEN** Unlost elige donde
+
+#### Scenario: El diario del viaje ya no es una funcionalidad
+- **WHEN** el modelo de lenguaje puntúa las opciones
+- **THEN** album no está entre ellas

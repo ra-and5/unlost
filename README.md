@@ -32,7 +32,7 @@ Cada funcionalidad se escribe primero como una historia con criterios de aceptac
 | `ejemplos/` | Los audios y las fotos de la demo, con lo que debería salir en cada uno |
 | `docs/` | La guía, explicada desde cero, y las decisiones, una fila por cada una |
 | `salidas/` | La respuesta hablada de cada petición, con el nombre de su audio. Se genera al ejecutar y no se sube |
-| `scripts/exportar_notebook.py` | Junta el código en el notebook que se entrega, `entrega/unlost.ipynb`, y en `cuadernos/comparar_modelos.ipynb`, la comparación de modelos, que no se entrega |
+| `scripts/exportar_notebook.py` | Junta el código en el notebook que se entrega, `entrega/unlost.ipynb` |
 
 Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](docs/guia.md). Cada decisión, con lo que aprendimos y las pruebas que salieron mal, en [decisiones](docs/decisiones.md).
 
@@ -43,10 +43,11 @@ Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](doc
 | Reglas del proyecto y flujo de trabajo | ✅ |
 | Base (perfil, elegir funcionalidad, voz, registro y notebook de entrega) | ✅ Hecha, con tests y probada en Colab |
 | Cambio común (el clasificador elige entre `carta`, `cinta`, `preparar` y `album`, `atender` recibe la imagen de las gafas y cada respuesta queda en `salidas/`) | ✅ Hecho con tests, probado en Colab y archivado, con 8 de 9 criterios y 3 de 5 a ciegas. «Mira mi maleta» sale cinta en vez de duda y queda como límite conocido |
-| La carta sin sustos | ✅ Hecha con tests, probada en Colab el 07/12 y archivada. Las frases claras de la carta las lee el código con una tabla en seis idiomas, porque Qwen 1.5B no sabía leerlas, y también entiende los alérgenos por números con su leyenda al pie. El notebook la enseña en dos partes, con una carta preparada por nosotros y con cuatro cartas reales de Roma |
+| La carta sin sustos | 🟡 Desde el 09/12 la lee Qwen3-VL-4B mirando la foto entera, en la rama `carta-qwen-vl`, y el código decide los colores. Traduce los números de alérgeno con la tabla del reglamento, solo acepta el «no vegetariano» si el ingrediente está escrito en el plato y termina siempre pidiendo que se confirme con el camarero. Hecha con tests y probada en Colab el 09/12, con 6 de 7 en la carta preparada (los Carciofi alla giudia salen grises porque no leyó su número) y Rione 13 cortado en 55 platos |
 | Cambio del control (`preparar` pasa a ser `control`, 08/12) | ✅ Hecho con tests, probado en Colab el 08/12 y archivado. La frontera entre la cinta y el control va bien |
-| ¿Dónde estoy? (sustituye al álbum del viaje, 08/12) | ✅ Hecho con tests en la rama `f2-donde` y probado en Colab el 08/12, con seis fotos de ejemplo (dos nuestras que no están en internet). Acierta la zona en cinco, de 0,2 a 2,2 km, y manda Brașov a Italia sin dudar, que queda como límite. Con cuatro opciones la prueba a ciegas baja a 1 de 5 |
-| Tu maleta en la cinta y el control de seguridad | En sus ramas, `f3-cinta` y `f2-control` |
+| ¿Dónde estoy? (sustituye al álbum del viaje, 08/12) | ✅ Hecho con tests, probado en Colab el 08/12 y archivado, con seis fotos de ejemplo (dos nuestras que no están en internet). Acierta la zona en cinco, de 0,2 a 2,2 km, y manda Brașov a Italia sin dudar, que queda como límite. Con cuatro opciones la prueba a ciegas baja a 1 de 5 |
+| El control de seguridad | ✅ Hecho con tests, probado en Colab el 09/12 y archivado, con tres fotos de una bandeja nuestra. Antes nombra los 7 objetos, sin las llaves dice «Te faltan las llaves y el mando del coche» y con todo «Lo tienes todo». Los umbrales salen de una sola bandeja y quedan como límite |
+| Tu maleta en la cinta | En su rama, `f3-cinta` |
 
 ## Autores
 

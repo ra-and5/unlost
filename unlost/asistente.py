@@ -8,10 +8,10 @@ from pathlib import Path
 from unlost.cambio import cambio, importe, pedir_a_la_web, precio_convertido
 from unlost.carta import FRASES, GRIS, pintar, preguntas_camarero, recomendacion, tipicos_con_qwen
 from unlost.clasificador import MODELO_LLM, decidir, mensaje, puntuar_opciones
+from unlost.control import FRASES_CONTROL, NOMBRES, UMBRAL_ESTA, UMBRAL_FALTA, borrar_bandeja, de_mas, emparejar, enderezar, estados, frase_antes, frase_despues, guardar_bandeja, leer_bandeja, objetos_de_la_foto
 from unlost.donde import FRASES_DONDE, MODELO_GEO, duda, frase_del_sitio, nombre_del_punto, pedir_nombre, pintar_mapa, puntos_geoclip
-from unlost.frases_carta import aplicar_leyenda, es_de_la_leyenda, idioma_de_las_frases, leer_frases, leer_notas, leyenda_de_alergenos
 from unlost.imagen import Marca, marcar
-from unlost.lectura_carta import agrupar_platos, en_renglones, leer_texto, moneda_de_la_carta, notas_generales, por_que_no_vale
+from unlost.lectura_carta import MODELO_CARTA, leer_con_qwen_vl, platos_de_la_respuesta
 from unlost.perfil import Perfil
 from unlost.registro import RUTA_REGISTRO, registrar
 from unlost.voz import MODELO_VOZ, MODELO_WHISPER, hablar, transcribir
@@ -40,7 +40,7 @@ def ruta_salida(audio: str, extension: str, carpeta: str = CARPETA_SALIDAS, imag
 @dataclass
 class ModelosCarta:
     """Los modelos de la carta. Por defecto los de verdad, y en los tests unos de mentira."""
-    leer: object = leer_texto
+    leer: object = leer_con_qwen_vl
     tipicos: object = tipicos_con_qwen
     pedir_cambio: object = pedir_a_la_web
 
@@ -48,56 +48,51 @@ class ModelosCarta:
 def ver_carta(audio: str, imagen: str, perfil: Perfil, modelos: ModelosCarta, carpeta_salidas: str) -> tuple[str, str | None, dict]:
     """La carta sin sustos. Devuelve lo que dice Unlost, la ruta de la foto
     marcada y lo que va al registro."""
-    frases = FRASES[perfil.idioma]
-    try:
-        lineas = en_renglones(modelos.leer(imagen))
-    except Exception as error:
-        lineas, fallo = [], f"el OCR falló, {type(error).__name__}: {error}"
-    else:
-        fallo = por_que_no_vale(lineas)
-    if fallo:
-        return frases["no_vale"], None, {"foto_no_vale": fallo}
+    from PIL import Image
 
-    de_los_platos = [l for l in lineas if not es_de_la_leyenda(l.texto)]
-    platos, metodo = agrupar_platos(de_los_platos)
-    notas = notas_generales(de_los_platos, platos)
-    # Lo que dice cada plato lo lee el código: frases, notas y leyenda.
-    leer_frases(platos, perfil)
-    leer_notas(platos, notas, perfil)
-    leyenda = leyenda_de_alergenos(lineas, perfil)
-    aplicar_leyenda(platos, leyenda)
-    idioma_carta = idioma_de_las_frases([p.texto for p in platos] + notas)
-    moneda = moneda_de_la_carta(lineas)
+    frases = FRASES[perfil.idioma]
+    registro = {"modelo_carta": MODELO_CARTA}
+    try:
+        respuesta, registro["tiempos"] = modelos.leer(imagen)
+        with Image.open(imagen) as foto:
+            ancho, alto = foto.size
+    except Exception as error:
+        registro["foto_no_vale"] = f"el modelo falló, {type(error).__name__}: {error}"
+        return frases["no_vale"], None, registro
+
+    lectura = platos_de_la_respuesta(respuesta, perfil, ancho, alto)
+    registro["respuesta_cortada"] = lectura.cortada
+    if lectura.no_vale:
+        registro.update(foto_no_vale=lectura.no_vale, respuesta_modelo=respuesta[:500])
+        return frases["no_vale"], None, registro
+
+    moneda = lectura.moneda
     cambio_ = cambio(moneda, perfil.moneda, modelos.pedir_cambio) if moneda else None
-    pintar(platos, perfil, cambio_)
+    pintar(lectura.platos, perfil, cambio_)
 
     marcas, registro_platos = [], []
-    for plato in platos:
+    for plato, detalle in zip(lectura.platos, lectura.detalles):
         precio = ""
         if plato.precio is not None:
             precio = precio_convertido(plato.precio, moneda, cambio_, perfil.idioma) if moneda else importe(plato.precio, "", perfil.idioma).strip()
-        preguntas = preguntas_camarero(plato, perfil, idioma_carta or "") if plato.color == GRIS else []
-        etiqueta = "? " + " / ".join(preguntas) if plato.color == GRIS else precio
+        preguntas = preguntas_camarero(plato, perfil, lectura.idioma or "") if plato.color == GRIS else []
         if plato.caja:
-            marcas.append(Marca(plato.caja, plato.color, etiqueta))
+            marcas.append(Marca(plato.caja, plato.color, "? " + " / ".join(preguntas) if plato.color == GRIS else precio))
         registro_platos.append({"nombre": plato.nombre, "precio": precio or None, "color": plato.color,
-                                "motivo": plato.motivo, "citas": plato.citas, "preguntas": preguntas})
+                                "motivo": plato.motivo, "citas": plato.citas, "preguntas": preguntas, **detalle})
 
-    texto = recomendacion(platos, perfil, cambio_, moneda, modelos.tipicos, idioma_carta)
-    if moneda is None and any(p.precio is not None for p in platos):
+    texto = recomendacion(lectura.platos, perfil, cambio_, moneda, modelos.tipicos, lectura.idioma)
+    if moneda is None and any(p.precio is not None for p in lectura.platos):
         texto += frases["sin_moneda"]
-    foto = marcar(imagen, marcas, ruta_salida(audio, "jpg", carpeta_salidas, imagen))
-    registro = {
-        "metodo_platos": metodo,
-        "idioma_carta": idioma_carta,
-        "moneda_carta": moneda,
-        "leyenda": {alergia: entrada for alergia, (_, entrada) in leyenda.items()},
-        "cambio": {"origen": cambio_.origen, "fecha": cambio_.fecha, "tipo": cambio_.tipo} if cambio_ else None,
-        "platos": registro_platos,
-        "foto_no_vale": None,
-    }
-    return texto, foto, registro
-
+    texto += " " + frases["camarero"]
+    registro.update(
+        idioma_carta=lectura.idioma,
+        moneda_carta=moneda,
+        cambio={"origen": cambio_.origen, "fecha": cambio_.fecha, "tipo": cambio_.tipo} if cambio_ else None,
+        platos=registro_platos,
+        foto_no_vale=None,
+    )
+    return texto, marcar(imagen, marcas, ruta_salida(audio, "jpg", carpeta_salidas, imagen)), registro
 
 @dataclass
 class ModelosDonde:
@@ -139,6 +134,66 @@ def ver_donde(audio: str, imagen: str, perfil: Perfil, modelos: ModelosDonde, ca
     return texto, mapa, registro
 
 
+@dataclass
+class ModelosControl:
+    """OWLv2, CLIP y DINOv2 juntos. Por defecto los de verdad, y en los tests unos de mentira."""
+    objetos: object = objetos_de_la_foto
+
+
+def ver_bandeja(audio: str, imagen: str, perfil: Perfil, modelos: ModelosControl, carpeta_salidas: str) -> tuple[str, str | None, dict]:
+    """El control de seguridad. Si no hay bandeja guardada, la foto es la de
+    antes del escáner: se guarda. Si la hay, es la de después: se compara y se
+    borra. Devuelve lo que dice Unlost, la foto marcada y lo que va al registro."""
+    frases = FRASES_CONTROL[perfil.idioma]
+    Path(carpeta_salidas).mkdir(parents=True, exist_ok=True)
+    derecha = enderezar(imagen, str(Path(carpeta_salidas) / f"derecha_{Path(imagen).stem}.jpg"))
+    objetos = modelos.objetos(derecha)
+    guardada = leer_bandeja(carpeta_salidas)
+    registro = {
+        "momento": "antes" if guardada is None else "despues",
+        "objetos": [],
+        "de_mas": [],
+        "umbrales": {"esta": UMBRAL_ESTA, "falta": UMBRAL_FALTA},
+        "foto_no_vale": len(objetos) == 0,
+    }
+    # Sin objetos no se guarda ni se borra nada, para que pueda mirar otra vez.
+    if len(objetos) == 0:
+        return frases["nada"], None, registro
+
+    salida = ruta_salida(audio, "jpg", carpeta_salidas, imagen)
+    marcas = []
+    if guardada is None:
+        guardar_bandeja(derecha, objetos, carpeta_salidas)
+        nombres = []
+        for objeto in objetos:
+            nombres.append(objeto.nombre)
+            # Aún no se sabe si volverá, así que va en amarillo.
+            marcas.append(Marca(objeto.caja, "amarillo", NOMBRES[objeto.nombre][perfil.idioma]))
+            registro["objetos"].append({"nombre": objeto.nombre, "caja": list(objeto.caja), "parecido": None, "estado": None})
+        texto = frase_antes(nombres, perfil.idioma)
+        foto = marcar(derecha, marcas, salida)
+        return texto, foto, registro
+
+    # Después: la foto que se marca es la de antes, que tiene todos los objetos
+    # y así se ve en rojo lo que falta (decisión 9).
+    foto_antes, antes = guardada
+    parecidos = emparejar(antes, objetos)
+    colores = estados(antes, parecidos)
+    nombres = []
+    for i in range(len(antes)):
+        nombres.append(antes[i].nombre)
+        marcas.append(Marca(antes[i].caja, colores[i], NOMBRES[antes[i].nombre][perfil.idioma]))
+        registro["objetos"].append({"nombre": antes[i].nombre, "caja": list(antes[i].caja), "parecido": parecidos[i], "estado": colores[i]})
+    nuevos = []
+    for objeto in de_mas(antes, objetos):
+        nuevos.append(objeto.nombre)
+    registro["de_mas"] = nuevos
+    texto = frase_despues(nombres, colores, nuevos, perfil.idioma)
+    foto = marcar(foto_antes, marcas, salida)
+    borrar_bandeja(carpeta_salidas)
+    return texto, foto, registro
+
+
 def atender(
     audio: str,
     perfil: Perfil,
@@ -150,6 +205,7 @@ def atender(
     carpeta_salidas: str = CARPETA_SALIDAS,
     modelos_carta: ModelosCarta | None = None,
     modelos_donde: ModelosDonde | None = None,
+    modelos_control: ModelosControl | None = None,
 ) -> Respuesta:
     # imagen es la ruta de lo que ven las gafas, una foto o un vídeo. Cada
     # funcionalidad decide cómo leerla.
@@ -158,7 +214,7 @@ def atender(
     oido = transcribir(audio, perfil.idioma)
     seguridades = puntuar(oido)
     decision = decidir(seguridades)
-    foto, registro_carta, registro_donde = None, None, None
+    foto, registro_carta, registro_donde, registro_control = None, None, None, None
     if decision.eleccion == "carta":
         if imagen is None:
             texto = FRASES[perfil.idioma]["sin_foto"]
@@ -169,6 +225,11 @@ def atender(
             texto = FRASES_DONDE[perfil.idioma]["sin_foto"]
         else:
             texto, foto, registro_donde = ver_donde(audio, imagen, perfil, modelos_donde or ModelosDonde(), carpeta_salidas)
+    elif decision.eleccion == "control":
+        if imagen is None:
+            texto = FRASES_CONTROL[perfil.idioma]["sin_foto"]
+        else:
+            texto, foto, registro_control = ver_bandeja(audio, imagen, perfil, modelos_control or ModelosControl(), carpeta_salidas)
     else:
         texto = mensaje(decision, perfil.idioma)
     # gTTS necesita internet. Si falla, Unlost devuelve el texto igualmente y
@@ -201,6 +262,7 @@ def atender(
             "error_voz": error_voz,
             "carta": registro_carta,
             "donde": registro_donde,
+            "control": registro_control,
         },
         ruta_registro,
     )
