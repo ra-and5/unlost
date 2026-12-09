@@ -19,12 +19,14 @@ Detalle en [`design.md`](../openspec/changes/archive/2026-12-07-cuatro-funcional
 
 ## La carta sin sustos (`f1-carta`, 07/12)
 
+> Lo que leía la carta (EasyOCR, la leyenda de la foto y la tabla de frases) se sustituyó el 09/12 por Qwen3-VL (última sección). Estas filas se quedan porque explican por qué se cambió.
+
 Detalle en [`design.md`](../openspec/changes/archive/2026-12-08-f1-carta/design.md).
 
 | Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
 |---|---|---|---|---|
 | 07/12 | La carta en cuatro piezas pequeñas, `cambio.py`, `carta.py`, `lectura_carta.py` e `imagen.py` | Cada modelo detrás de una función pequeña y nada de archivos larguísimos | | Decisión 1 |
-| 07/12 | Los platos se juntan por su número (E), con el LLM si no hay números (A) y por posición si el LLM falla (B) | El número lo sugirió el profesor, y la reserva por posición evita quedarse sin platos | | Decisión 2 |
+| 07/12 | Los platos se juntan por su número (E), con el LLM si no hay números (A) y por posición si el LLM falla (B). **Sustituida el 09/12:** Qwen3-VL da la caja de cada plato | El número lo sugirió el profesor, y la reserva por posición evita quedarse sin platos | | Decisión 2 |
 | 07/12 | El color lo deciden reglas en código, primero la salud y después el precio, y lo que la carta no aclara sale gris con la pregunta para el camarero | La salud no puede depender de lo que el modelo crea saber | | Decisiones 3, 4 y 7 |
 | 07/12 | Cambio de moneda con Frankfurter y una tabla fija de reserva con su fecha | Gratis y sin clave, y sin internet Unlost sigue funcionando | | Decisión 5 |
 | 07/12 | La recomendación hablada la escribe el código, y el LLM solo dice qué es cada plato y de dónde viene | Que la voz no hable de ingredientes que la carta no dice | | Decisión 8 |
@@ -39,17 +41,21 @@ Detalle en [`design.md`](../openspec/changes/archive/2026-12-08-f1-carta/design.
 
 ## La leyenda de alérgenos por números (`f1-leyenda-alergenos`, 07/12)
 
+> Lo que leía la carta (EasyOCR, la leyenda de la foto y la tabla de frases) se sustituyó el 09/12 por Qwen3-VL (última sección). Estas filas se quedan porque explican por qué se cambió.
+
 Detalle en [`design.md`](../openspec/changes/archive/2026-12-08-f1-leyenda-alergenos/design.md).
 
 | Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
 |---|---|---|---|---|
 | 07/12 | Si la carta trae la leyenda del Reglamento (UE) 1169/2011, un plato con su lista de números y sin el de la alergia no la lleva, y con el número sí | Dos de las cuatro cartas reales ponen así los alérgenos, y sin leerlos casi todo salía gris | | Decisiones 1 a 4 |
-| 07/12 | El número de cada alergia se lee de la leyenda de la foto, no se supone el orden del reglamento | Algunas cartas lo cambian | | Decisión 1 |
+| 07/12 | El número de cada alergia se lee de la leyenda de la foto, no se supone el orden del reglamento. **Sustituida el 09/12:** se usa la tabla fija del reglamento, porque la leyenda de Rione 13 no se leía | Algunas cartas lo cambian | | Decisión 1 |
 | 07/12 | Un plato sin números se queda en gris | Puede que el OCR no los haya leído, y adivinar sería verde sin que la carta lo diga | | Decisión 5 |
 | 07/12 | Las líneas de la leyenda se apartan antes de juntar los platos | En una carta numerada se pegaban al último plato y lo dejaban en rojo | Salió en el primer test con una carta entera | Decisión 6 |
 | 07/12 | ❌ 3.1 en Colab con las dos cartas reales que traen leyenda. Se deja como límite de las fotos reales, sin cambiar el código | | Rione 13 no lee la leyenda, sus letras miden unos 8 px. Voglia di Pizza sí lee «(1) glutine» y lo aplica al tiramisù, pero a Lucía le sale gris porque la carta no dice si es vegetariano, y la parmigiana sale como no vegetariana por un «Pollo» de otra línea. La leyenda resuelve el alérgeno, no la dieta, y en una foto real el OCR puede pegar a un plato palabras de otro | Tarea 3.1 |
 
 ## Las frases claras de la carta (`f1-frases-carta`, 07/12)
+
+> Lo que leía la carta (EasyOCR, la leyenda de la foto y la tabla de frases) se sustituyó el 09/12 por Qwen3-VL (última sección). Estas filas se quedan porque explican por qué se cambió.
 
 Detalle en [`design.md`](../openspec/changes/archive/2026-12-08-f1-frases-carta/design.md).
 
@@ -58,7 +64,7 @@ Detalle en [`design.md`](../openspec/changes/archive/2026-12-08-f1-frases-carta/
 | 07/12 | ❌ Qwen 1.5B con toda la carta de golpe | | Devolvió 3 platos de 7 y citó «contiene frutta a guscio» para decir que el carciofi no es vegetariano. A Lucía solo le salió bien un plato, y a Tom ninguno | Proposal |
 | 07/12 | ❌ Qwen 1.5B plato a plato | | Encontraba la frase buena, pero le ponía «no dice» | Proposal |
 | 07/12 | ❌ Qwen 1.5B puntuando sí, no o nada, como el clasificador | | Casi al azar. A «contiene glutine» le dio «no» | Proposal |
-| 07/12 | Las frases claras («senza glutine», «contiene glutine», «vegetariano», «carne», «pistacchio») las lee el código con una tabla en seis idiomas, y Qwen solo completa lo que falta | Un modelo de 1,5B encuentra la frase pero no sabe qué significa, y las frases de salud son pocas y fijas | Con el OCR de verdad y sin LLM, la carta preparada da los 7 colores esperados con Lucía y con Tom | Decisiones 2 a 4 |
+| 07/12 | Las frases claras («senza glutine», «contiene glutine», «vegetariano», «carne», «pistacchio») las lee el código con una tabla en seis idiomas, y Qwen solo completa lo que falta. **Sustituida el 09/12:** solo cuentan los números de alérgeno | Un modelo de 1,5B encuentra la frase pero no sabe qué significa, y las frases de salud son pocas y fijas | Con el OCR de verdad y sin LLM, la carta preparada da los 7 colores esperados con Lucía y con Tom | Decisiones 2 a 4 |
 | 07/12 | Las notas que valen para todos los platos se aplican respetando su excepción («tranne il n. 7») | La carta preparada solo dice así lo de los frutos secos | Una nota con excepción y sin números no se usa | Decisión 5 |
 | 07/12 | La cita de Qwen tiene que nombrar la restricción | Qwen citaba frases de la carta que hablaban de otra cosa | Se quitó con el recorte del código, cuando Qwen dejó de leer la carta | Decisión 7 |
 | 07/12 | Una celda compara Qwen 1.5B, 3B y 7B en 4 bits con la carta preparada, sin cambiar la base | Saber cuánto aporta un modelo mayor antes de decidir nada | ❌ En Colab (T4), solo con el LLM: 1.5B acierta 1 de 7 con Lucía y 0 de 7 con Tom y carga en 7 s, 3B 3 y 0 en 108 s, 7B en 4 bits 2 y 0 en 406 s. Un modelo mayor no arregla la lectura, y eso justifica la tabla de frases, que acierta 7 de 7 con los dos | Decisión 10 |

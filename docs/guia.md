@@ -8,7 +8,7 @@ Para Rares y Nikolas. Qué hay hecho, por qué está así, cómo estudiarlo y c�
 2. [Lo que pide la práctica](#2-lo-que-pide-la-práctica)
 3. [Cómo trabajamos y por qué](#3-cómo-trabajamos-y-por-qué)
 4. [Qué hay en el repo](#4-qué-hay-en-el-repo)
-5. [Cómo funciona la base, pieza a pieza](#5-cómo-funciona-la-base-pieza-a-pieza)
+5. [Cómo funciona, pieza a pieza](#5-cómo-funciona-pieza-a-pieza)
 6. [Dónde estamos](#6-dónde-estamos-1012)
 7. [Cómo estudiarlo (antes de la defensa)](#7-cómo-estudiarlo-antes-de-la-defensa)
 8. [Cómo seguir, paso a paso](#8-cómo-seguir-paso-a-paso)
@@ -128,7 +128,7 @@ unlost/
 
 ---
 
-## 5. Cómo funciona la base, pieza a pieza
+## 5. Cómo funciona, pieza a pieza
 
 ### La historia que cumple
 
@@ -144,9 +144,61 @@ Tiene 10 criterios de aceptación (están en `openspec/specs/`). En resumen, que
   comer aquí?"      en español)    da %)                 fija)      salidas/)  registro.jsonl)
 ```
 
-Todo eso lo hace una sola función, `atender(audio, perfil, imagen=None)`, en `asistente.py`. `imagen` es la ruta de lo que ven las gafas, una foto o un vídeo. La base todavía no la abre, solo la apunta en el registro, y cada funcionalidad decide cómo leerla en su rama.
+Todo eso lo hace una sola función, `atender(audio, perfil, imagen=None)`, en `asistente.py`. `imagen` es la ruta de lo que ven las gafas, una foto o un vídeo. La base no la abre: se la pasa a la funcionalidad elegida (`ver_carta`, `ver_donde` o `ver_bandeja`), y si la funcionalidad la necesita y no llega, pide verla.
 
-![Cómo funciona la base de Unlost](diagrama-base.png)
+### Unlost entero, en un diagrama
+
+```mermaid
+flowchart LR
+    A["Audio del viajero"]
+    F["Foto o vídeo<br/>de lo que ve"]
+    P["Perfil<br/>idioma, moneda, alergias,<br/>dieta, presupuesto"]
+
+    subgraph base["La base: entender qué pide"]
+        direction TB
+        W["Whisper small<br/>voz a texto, con el idioma del perfil"]
+        Q["Qwen2.5-1.5B<br/>un porcentaje por opción"]
+        U{"Código<br/>¿la primera llega a 0,7?"}
+        W --> Q --> U
+    end
+
+    subgraph funcs["Las funcionalidades: el modelo mira, el código decide"]
+        direction TB
+        C["<b>La carta</b><br/>Qwen3-VL-4B copia platos, precios y números<br/>→ código: reglamento UE + perfil = color"]
+        G["<b>¿Dónde estoy?</b><br/>GeoCLIP da 3 puntos<br/>→ código: a más de 25 km, duda<br/>→ Nominatim pone el nombre"]
+        K["<b>El control</b><br/>OWLv2 → CLIP → DINOv2<br/>→ código: verde desde 0,45, rojo bajo 0,35"]
+        T["<b>La cinta</b> (en su rama)<br/>OWLv2 + CLIP en cada fotograma<br/>→ código: varios seguidos, es la tuya"]
+    end
+
+    D["Pregunta al viajero<br/>o «eso no lo sé hacer»"]
+    I["Imagen marcada<br/>recuadros de color o mapa"]
+    V["Frase escrita por nosotros<br/>→ gTTS"]
+    R[("registro.jsonl<br/>qué oyó, qué decidió y por qué")]
+
+    A --> W
+    P --> base
+    P --> funcs
+    F --> funcs
+    U -- "carta, donde,<br/>control o cinta" --> funcs
+    U -- "no llega o ninguna" --> D
+    funcs --> I
+    funcs --> V
+    D --> V
+    V --> R
+```
+
+**Lo que se ve en el diagrama, con lo visto en clase.**
+
+| Lo de clase | Dónde está en Unlost |
+|---|---|
+| El pipeline de un asistente de voz (U6): captura, ASR, comprensión de la orden, acción y TTS | Whisper es el ASR, Qwen2.5 hace la comprensión de la orden, el código elige la acción y gTTS es el TTS. Separar «el LLM interpreta» de «el código decide» es separar la comprensión de la acción |
+| Whisper necesita el token de idioma (U6) | El idioma sale del perfil. Sin él, una frase en español salió en hebreo |
+| Pedir confirmación cuando la confianza es baja, como Alexa (U6) | El umbral de 0,7: si no llega, Unlost pregunta en vez de actuar |
+| La softmax reparte entre las opciones que le das y nunca dice «ninguna» (U6) | Por eso la lista del clasificador incluye `ninguna` |
+| AR: información digital superpuesta a lo real, sin sustituirlo (U7) | Los recuadros, el mapa y la voz son una capa sobre lo que ve el viajero. No es MR, porque esa capa no interactúa con el mundo |
+| HoloYolo (U7): vídeo egocéntrico → objeto → visualización | Es el mismo pipeline: lo que ven las gafas → OWLv2, GeoCLIP o Qwen3-VL → recuadros y voz. La cinta lo hace con vídeo, como HoloYolo |
+| La IA da a la AR ojos (visión) y oídos (voz) (U7) | Ojos: Qwen3-VL, GeoCLIP, OWLv2, CLIP y DINOv2. Oídos: Whisper |
+| Bioseñales (U8) | Unlost no las usa: medir el pulso o la emoción del viajero sin que lo pida sería intrusivo para un asistente de viaje |
 
 ### `perfil.py`, quién es el viajero
 
@@ -336,9 +388,9 @@ Es la Historia 3, con 7 criterios, y sustituye al álbum del viaje desde el 08/1
 
 > Como viajero que pasa el control de seguridad, quiero que Unlost mire mi bandeja al dejarla en el escáner y al recogerla para que me avise si me dejo algo.
 
-Los criterios están en `openspec/specs/control/`. Las piezas son `owl.py` y `vectores.py` (los modelos, que usará también la cinta), `control.py` (las reglas y las frases) y `ver_control` en `asistente.py` (las junta, como `ver_carta`).
+Los criterios están en `openspec/specs/control/`. Las piezas son `owl.py` y `vectores.py` (los modelos, que usará también la cinta), `control.py` (las reglas y las frases) y `ver_bandeja` en `asistente.py` (las junta, como `ver_carta`).
 
-**El recorrido.** Cuando el clasificador elige `control` y llega una foto, `atender` llama a `ver_control`. La primera foto guarda la bandeja y la segunda la compara.
+**El recorrido.** Cuando el clasificador elige `control` y llega una foto, `atender` llama a `ver_bandeja`. La primera foto guarda la bandeja y la segunda la compara.
 
 ```
  foto de antes   ─► OWLv2 ─► CLIP ─► DINOv2 ─► bandeja.json + «Veo en tu bandeja…»
@@ -423,7 +475,7 @@ Con la sección 5 al lado, en este orden. De cada archivo, contesta tres pregunt
 5. `unlost/asistente.py`, solo `atender`
 6. La carta: `unlost/lectura_carta.py`, `unlost/carta.py`, `unlost/cambio.py` e `unlost/imagen.py`
 7. ¿Dónde estoy?: `unlost/donde.py` y `ver_donde` en `asistente.py`
-8. El control: `unlost/owl.py`, `unlost/vectores.py`, `unlost/control.py` y `ver_control` en `asistente.py`
+8. El control: `unlost/owl.py`, `unlost/vectores.py`, `unlost/control.py` y `ver_bandeja` en `asistente.py`
 
 De las funcionalidades, lo que más preguntan es **qué decide el modelo y qué decide el código**. En las tres, el modelo mira (lee la carta, da 3 puntos en el mapa o dice dónde hay objetos) y el código decide (el color, la duda y el estado) con reglas y umbrales. Lo que Unlost dice son frases fijas (`MENSAJES`, `FRASES`, `PREGUNTAS_CAMARERO`, `FRASES_DONDE`, `FRASES_CONTROL`). La única línea que viene del modelo es «típico de…» en la carta.
 
