@@ -3,6 +3,8 @@ después y dice qué objetos siguen, cuáles faltan y cuáles hay que comprobar.
 OWLv2 dice dónde hay objetos y DINOv2 da un vector de cada uno; aquí solo hay
 cuentas con esos vectores, así que se prueba sin GPU."""
 
+import json
+import os
 from dataclasses import dataclass
 
 from unlost.owl import solape
@@ -233,3 +235,43 @@ def frase_despues(nombres: list, estados: list, de_mas: list, idioma: str) -> st
     if len(partes) == 0:
         return frases["todo"]
     return " ".join(partes)
+
+
+# La bandeja de antes se guarda en un archivo hasta que se recoge. Si existe,
+# la siguiente foto es la de después (decisión 2).
+ARCHIVO_BANDEJA = "bandeja.json"
+
+
+def ruta_bandeja(carpeta: str) -> str:
+    return os.path.join(carpeta, ARCHIVO_BANDEJA)
+
+
+def guardar_bandeja(imagen: str, objetos: list, carpeta: str) -> None:
+    """Guarda la foto de antes y cada objeto con su nombre, su caja y su
+    vector. El vector se guarda para no tener que volver a pasar DINOv2 por
+    la foto de antes al comparar."""
+    lista = []
+    for objeto in objetos:
+        lista.append({"nombre": objeto.nombre, "caja": list(objeto.caja), "vector": objeto.vector})
+    os.makedirs(carpeta, exist_ok=True)
+    with open(ruta_bandeja(carpeta), "w", encoding="utf-8") as archivo:
+        json.dump({"imagen": imagen, "objetos": lista}, archivo)
+
+
+def leer_bandeja(carpeta: str):
+    """(foto de antes, objetos) o None si no hay ninguna bandeja guardada."""
+    if not os.path.exists(ruta_bandeja(carpeta)):
+        return None
+    with open(ruta_bandeja(carpeta), encoding="utf-8") as archivo:
+        datos = json.load(archivo)
+    objetos = []
+    for o in datos["objetos"]:
+        objetos.append(Objeto(o["nombre"], tuple(o["caja"]), o["vector"]))
+    return datos["imagen"], objetos
+
+
+def borrar_bandeja(carpeta: str) -> None:
+    """Después de comparar se borra, para que la próxima foto sea otra vez
+    la de antes de otro control."""
+    if os.path.exists(ruta_bandeja(carpeta)):
+        os.remove(ruta_bandeja(carpeta))

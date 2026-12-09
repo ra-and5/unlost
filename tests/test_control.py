@@ -6,11 +6,14 @@ from unlost.control import (
     UMBRAL_ESTA,
     UMBRAL_FALTA,
     Objeto,
+    borrar_bandeja,
     de_mas,
     emparejar,
     estado,
     frase_antes,
     frase_despues,
+    guardar_bandeja,
+    leer_bandeja,
 )
 
 # Vectores de longitud 1 fáciles de seguir: dos iguales se parecen 1 y dos
@@ -176,3 +179,16 @@ def test_criterio_10_en_ingles():
 def test_cada_nombre_tiene_las_dos_lenguas():
     for nombre in NOMBRES:
         assert NOMBRES[nombre]["es"] != "" and NOMBRES[nombre]["en"] != ""
+
+
+def test_criterio_8_sin_bandeja_guardada(tmp_path):
+    assert leer_bandeja(str(tmp_path)) is None
+
+
+def test_la_bandeja_se_guarda_se_lee_y_se_borra(tmp_path):
+    carpeta = str(tmp_path)
+    objetos = [objeto("a smartphone", MOVIL, (1, 2, 30, 40)), objeto("a bunch of keys", LLAVES)]
+    guardar_bandeja("antes.jpg", objetos, carpeta)
+    assert leer_bandeja(carpeta) == ("antes.jpg", objetos)
+    borrar_bandeja(carpeta)
+    assert leer_bandeja(carpeta) is None
