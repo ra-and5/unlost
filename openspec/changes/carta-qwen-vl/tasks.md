@@ -43,7 +43,7 @@ Cada tarea deja `pytest` en verde y el notebook regenerado con `python scripts/e
   - El registro con alérgenos escritos, números, ignorados, vegetariano e ingrediente, y si la respuesta se cortó (criterio 10).
 
   Además, `grep -rn "easyocr\|frases_carta" unlost tests` no encuentra nada.
-- [ ] 2.2 Escribir `scripts/hacer_carta_preparada.py` y rehacer `ejemplos/carta_preparada.png` con números y leyenda (decisión 11). Guardar en `tests/` el JSON que se espera del modelo con esa carta y cambiar los colores esperados de `ejemplos/carta.json`. Hecho cuando pasa `test_criterio_6_la_carta_preparada_da_los_colores_esperados` con los colores nuevos para Lucía y para Tom, y la imagen nueva enseña los 7 platos con su lista de números, salvo el 3.
+- [x] 2.2 Escribir `scripts/hacer_carta_preparada.py` y rehacer `ejemplos/carta_preparada.png` con números y leyenda (decisión 11). Guardar en `tests/` el JSON que se espera del modelo con esa carta y cambiar los colores esperados de `ejemplos/carta.json`. Hecho cuando pasa `test_criterio_6_la_carta_preparada_da_los_colores_esperados` con los colores nuevos para Lucía y para Tom, y la imagen nueva enseña los 7 platos con su lista de números, salvo el 3.
 
 ## 3. Cuaderno y documentación
 

@@ -384,3 +384,47 @@ def test_la_misma_pregunta_con_dos_cartas_no_se_pisa(tmp_path, foto_carta):
     assert primera.imagen_respuesta.endswith("c11_que_puedo_pedir_carta_roma.jpg")
     assert segunda.imagen_respuesta.endswith("c11_que_puedo_pedir_carta_lisboa.jpg")
     assert primera.audio != segunda.audio
+
+
+# La carta preparada de la demo, con lo que tiene que devolver Qwen3-VL de ella
+# y un LLM que no responde. Los colores salen solo de lo que decide el código.
+
+RAIZ = Path(__file__).resolve().parent.parent
+PREPARADA = str(RAIZ / "ejemplos" / "carta_preparada.png")
+
+
+def modelos_de_la_carta_preparada():
+    respuesta = (Path(__file__).parent / "carta_preparada_qwen.json").read_text(encoding="utf-8")
+
+    def sin_llm(*argumentos):
+        raise RuntimeError("sin LLM")
+
+    def sin_red(de, a):
+        raise OSError("sin red")
+
+    return ModelosCarta(lambda imagen: (respuesta, {}), sin_llm, sin_red)
+
+
+@pytest.mark.parametrize("quien", ["lucia", "tom"])
+def test_criterio_6_la_carta_preparada_da_los_colores_esperados(tmp_path, quien):
+    ejemplo = next(e for e in json.loads((RAIZ / "ejemplos" / "carta.json").read_text(encoding="utf-8"))["como_funciona"]
+                   if e["perfil"] == quien)
+    perfil = LUCIA if quien == "lucia" else TOM
+    _, entrada = pedir_carta(perfil, tmp_path, str(RAIZ / ejemplo["imagen"]), modelos_de_la_carta_preparada(),
+                             ejemplo["audio"])
+    platos = entrada["carta"]["platos"]
+    assert [(p["nombre"], p["color"]) for p in platos] == [tuple(e) for e in ejemplo["esperado"]]
+    assert entrada["carta"]["idioma_carta"] == "it"
+    assert all(p["caja"] for p in platos)
+
+
+def test_la_carta_preparada_explica_cada_color_con_la_carta(tmp_path):
+    _, lucia = pedir_carta(LUCIA, tmp_path, PREPARADA, modelos_de_la_carta_preparada())
+    tagliatelle, bucatini, abbacchio = (lucia["carta"]["platos"][i] for i in (2, 3, 5))
+    assert tagliatelle["motivo"] == "gris: la carta no dice si lleva gluten"
+    assert tagliatelle["preguntas"] == ["Questo piatto contiene glutine?"]
+    assert bucatini["citas"] == {"gluten": "1, 3, 7 · 1 gluten", "vegetariana": "guanciale"}
+    assert abbacchio["motivo"] == "rojo: la carta dice que no es vegetariana"
+    _, tom = pedir_carta(TOM, tmp_path, PREPARADA, modelos_de_la_carta_preparada(), "ejemplos/c12_what_can_i_order.wav")
+    assert tom["carta"]["platos"][2]["motivo"] == "gris: la carta no dice si lleva frutos secos"
+    assert tom["carta"]["platos"][6]["citas"] == {"frutos secos": "1, 3, 7, 8 · 8 frutos de cáscara"}

@@ -290,9 +290,10 @@ def test_como_funciona_con_la_carta_preparada_y_los_colores_decididos():
     assert lucia["imagen"] == tom["imagen"] == "ejemplos/carta_preparada.png"
     assert (lucia["perfil"], lucia["audio"]) == ("lucia", "ejemplos/c11_que_puedo_pedir.wav")
     assert (tom["perfil"], tom["audio"]) == ("tom", "ejemplos/c12_what_can_i_order.wav")
-    # Lo que decidió el autor el 07/12, plato a plato.
+    # Lo que decidió el autor, plato a plato. El 09/12 las tagliatelle, sin números de
+    # alérgenos, pasan a gris también para Tom (carta-qwen-vl).
     assert [c for _, c in lucia["esperado"]] == ["verde", "verde", "gris", "rojo", "amarillo", "rojo", "rojo"]
-    assert [c for _, c in tom["esperado"]] == ["verde", "verde", "verde", "verde", "amarillo", "amarillo", "rojo"]
+    assert [c for _, c in tom["esperado"]] == ["verde", "verde", "gris", "verde", "amarillo", "amarillo", "rojo"]
 
 
 def test_las_cartas_reales_de_roma_y_el_cartel():
