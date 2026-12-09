@@ -341,7 +341,7 @@ def test_la_carta_en_el_notebook_en_dos_partes_y_el_cartel_al_final(tmp_path):
 
 def test_los_limites_de_la_carta_con_qwen3_vl():
     for dato in ("36 de 49", "La gialla", "el 8", "Napoli", "«4pz»", "camarero", "Lucía comería carne",
-                 "otro orden"):
+                 "otro orden", "6 de 7", "Carciofi alla giudia", "«(9)»", "55 platos", "108 s"):
         assert dato in LIMITES_CARTA
 
 

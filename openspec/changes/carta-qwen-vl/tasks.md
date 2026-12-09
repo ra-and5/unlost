@@ -63,7 +63,7 @@ Cada tarea deja `pytest` en verde y el notebook regenerado con `python scripts/e
 
 ## 5. Comprobación a mano (la marca el autor)
 
-- [ ] 5.1 Ejecutar el notebook en Colab con GPU (T4) y comprobar estas cosas.
+- [x] 5.1 Ejecutar el notebook en Colab con GPU (T4) y comprobar estas cosas.
   - Qwen3-VL carga en float16 y no da texto sin sentido.
   - Cabe en la T4 con Whisper, Qwen2.5 y GeoCLIP, y se libera al acabar.
   - La carta preparada da los colores esperados a Lucía y a Tom con el modelo de verdad.

@@ -131,8 +131,17 @@ Después vino una tabla de frases en seis idiomas, leída por el código sobre l
 
 Se carga en float16 (la T4 no tiene bfloat16) solo al pedir la carta y se libera al acabar. La carta preparada se rehízo el 09/12 con la lista de números de cada plato y la leyenda al pie. Debajo de cada ejemplo se compara plato a plato el color que sale con el esperado."""
 
-# Límites de la carta con Qwen3-VL, de la prueba en local del 09/12.
+# Límites de la carta con Qwen3-VL, de la prueba en local y de la de Colab del 09/12.
 LIMITES_CARTA = (
+    "**Lo que salió en Colab (T4), 09/12.** Sin errores, y cabe en la T4 junto con la carta, dónde estoy y "
+    "el control. Qwen3-VL-4B tardó 108 s en cargar la primera vez y unos 31 s las demás. Leer la carta "
+    "preparada llevó 46-47 s, Rione 13 6 min 34 s y 6 min 32 s, Da Enzo 1 min 49 s, Voglia di Pizza 2 min, "
+    "Mama Eat 1 min 18 s y el cartel del metro 3 s, que pide otra foto. Rione 13 se cortó en los 6.000 "
+    "tokens las dos veces y Unlost se quedó con los 55 platos que llegaron enteros.\n\n"
+    "**Límite conocido. Un plato sin su número sale gris.** La carta preparada dio 6 de 7 con Lucía y con "
+    "Tom. Los Carciofi alla giudia salen grises en vez de verdes porque Qwen3-VL no leyó su «(9)», y sin "
+    "números la carta «no dice» si lleva gluten. Lo damos por bueno, porque el fallo va hacia el gris y no "
+    "hacia el verde.\n\n"
     "**Límite conocido. Un número que falta no se ve.** En la prueba en local del 09/12 con Rione 13, Qwen3-VL "
     "sacó los 56 platos con todos sus precios, y los alérgenos bien en 36 de 49. A La gialla le faltó el 8 "
     "y a Napoli el 14. Un plato al que le falta el número de una alergia sale como que no la lleva, así que "
