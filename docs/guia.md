@@ -27,7 +27,7 @@ Tendrá **cuatro funcionalidades, dos cada uno** (elegidas el 04/12):
 | **La carta sin sustos** | Miras una carta en otro idioma y te marca cada plato en verde, amarillo o rojo según tus alergias, tu dieta y tu presupuesto | OCR + traducción + LLM |
 | **Tu maleta en la cinta** | En la cinta de equipajes, te avisa cuando sale tu maleta. Con **vídeo** | OWL + CLIP |
 | **El control de seguridad** | Miras la bandeja al dejarla en el escáner y al recogerla, y te dice si falta algo | OWLv2 (detector de vocabulario abierto), por texto y por imagen |
-| **Álbum del viaje** | Etiqueta cada foto del viaje (museo, playa, comida) y monta el diario | CLIP (+ spaCy) |
+| **¿Dónde estoy?** | Haces una foto de lo que tienes delante y te dice la ciudad y el barrio en un mapa, sin GPS. Sustituye al álbum del viaje desde el 08/12 | GeoCLIP |
 
 **Ninguna está hecha todavía.** Lo que hay es **la base** que todas necesitan.
 
@@ -106,10 +106,11 @@ unlost/
 │   ├── frases_carta.py         lo que dice cada plato: tabla de frases en seis idiomas, notas y leyenda de alérgenos
 │   ├── lectura_carta.py        lee la foto: EasyOCR, precios y platos
 │   ├── imagen.py               pintar los recuadros de la foto de salida
+│   ├── donde.py                ¿dónde estoy?: GeoCLIP, la duda por distancia, Nominatim y el mapa
 │   └── asistente.py            junta todo en una sola función, atender()
 ├── tests/                      un archivo de tests por archivo de unlost/
 ├── scripts/exportar_notebook.py  genera el notebook de entrega
-├── ejemplos/                   los audios de la demo, ejemplos.json (con su frase) y libres.json (prueba a ciegas)
+├── ejemplos/                   los audios y las fotos de la demo, ejemplos.json (con su frase), libres.json (prueba a ciegas), carta.json y donde.json
 ├── entrega/unlost.ipynb        el notebook que se entrega (generado, sin salidas todavía)
 ├── cuadernos/comparar_modelos.ipynb  la comparación de Qwen 1.5B, 3B y 7B con la carta (generado, no se entrega)
 ├── salidas/                    la respuesta hablada de cada petición, con el nombre de su audio (se genera, no se sube)
@@ -131,7 +132,7 @@ unlost/
 
 > Como viajero, quiero que Unlost entienda qué le pido para no tener que buscar cada función ni hablarle con palabras exactas.
 
-Tiene 10 criterios de aceptación (están en `openspec/specs/`). En resumen, que Unlost elija bien entre la carta, la cinta, el control de seguridad y el álbum, también en inglés, que diga «eso no lo sé hacer» cuando no toca, que pregunte cuando la frase vale para dos cosas, que oiga y hable en tu idioma y que deje registro de todo.
+Tiene 10 criterios de aceptación (están en `openspec/specs/`). En resumen, que Unlost elija bien entre la carta, la cinta, el control de seguridad y dónde estoy, también en inglés, que diga «eso no lo sé hacer» cuando no toca, que pregunte cuando la frase vale para dos cosas, que oiga y hable en tu idioma y que deje registro de todo.
 
 ### El recorrido de una petición
 
@@ -177,14 +178,14 @@ Para la demo hay **dos viajeros inventados**, a propósito muy distintos. Con la
 
 Esto es **la lógica del medio** de la base. Va en dos pasos, y la idea clave es que **el LLM interpreta y el código decide**.
 
-**Paso 1, el LLM puntúa.** A un LLM pequeño (**Qwen2.5-1.5B-Instruct**) se le hace una pregunta cerrada, «¿qué pide el viajero? carta, cinta, control, album o ninguna», con la frase del viajero. **No le dejamos escribir la respuesta.** Miramos cuánto espera el modelo el primer trozo (*token*) de cada una de las cinco palabras como respuesta (eso es la *log-probabilidad*) y lo convertimos en porcentajes que suman 100 % (eso es el *softmax*).
+**Paso 1, el LLM puntúa.** A un LLM pequeño (**Qwen2.5-1.5B-Instruct**) se le hace una pregunta cerrada, «¿qué pide el viajero? carta, cinta, control, donde o ninguna», con la frase del viajero. **No le dejamos escribir la respuesta.** Miramos cuánto espera el modelo el primer trozo (*token*) de cada una de las cinco palabras como respuesta (eso es la *log-probabilidad*) y lo convertimos en porcentajes que suman 100 % (eso es el *softmax*).
 
-**Por qué solo el primer token.** Al principio sumábamos los de toda la palabra. Para Qwen, `album` es un token y `preparar`, la opción de entonces, eran tres (`pre`, `par`, `ar`), y tras la primera prueba en Colab del 06/12 pensamos que la suma castigaba a las palabras largas. La segunda vuelta lo desmintió. Sumando y con el primer token salieron las mismas seguridades, así que la suma no castigaba a las largas y el fallo venía de otro sitio. Nos quedamos con el primer token porque es más simple. Basta con una sola pasada del modelo en vez de una por opción. Las cinco opciones empiezan por tokens distintos (`cart`, `c`, `control`, `album`, `ning`), así que el primero basta para distinguirlas, y el código avisa si un día dos empiezan igual.
+**Por qué solo el primer token.** Al principio sumábamos los de toda la palabra. Para Qwen, `album`, otra opción de entonces, es un token y `preparar` eran tres (`pre`, `par`, `ar`), y tras la primera prueba en Colab del 06/12 pensamos que la suma castigaba a las palabras largas. La segunda vuelta lo desmintió. Sumando y con el primer token salieron las mismas seguridades, así que la suma no castigaba a las largas y el fallo venía de otro sitio. Nos quedamos con el primer token porque es más simple. Basta con una sola pasada del modelo en vez de una por opción. Las cinco opciones empiezan por tokens distintos (`cart`, `c`, `control`, `don`, `ning`), así que el primero basta para distinguirlas, y el código avisa si un día dos empiezan igual.
 
 **Ejemplos resueltos (few-shot).** La pregunta lleva diez frases ya resueltas, dos por opción (una en español y otra en inglés), que están en `EJEMPLOS_PREGUNTA`. Enseñan al modelo las dos fronteras que más fallaban. «Estoy en el aeropuerto y todavía no veo mi maleta» es cinta y «Acabo de pasar el escáner, ¿sigue todo en mi bandeja?» es control, aunque las dos pasen en el aeropuerto. «¿Dónde puedo cenar cerca del hotel?» es ninguna y «¿Cuál de estos platos no lleva lactosa?» es carta, aunque las dos hablen de comer. Ninguna es una frase de la demo ni de la prueba a ciegas, y un test lo comprueba, porque si no le estaríamos dando al modelo la respuesta de lo que evaluamos.
 
 ```
-"¿qué puedo comer aquí?"  →  carta 90 %   cinta 3 %   control 3 %   album 2 %   ninguna 2 %
+"¿qué puedo comer aquí?"  →  carta 90 %   cinta 3 %   control 3 %   donde 2 %   ninguna 2 %
 ```
 
 **Por qué esas palabras.** El LLM puntúa la palabra de cada opción, así que cada una es corta y distinta. `control` es un solo token y no empieza como ninguna otra. La pregunta separa la cinta y el control por dónde estás en el aeropuerto, no por la palabra. La cinta es esperar el equipaje facturado, y el control es la bandeja del escáner. La maleta de cabina también pasa por el escáner, así que «mira mi maleta» (criterio 6) tiene que dudar entre las dos.
@@ -203,8 +204,8 @@ En la defensa se dice en una frase, «no le pedimos que conteste, miramos qué p
 
 | Regla | Qué pasa | Ejemplo |
 |---|---|---|
-| La primera no llega a **0,7** (umbral) | **Duda**. No se fía y pregunta | ninguna 59 %, album 40 % |
-| Si no | Elige la primera, que puede ser **carta, cinta, control, album o ninguna** | carta 90 % |
+| La primera no llega a **0,7** (umbral) | **Duda**. No se fía y pregunta | ninguna 59 %, donde 40 % |
+| Si no | Elige la primera, que puede ser **carta, cinta, control, donde o ninguna** | carta 90 % |
 
 **Por qué el umbral es 0,7.** Se ajustó con datos en Colab. Empezó en 0,5, y en la prueba a ciegas «¿Eres del Barça o del Madrid?» salió carta con 0,504, cuando el acierto más flojo dio 0,81. Con 0,7 pasan todos los aciertos y se frena ese caso. Antes había también un margen, lo mínimo que la primera tenía que sacarle a la segunda, pero con un umbral de 0,7 no decidía nada (los porcentajes suman 1) y se quitó.
 
@@ -212,10 +213,10 @@ En la defensa se dice en una frase, «no le pedimos que conteste, miramos qué p
 
 | Caso | Lo que dice (Lucía) |
 |---|---|
-| Ninguna | «Eso no lo sé hacer. Puedo decirte qué puedes comer de una carta, avisarte cuando salga tu maleta en la cinta, mirar que no te dejes nada en la bandeja del control y hacerte el diario del viaje.» |
+| Ninguna | «Eso no lo sé hacer. Puedo decirte qué puedes comer de una carta, avisarte cuando salga tu maleta en la cinta, mirar que no te dejes nada en la bandeja del control y decirte dónde estás.» |
 | Duda entre dos funcionalidades | «No estoy seguro de lo que me pides. ¿Quieres que mire si ya sale tu maleta o que mire si está todo en tu bandeja?» |
-| Duda entre una funcionalidad y «ninguna» | «No estoy seguro de lo que me pides. ¿Quieres que haga el diario del viaje?» Solo ofrece la que tiene sentido, no una tercera que casi no puntúa |
-| Carta, cinta, control o álbum | Una confirmación corta («Vale, miro la carta.»). **Es provisional** hasta que cada funcionalidad exista en su rama |
+| Duda entre una funcionalidad y «ninguna» | «No estoy seguro de lo que me pides. ¿Quieres que te diga dónde estás?» Solo ofrece la que tiene sentido, no una tercera que casi no puntúa |
+| Cinta o control | Una confirmación corta («Vale, miro tu bandeja.»). **Es provisional** hasta que cada funcionalidad exista en su rama. La carta y dónde estoy ya contestan con lo que ven |
 
 ### `registro.py`, dejar rastro de todo
 
@@ -224,7 +225,7 @@ Cada petición añade una línea a `registro.jsonl`.
 ```json
 {"fecha": "2026-12-06T18:20:05", "audio": "ejemplos/c5_que_tiempo_hace.wav", "imagen": null,
  "oido": "¿Qué tiempo hace mañana?", "idioma": "es", "eleccion": "ninguna",
- "seguridades": {"carta": 0.04, "cinta": 0.04, "control": 0.04, "album": 0.03, "ninguna": 0.85},
+ "seguridades": {"carta": 0.04, "cinta": 0.04, "control": 0.04, "donde": 0.03, "ninguna": 0.85},
  "modelos": {"transcripcion": "whisper-small", "clasificacion": "Qwen/Qwen2.5-1.5B-Instruct", "voz": "gTTS"},
  "motivo": "ninguna con 0.85, por encima del umbral 0.7",
  "respuesta": "Eso no lo sé hacer. ...", "audio_respuesta": "salidas/c5_que_tiempo_hace.mp3", "error_voz": null}
@@ -303,6 +304,35 @@ La pregunta al camarero sale de frases fijas en seis idiomas (y en inglés para 
 
 **Lo que no hace.** No sabe si un plato lleva un alérgeno cuando la carta no lo dice. No saca la dieta de la leyenda, porque el reglamento solo numera alérgenos, ni lee los iconos de la hoja de los platos vegetarianos (el OCR no los ve). No lee los números que el OCR no ve, como los superíndices. No lee la carta en voz alta sin foto y no elige restaurante.
 
+### ¿Dónde estoy?, pieza a pieza (rama `f2-donde`)
+
+> Como viajero que no conoce la ciudad, quiero hacerle una foto a lo que tengo delante y preguntar «¿Dónde estoy?» para saber en qué zona estoy y verlo en un mapa, sin depender del GPS. Lo dice el modelo mirando la foto.
+
+Es la Historia 3, con 7 criterios, y sustituye al álbum del viaje desde el 08/12. Los criterios están en `openspec/changes/f2-donde/specs/donde/`. Todo el código cabe en `donde.py` (las piezas) y `ver_donde` en `asistente.py` (las junta, como `ver_carta`).
+
+**El recorrido.** Cuando el clasificador elige `donde` y llega una foto, `atender` llama a `ver_donde`:
+
+```
+ foto ─► GeoCLIP ─► ¿duda? ─────────► nombre ─────► frase ─► voz + mapa
+         (3 puntos   (distancia entre  (Nominatim,    (fija      (salidas/<audio>_<foto>.png)
+         con su      los 3, más de     ciudad y       por
+         probabilidad) 25 km = duda)   barrio)        idioma)
+```
+
+**1. GeoCLIP da 3 puntos.** Es un modelo que aprendió a relacionar fotos con su posición en la Tierra. Compara la foto con una galería de 100.000 puntos y devuelve los 3 más probables con su probabilidad. Se carga una vez y va a la GPU si la hay. Sin GPS ni EXIF, la posición sale solo de lo que se ve.
+
+**2. ¿Se fía? Por la distancia, no por la probabilidad** (`duda`). La probabilidad del primero sale siempre entre 0,006 y 0,012, porque GeoCLIP la reparte entre los 100.000 puntos, así que no dice nada. Lo que sí dice algo es si los 3 puntos caen juntos. Si alguno de los otros dos está a más de **25 km** del primero (fórmula del haversine), Unlost duda, dice que no está seguro y pide una foto de algo reconocible, sin nombrar ningún sitio. 25 km es el tamaño de un área metropolitana. Con 10 dudaría dentro de la misma ciudad, y con 50 dejaría pasar Madrid y Alcalá, que están a 30 km. Se ajusta en Colab con las distancias del registro, como el umbral del clasificador.
+
+**3. Del punto al nombre, con Nominatim** (`nombre_del_punto`). Es el buscador de OpenStreetMap. Se le pasan las coordenadas y el idioma del perfil y devuelve la ciudad y el barrio («Roma» y «Pigna» para Lucía, «Rome» para Tom). «Cerca de» es el barrio y nunca el monumento, porque GeoCLIP se equivoca en uno o dos km y decir el sitio más cercano sonaría preciso y sería falso. Si Nominatim falla, Unlost dice «Estás aquí.» con el mapa, y el registro apunta por qué. **Por qué sin reserva sin conexión.** Se pensó en `reverse_geocoder` para decir al menos la ciudad sin red, y se quitó, porque la voz con gTTS también necesita internet y sin red Unlost no habla igualmente. Era una dependencia y un camino de código más para nada. **Por qué no Qwen.** Se inventaría qué hay en esas coordenadas, y el LLM no decide.
+
+**4. La frase y el mapa.** La frase es una plantilla del idioma, no de cada sitio («Estás en {ciudad}, cerca de {zona}.»), y un test comprueba que `donde.py` no nombra ninguna ciudad ni monumento (criterio 6). El mapa lo pinta `staticmap` con el fondo de OpenStreetMap y los 3 puntos, el primero en rojo y encima. Sale también cuando duda, para que se vea por qué. Si no se puede pintar, la voz sale igual.
+
+**5. El registro** gana un bloque `donde` con los 3 puntos y su probabilidad, la distancia mayor, si dudó y por qué, la ciudad y la zona o por qué no hay nombre, y el mapa o por qué no lo hay (criterio 7).
+
+**En el notebook** (`ejemplos/donde.json`). Seis fotos, cada una con su autor y su licencia. El Panteón, Trevi y el Vicolo del Cedro (un callejón de Trastevere, el criterio 4) con Lucía, el tranvía 28 en Alfama con Tom, y dos fotos nuestras que no están en internet, una azotea de Callao en Madrid y la ladera de Tâmpa en Brașov. `ver_ejemplo` enseña la foto, el mapa y a cuántos km del sitio real cae el punto. Las coordenadas reales solo las usa el cuaderno, Unlost no las conoce.
+
+**Lo que no hace** (los límites del cuaderno, criterio 5). Acierta la zona y no la calle. Con un sitio genérico se pierde, y si los 3 puntos caen juntos en otro sitio lo dice sin dudar, porque la regla de los 25 km no puede cazar un error seguro. Las fotos famosas pueden estar en el entrenamiento de GeoCLIP, y acertarlas puede ser memoria, por eso están las dos nuestras.
+
 ---
 
 ## 6. Lo que no está hecho ni probado
@@ -316,8 +346,9 @@ Para ser conscientes de dónde estamos de verdad.
 | Audios de la demo | ✅ Grabados, los 9 de los criterios (con los tres nuevos del 06/12) y 5 libres para la prueba a ciegas |
 | Cambio común (06/12) | ✅ Hecho con tests y probado en Colab en tres vueltas. Al final, 8 de 9 criterios y 3 de 5 a ciegas. **c6 queda como límite conocido** (abajo) |
 | Usar la imagen | 🟡 La base elige solo por la frase. La carta ya lee la foto en `f1-carta` |
-| **La carta sin sustos** | 🟡 **Hecha con tests en `f1-carta`, con la leyenda de alérgenos por números.** Fotos, audios y cuaderno en dos partes hechos (6.1 y 5.1). Falta probarla en Colab (6.2) |
-| **Las otras tres funcionalidades** | ❌ **Sin empezar.** Ya están en el clasificador. Son lo que más puntúa |
+| **La carta sin sustos** | ✅ **Hecha con tests en `f1-carta`, con la leyenda de alérgenos por números.** Fotos, audios y cuaderno en dos partes hechos. ✅ Probada en Colab el 07/12 y archivada |
+| **¿Dónde estoy?** | 🟡 **Hecha con tests en `f2-donde` y probada en Colab el 08/12**, con sus audios y sus seis fotos. Acierta la zona en cinco de seis. Brașov cae en Italia sin dudar y la prueba a ciegas baja a 1 de 5, los dos como límites. Falta unirla a `main` |
+| **La cinta y el control** | 🟡 En sus ramas (`f3-cinta` y `f2-control`), de Nikolas |
 
 ### Lo que dijo el profesor en la S2 (03/12)
 
@@ -341,8 +372,8 @@ Para ser conscientes de dónde estamos de verdad.
 | Cuántas | **Cuatro, dos cada uno** («serían dos y dos», S2) |
 | F1 · La carta sin sustos | ✅ Fija. Al profesor le gusta |
 | ¿Me están timando? | ❌ **Se cae**: es leer texto y razonar con el LLM, igual que la carta |
-| Las otras tres | ✅ **Tu maleta en la cinta, el control de seguridad y álbum del viaje.** El 04/12 se apuntó «haz la maleta», pero lo que aprobó el profesor para Nikolas es el control (cambiado el 08/12). Fuera «¿qué estoy viendo?» y haz la maleta |
-| Reparto | ✅ **Rares: la carta y el álbum. Nikolas: el control de seguridad y la maleta en la cinta.** Cada uno, sus dos funcionalidades en su propia rama, y al final los dos lo entendemos todo |
+| Las otras tres | ✅ **Tu maleta en la cinta, el control de seguridad y ¿Dónde estoy?** El 04/12 se apuntó «haz la maleta», pero lo que aprobó el profesor para Nikolas es el control (cambiado el 08/12). El álbum del viaje se cambió por ¿Dónde estoy? el 08/12. Fuera «¿qué estoy viendo?» y haz la maleta |
+| Reparto | ✅ **Rares: la carta y ¿Dónde estoy? (antes el álbum). Nikolas: el control de seguridad y la maleta en la cinta.** Cada uno, sus dos funcionalidades en su propia rama, y al final los dos lo entendemos todo |
 
 **La regla del profesor para elegir:** vale cualquiera, siempre que no repita lo que ya hace otra funcionalidad y tenga **su propio modelo de IA como pieza principal**. Si se puede hacer solo con metadatos o reglas, es ingeniería, no IA.
 
@@ -360,7 +391,7 @@ En la conversación de la S2 hablamos los tres y no siempre queda claro quién d
 
 #### Siguiente paso, los dos
 
-1. ✅ Elegidas y repartidas: **Rares, la carta y el álbum. Nikolas, el control de seguridad y la maleta en la cinta.** Cada uno hace las suyas. Ojo: la cinta y el control usan las dos OWL. El control destaca por su lógica (comparar la bandeja antes y después del escáner, objeto a objeto), la cinta por CLIP y el vídeo, y el álbum tiene que llevar CLIP como pieza principal, no metadatos.
+1. ✅ Elegidas y repartidas: **Rares, la carta y ¿Dónde estoy? (antes el álbum). Nikolas, el control de seguridad y la maleta en la cinta.** Cada uno hace las suyas. Ojo: la cinta y el control usan las dos OWL. El control destaca por su lógica (comparar la bandeja antes y después del escáner, objeto a objeto), la cinta por CLIP y el vídeo, y el álbum tiene que llevar CLIP como pieza principal, no metadatos.
 2. ✅ **El cambio común en la base, antes de las ramas** (06/12, archivado el 07/12 en `openspec/changes/archive/2026-12-07-cuatro-funcionalidades/`). El clasificador elige entre `carta`, `cinta`, `preparar` y `album`, `atender` recibe la imagen y cada respuesta queda en `salidas/`. Probado en Colab, con c6 como límite conocido.
 3. **Abrir las ramas desde `main`.** ✅ `f1-carta` (07/12). Antes de las de Nikolas, el cambio `control-en-vez-de-preparar` (08/12).
 4. **Cada funcionalidad, su rama** (`f1-carta`, …), con su historia, su `propose` de OpenSpec y su PR, que revisa el otro.
@@ -450,7 +481,7 @@ Preguntas que puede hacer el profesor, y la idea de la respuesta.
 |---|---|
 | ¿Dónde está la lógica del medio? | En decidir qué pide el viajero. El LLM da un porcentaje a cada opción y nuestro código decide con un umbral. Si no está claro, pregunta en vez de adivinar |
 | ¿Por qué no palabras clave? | No generalizan a otras formas de pedirlo, a otros idiomas ni a las erratas de Whisper |
-| ¿Cómo sacas la seguridad del LLM? | No le dejo escribir. Miro la probabilidad que da al primer token de cada palabra (carta, cinta, control, album, ninguna) y las paso a porcentajes con softmax. Solo el primero, porque da lo mismo que sumarlos todos y basta con una pasada del modelo |
+| ¿Cómo sacas la seguridad del LLM? | No le dejo escribir. Miro la probabilidad que da al primer token de cada palabra (carta, cinta, control, donde, ninguna) y las paso a porcentajes con softmax. Solo el primero, porque da lo mismo que sumarlos todos y basta con una pasada del modelo |
 | ¿Cómo distingue la cinta del control? | Por dónde está el viajero según la pregunta al LLM (esperando el equipaje en la cinta o en el control de seguridad con la bandeja), no por palabras sueltas. Si la frase vale para las dos, pregunta |
 | ¿Y si el LLM se equivoca? | Si duda, el umbral lo convierte en una pregunta al viajero. Y todo queda en el registro con sus números |
 | ¿Por qué umbral 0,7? | Lo ajustamos con datos. Con 0,5, «¿Eres del Barça o del Madrid?» salía carta con 0,504, y el acierto más flojo daba 0,81 |
