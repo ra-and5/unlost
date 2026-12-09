@@ -91,6 +91,23 @@ Detalle en [`design.md`](../openspec/changes/archive/2026-12-09-f2-donde/design.
 | 08/12 | Si Nominatim no da ciudad, Unlost dice el país, sin zona | ❌ El punto de Trevi (41.9037, 12.4575) cayó dentro del Vaticano, un país sin ciudad. Nominatim solo dio el país y el barrio, y Unlost dijo «Estás aquí». Ahora dice «Estás en Ciudad del Vaticano» | Cada país rellena la dirección a su manera | Decisión 4 |
 | 08/12 | ❌ La prueba a ciegas baja de 3 de 5 a 1 de 5 con carta, cinta, control y donde, y no se retoca | No se ajustan los ejemplos de la pregunta a la prueba que se evalúa | libre_2 («Me están choriendo») sale carta, y libre_3, libre_4 y libre_5 salen duda. Con cuatro opciones el modelo de 1,5B duda más. Duda es el fallo seguro, carta para libre_2 no | Tarea 4.2 |
 
+## El control de seguridad (`f2-control`, 09/12)
+
+Detalle en [`design.md`](../openspec/changes/archive/2026-12-09-f2-control/design.md).
+
+| Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
+|---|---|---|---|---|
+| 09/12 | Tres modelos, cada uno para una cosa: OWLv2 dice dónde hay objetos, CLIP qué es cada uno y DINOv2 si es el mismo antes y después | El YOLO de la asignatura no tiene cartera, llaves ni cargador. OWLv2 se equivoca de nombre (llamó «headphones» al cinturón) | `owl.py` y `vectores.py` los usará también la cinta | Decisión 1 |
+| 09/12 | Se compara con DINOv2 y no con OWLv2 por imagen ni con CLIP | OWLv2 daba casi 1 a las llaves también cuando no estaban, y CLIP separaba peor (0,75 frente a 0,81) | | Decisión 3 |
+| 09/12 | Emparejamiento uno a uno, primero las parejas más parecidas | Si había dos móviles y vuelve uno, el otro tiene que faltar | Lo que no se sabe es cuál de los dos ha vuelto | Decisión 3 |
+| 09/12 | Verde desde 0,45, rojo por debajo de 0,35 y gris en medio | En la prueba en local lo que estaba dio de 0,48 a 0,98 y lo que faltaba de 0,18 a 0,27. Mejor gris («compruébalo») que rojo por error | El margen por arriba es pequeño y sale de una sola bandeja | Decisión 4 |
+| 09/12 | Un trozo rojo metido más de 0,3 en un objeto verde pasa a gris | OWLv2 no corta igual las dos fotos. Con las fotos a 1.600 px un trozo del mando dio 0,26 con todo en la bandeja | Unlost dice «Comprueba el mando del coche» en vez de «Lo tienes todo», nunca al revés | Decisión 4 |
+| 09/12 | Un objeto es «de más» si no se parece a nada de antes y no está metido en un objeto reconocido | ❌ Con una sola regla salían tres falsos avisos con todo en la bandeja (trozos del llavero, el borde de las llaves y la clavija de los auriculares) | Hacen falta las dos reglas | Decisión 5 |
+| 09/12 | Cada nombre se dice una vez, con el peor estado de sus objetos | El llavero sale en tres cajas, y por voz no tiene que repetirse | | Decisión 7 |
+| 09/12 | La foto se endereza (EXIF) y se guarda una copia derecha en `salidas/` antes de marcarla | ❌ Las fotos del móvil salían tumbadas y las cajas no coincidían | | Decisión 9 |
+| 09/12 | Los imports de `unlost` van en una línea, y un test compila cada celda del cuaderno | ❌ La primera vez en Colab, el import del control en varias líneas dejó los nombres sueltos al exportar y dio error de sintaxis | Los tests no lo veían porque prueban los archivos, no el cuaderno | Tarea 4.3 |
+| 09/12 | ✅ 4.3 en Colab (T4) con las fotos de la bandeja | | Las cuatro fotos dieron lo esperado. Antes nombró los 7 objetos. Sin las llaves, las llaves y los dos trozos del mando dieron 0 y dijo «Te faltan las llaves y el mando del coche». Con todo, de 0,51 a 0,93 y «Lo tienes todo». Sin objetos de más en ninguna | Tarea 4.3 |
+
 ## La carta con Qwen3-VL (`carta-qwen-vl`, 09/12)
 
 Detalle en [`design.md`](../openspec/changes/carta-qwen-vl/design.md).

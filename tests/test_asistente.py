@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from unlost.asistente import ModelosCarta, ModelosDonde, atender
+from unlost.asistente import ModelosCarta, ModelosControl, ModelosDonde, atender
+from unlost.control import Objeto
 from unlost.carta import FRASES
 from unlost.perfil import PERFILES_DEMO
 
@@ -534,3 +535,103 @@ def test_otra_funcionalidad_no_mira_donde_estoy(tmp_path):
             carpeta_salidas=str(tmp_path / "salidas"),
             modelos_donde=ModelosDonde(lambda foto: pytest.fail("no es dónde estoy")))
     assert lineas_del_registro(tmp_path)[0]["donde"] is None
+
+
+MOVIL = [1.0, 0.0, 0.0]
+CARTERA = [0.0, 1.0, 0.0]
+LLAVES = [0.0, 0.0, 1.0]
+
+
+@pytest.fixture
+def fotos_bandeja(tmp_path):
+    """Dos fotos de verdad, pequeñas, para que se puedan enderezar y marcar."""
+    from PIL import Image
+
+    rutas = {}
+    for nombre in ["antes", "despues", "vacia"]:
+        ruta = tmp_path / f"bandeja_{nombre}.jpg"
+        Image.new("RGB", (200, 150), "white").save(ruta)
+        rutas[nombre] = str(ruta)
+    return rutas
+
+
+def objetos_de_mentira(foto):
+    """Lo que verían OWLv2, CLIP y DINOv2 en cada foto: antes hay móvil,
+    cartera y llaves, y después falta la cartera."""
+    if "antes" in foto:
+        return [Objeto("a smartphone", (10, 10, 60, 60), MOVIL),
+                Objeto("a leather wallet", (70, 10, 120, 60), CARTERA),
+                Objeto("a bunch of keys", (130, 10, 180, 60), LLAVES)]
+    if "despues" in foto:
+        return [Objeto("a bunch of keys", (20, 80, 70, 130), LLAVES),
+                Objeto("a smartphone", (100, 80, 150, 130), MOVIL)]
+    return []
+
+
+def pedir_control(perfil, tmp_path, imagen, audio="ejemplos/c12_bandeja.wav", frase="¿Está todo en la bandeja?"):
+    voz = Modelos(frase, SEGURIDADES["control"])
+    respuesta = atender(
+        audio, perfil, imagen=imagen,
+        transcribir=voz.transcribir, puntuar=voz.puntuar, hablar=voz.hablar,
+        ruta_registro=str(tmp_path / "registro.jsonl"), carpeta_salidas=str(tmp_path / "salidas"),
+        modelos_control=ModelosControl(objetos_de_mentira),
+    )
+    return respuesta, voz
+
+
+def test_control_criterio_1_antes_nombra_guarda_y_marca(tmp_path, fotos_bandeja):
+    respuesta, voz = pedir_control(LUCIA, tmp_path, fotos_bandeja["antes"])
+    assert voz.dicho == ("Veo en tu bandeja el móvil, la cartera y las llaves.", "es")
+    assert (tmp_path / "salidas" / "bandeja.json").is_file()
+    assert respuesta.imagen_respuesta == str(tmp_path / "salidas" / "c12_bandeja_bandeja_antes.jpg")
+    assert Path(respuesta.imagen_respuesta).is_file()
+
+
+def test_control_criterio_4_despues_falta_la_cartera_y_se_borra_la_bandeja(tmp_path, fotos_bandeja):
+    pedir_control(LUCIA, tmp_path, fotos_bandeja["antes"])
+    respuesta, voz = pedir_control(LUCIA, tmp_path, fotos_bandeja["despues"], audio="ejemplos/c13_lo_tengo_todo.wav")
+    assert voz.dicho == ("Te falta la cartera.", "es")
+    assert not (tmp_path / "salidas" / "bandeja.json").exists()
+    assert Path(respuesta.imagen_respuesta).is_file()
+
+
+def test_control_criterio_10_en_ingles(tmp_path, fotos_bandeja):
+    pedir_control(TOM, tmp_path, fotos_bandeja["antes"], frase="Check my tray")
+    respuesta, voz = pedir_control(TOM, tmp_path, fotos_bandeja["despues"], frase="Have I got everything?")
+    assert voz.dicho == ("You're missing your wallet.", "en")
+
+
+def test_control_criterio_9_la_foto_no_vale_y_no_guarda_nada(tmp_path, fotos_bandeja):
+    respuesta, _ = pedir_control(LUCIA, tmp_path, fotos_bandeja["vacia"])
+    assert respuesta.texto == "No veo los objetos de la bandeja. Mírala otra vez."
+    assert respuesta.imagen_respuesta is None
+    assert not (tmp_path / "salidas" / "bandeja.json").exists()
+    (linea,) = lineas_del_registro(tmp_path)
+    assert linea["control"]["foto_no_vale"] is True
+
+
+def test_control_sin_foto_la_pide(tmp_path):
+    modelos = ModelosControl(lambda foto: pytest.fail("sin foto no hay modelos"))
+    voz = Modelos("¿Está todo en la bandeja?", SEGURIDADES["control"])
+    respuesta = atender(
+        "ejemplos/c12_bandeja.wav", LUCIA, imagen=None,
+        transcribir=voz.transcribir, puntuar=voz.puntuar, hablar=voz.hablar,
+        ruta_registro=str(tmp_path / "registro.jsonl"), carpeta_salidas=str(tmp_path / "salidas"),
+        modelos_control=modelos,
+    )
+    assert respuesta.texto == "Mira la bandeja para que la vea."
+
+
+def test_control_criterio_11_el_registro_lleva_cada_objeto_con_su_estado(tmp_path, fotos_bandeja):
+    pedir_control(LUCIA, tmp_path, fotos_bandeja["antes"])
+    pedir_control(LUCIA, tmp_path, fotos_bandeja["despues"])
+    antes, despues = lineas_del_registro(tmp_path)
+    assert antes["control"]["momento"] == "antes"
+    assert despues["control"]["momento"] == "despues"
+    estados = []
+    for objeto in despues["control"]["objetos"]:
+        estados.append((objeto["nombre"], objeto["parecido"], objeto["estado"]))
+    assert estados == [("a smartphone", 1.0, "verde"), ("a leather wallet", 0.0, "rojo"), ("a bunch of keys", 1.0, "verde")]
+    assert despues["control"]["de_mas"] == []
+    assert despues["control"]["umbrales"] == {"esta": 0.45, "falta": 0.35}
+    assert despues["carta"] is None and despues["donde"] is None

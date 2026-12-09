@@ -32,7 +32,7 @@ Cada funcionalidad se escribe primero como una historia con criterios de aceptac
 | `ejemplos/` | Los audios y las fotos de la demo, con lo que debería salir en cada uno |
 | `docs/` | La guía, explicada desde cero, y las decisiones, una fila por cada una |
 | `salidas/` | La respuesta hablada de cada petición, con el nombre de su audio. Se genera al ejecutar y no se sube |
-| `scripts/exportar_notebook.py` | Junta el código en el notebook que se entrega, `entrega/unlost.ipynb`, y en `cuadernos/comparar_modelos.ipynb`, la comparación de modelos, que no se entrega |
+| `scripts/exportar_notebook.py` | Junta el código en el notebook que se entrega, `entrega/unlost.ipynb` |
 
 Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](docs/guia.md). Cada decisión, con lo que aprendimos y las pruebas que salieron mal, en [decisiones](docs/decisiones.md).
 
@@ -46,7 +46,8 @@ Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](doc
 | La carta sin sustos | 🟡 Desde el 09/12 la lee Qwen3-VL-4B mirando la foto entera, en la rama `carta-qwen-vl`, y el código decide los colores. Traduce los números de alérgeno con la tabla del reglamento, solo acepta el «no vegetariano» si el ingrediente está escrito en el plato y termina siempre pidiendo que se confirme con el camarero. Hecha con tests y probada en local con Rione 13. Falta probarla en Colab |
 | Cambio del control (`preparar` pasa a ser `control`, 08/12) | ✅ Hecho con tests, probado en Colab el 08/12 y archivado. La frontera entre la cinta y el control va bien |
 | ¿Dónde estoy? (sustituye al álbum del viaje, 08/12) | ✅ Hecho con tests, probado en Colab el 08/12 y archivado, con seis fotos de ejemplo (dos nuestras que no están en internet). Acierta la zona en cinco, de 0,2 a 2,2 km, y manda Brașov a Italia sin dudar, que queda como límite. Con cuatro opciones la prueba a ciegas baja a 1 de 5 |
-| Tu maleta en la cinta y el control de seguridad | En sus ramas, `f3-cinta` y `f2-control` |
+| El control de seguridad | ✅ Hecho con tests, probado en Colab el 09/12 y archivado, con tres fotos de una bandeja nuestra. Antes nombra los 7 objetos, sin las llaves dice «Te faltan las llaves y el mando del coche» y con todo «Lo tienes todo». Los umbrales salen de una sola bandeja y quedan como límite |
+| Tu maleta en la cinta | En su rama, `f3-cinta` |
 
 ## Autores
 

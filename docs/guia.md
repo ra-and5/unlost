@@ -26,7 +26,7 @@ Tendrá **cuatro funcionalidades, dos cada uno** (elegidas el 04/12):
 |---|---|---|
 | **La carta sin sustos** | Miras una carta en otro idioma y te marca cada plato en verde, amarillo o rojo según tus alergias, tu dieta y tu presupuesto | Qwen3-VL lee la foto + reglas en código + LLM |
 | **Tu maleta en la cinta** | En la cinta de equipajes, te avisa cuando sale tu maleta. Con **vídeo** | OWL + CLIP |
-| **El control de seguridad** | Miras la bandeja al dejarla en el escáner y al recogerla, y te dice si falta algo | OWLv2 (detector de vocabulario abierto), por texto y por imagen |
+| **El control de seguridad** | Miras la bandeja al dejarla en el escáner y al recogerla, y te dice si falta algo | OWLv2 (dónde hay objetos), CLIP (qué es cada uno) y DINOv2 (si es el mismo antes y después) |
 | **¿Dónde estoy?** | Haces una foto de lo que tienes delante y te dice la ciudad y el barrio en un mapa, sin GPS. Sustituye al álbum del viaje desde el 08/12 | GeoCLIP |
 
 **Ninguna está hecha todavía.** Lo que hay es **la base** que todas necesitan.
@@ -215,7 +215,7 @@ En la defensa se dice en una frase, «no le pedimos que conteste, miramos qué p
 | Ninguna | «Eso no lo sé hacer. Puedo decirte qué puedes comer de una carta, avisarte cuando salga tu maleta en la cinta, mirar que no te dejes nada en la bandeja del control y decirte dónde estás.» |
 | Duda entre dos funcionalidades | «No estoy seguro de lo que me pides. ¿Quieres que mire si ya sale tu maleta o que mire si está todo en tu bandeja?» |
 | Duda entre una funcionalidad y «ninguna» | «No estoy seguro de lo que me pides. ¿Quieres que te diga dónde estás?» Solo ofrece la que tiene sentido, no una tercera que casi no puntúa |
-| Cinta o control | Una confirmación corta («Vale, miro tu bandeja.»). **Es provisional** hasta que cada funcionalidad exista en su rama. La carta y dónde estoy ya contestan con lo que ven |
+| Cinta | Una confirmación corta («Vale, miro la cinta hasta que salga tu maleta.»). **Es provisional** hasta que la cinta exista en su rama. La carta, dónde estoy y el control ya contestan con lo que ven |
 
 ### `registro.py`, dejar rastro de todo
 
@@ -344,7 +344,8 @@ Para ser conscientes de dónde estamos de verdad.
 | Usar la imagen | 🟡 La base elige solo por la frase. La carta ya lee la foto en `f1-carta` |
 | **La carta sin sustos** | 🟡 **Desde el 09/12 la lee Qwen3-VL (`carta-qwen-vl`), hecha con tests.** Probado en local con Rione 13. Falta probarla en Colab con la T4 (5.1) |
 | **¿Dónde estoy?** | ✅ **Hecha con tests, probada en Colab el 08/12 y archivada el 09/12**, con sus audios y sus seis fotos. Acierta la zona en cinco de seis. Brașov cae en Italia sin dudar y la prueba a ciegas baja a 1 de 5, los dos como límites |
-| **La cinta y el control** | 🟡 En sus ramas (`f3-cinta` y `f2-control`), de Nikolas |
+| **El control de seguridad** | ✅ **Hecho con tests, probado en Colab el 09/12 y archivado el 09/12**, con sus audios y tres fotos de una bandeja nuestra. Las cuatro fotos dieron lo esperado. Los umbrales salen de una sola bandeja, como límite |
+| **La cinta** | 🟡 En su rama (`f3-cinta`), de Nikolas |
 
 ### Lo que dijo el profesor en la S2 (03/12)
 
