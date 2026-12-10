@@ -156,18 +156,16 @@ LIMITES_CARTA = (
     "reglamento. Una carta que use otro orden saldría mal."
 )
 
-# Límites conocidos del clasificador, que vienen del cambio común en main y no
-# se tocan en la rama de la carta.
-LIMITE_CLASIFICADOR_DEMO = (
-    "**Límite conocido del clasificador.** El criterio 6, «Mira mi maleta», sale cinta con seguridad 1,00 "
-    "en vez de duda entre la cinta y el control. Un LLM pequeño puede equivocarse con mucha seguridad, y el "
-    "umbral solo frena los errores con poca. No ajustamos la pregunta al caso que se evalúa. Se arreglaría "
-    "mirando la foto (la cinta o la bandeja), y queda apuntado en el registro con sus números."
+# Lo que hay que saber del clasificador al ver la demo y la prueba a ciegas.
+NOTA_CLASIFICADOR_DEMO = (
+    "**Sin la cinta.** Desde el 10/12 Unlost elige entre la carta, el control y dónde estoy. «¿Ya sale mi "
+    "maleta?» (criterio 2) y «Mira mi maleta» (criterio 6) son cosas que Unlost no hace, así que tienen que "
+    "salir ninguna y contestar «Eso no lo sé hacer»."
 )
 LIMITE_CLASIFICADOR_CIEGAS = (
-    "**Límite conocido del clasificador.** En Colab el 08/12, con carta, cinta, control y donde, la prueba "
+    "**Límite conocido del clasificador.** En Colab el 08/12, cuando todavía estaba la cinta, la prueba "
     "a ciegas bajó de 3 de 5 a 1 de 5. libre_2 («Me están choriendo») sale carta en vez de ninguna. libre_3, "
-    "libre_4 («¿Eres del Barça o del Madrid?») y libre_5 salen duda, y libre_5 esperaba carta. Con cuatro "
+    "libre_4 («¿Eres del Barça o del Madrid?») y libre_5 salen duda, y libre_5 esperaba carta. Con más "
     "opciones el modelo de 1,5B duda más. Cuando duda, Unlost pregunta y no hace nada por su cuenta, que "
     "es el fallo seguro. No retocamos los ejemplos de la pregunta para que salga la prueba."
 )
@@ -416,7 +414,7 @@ def construir_notebook(raiz: Path = RAIZ) -> dict:
             "Un ejemplo por criterio de aceptación de elegir funcionalidad. Los audios están en "
             "`ejemplos/`. Si no están en Colab, la celda siguiente pide subirlos. "
             "Cada respuesta hablada queda en `salidas/` con el nombre de su audio.\n\n"
-            + LIMITE_CLASIFICADOR_DEMO
+            + NOTA_CLASIFICADOR_DEMO
         )
     )
     celdas.append(celda_codigo(SUBIR_EJEMPLOS))

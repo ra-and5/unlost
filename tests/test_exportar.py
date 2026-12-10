@@ -13,7 +13,7 @@ from exportar_notebook import (
     LECTURA_CON_QWEN_VL,
     LIMITES_CARTA,
     LIMITE_CLASIFICADOR_CIEGAS,
-    LIMITE_CLASIFICADOR_DEMO,
+    NOTA_CLASIFICADOR_DEMO,
     RESULTADO_COMPARACION,
     EJEMPLOS,
     LIBRES,
@@ -101,7 +101,7 @@ def test_hay_un_ejemplo_por_criterio_del_1_al_7_y_el_10():
 
 
 def test_cada_funcionalidad_tiene_su_ejemplo():
-    assert {e["esperado"] for e in ejemplos()} >= {"carta", "cinta", "control", "donde"}
+    assert {e["esperado"] for e in ejemplos()} >= {"carta", "control", "donde", "ninguna"}
 
 
 def test_ya_no_quedan_ejemplos_del_timo():
@@ -111,10 +111,12 @@ def test_ya_no_quedan_ejemplos_del_timo():
     assert not audios & {"c2_me_estan_timando.wav", "c2_pagando_de_mas.wav", "c6_merece_la_pena.wav"}
 
 
-def test_criterio_6_duda_entre_cinta_y_control():
-    (criterio_6,) = [e for e in ejemplos() if e["criterio"] == 6]
-    assert criterio_6["frase"] == "Mira mi maleta"
-    assert criterio_6["esperado"] == "duda"
+def test_criterios_2_y_6_de_la_maleta_son_ninguna():
+    # La cinta salió el 10/12, tras la S3.
+    for criterio, frase in ((2, "¿Ya sale mi maleta?"), (6, "Mira mi maleta")):
+        (ejemplo,) = [e for e in ejemplos() if e["criterio"] == criterio]
+        assert ejemplo["frase"] == frase
+        assert ejemplo["esperado"] == "ninguna"
 
 
 def test_cada_ejemplo_tiene_perfil_y_eleccion_validos():
@@ -149,8 +151,8 @@ def test_la_celda_pasa_la_imagen_solo_si_el_ejemplo_la_tiene():
     assert llamada_ver_ejemplo("ejemplos/c1.wav", "lucia", "carta") == (
         "ver_ejemplo('ejemplos/c1.wav', 'lucia', esperado='carta')"
     )
-    assert llamada_ver_ejemplo("ejemplos/c2.wav", "lucia", "cinta", "ejemplos/cinta.mp4") == (
-        "ver_ejemplo('ejemplos/c2.wav', 'lucia', esperado='cinta', imagen='ejemplos/cinta.mp4')"
+    assert llamada_ver_ejemplo("ejemplos/c10.wav", "lucia", "donde", "ejemplos/paseo.mp4") == (
+        "ver_ejemplo('ejemplos/c10.wav', 'lucia', esperado='donde', imagen='ejemplos/paseo.mp4')"
     )
 
 
@@ -427,7 +429,7 @@ def test_los_limites_del_clasificador_van_en_el_texto_del_cuaderno(tmp_path):
     textos = ["".join(c["source"]) for c in leer_notebook(tmp_path)["cells"] if c["cell_type"] == "markdown"]
     demo = next(t for t in textos if t.startswith("## Demo"))
     ciegas = next(t for t in textos if t.startswith("## Prueba a ciegas"))
-    assert LIMITE_CLASIFICADOR_DEMO in demo and "Mira mi maleta" in LIMITE_CLASIFICADOR_DEMO
+    assert NOTA_CLASIFICADOR_DEMO in demo and "Mira mi maleta" in NOTA_CLASIFICADOR_DEMO
     assert LIMITE_CLASIFICADOR_CIEGAS in ciegas and "libre_2" in LIMITE_CLASIFICADOR_CIEGAS
 
 
