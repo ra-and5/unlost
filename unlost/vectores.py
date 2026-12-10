@@ -1,12 +1,12 @@
 """CLIP y DINOv2 convierten una imagen (o un texto, en CLIP) en una lista de
 números. Dos cosas parecidas dan listas parecidas, y eso se mide con
 `parecido`. CLIP sirve para decir qué es un objeto y DINOv2 para decir si dos
-fotos son del mismo objeto. Lo usan el control de seguridad y la cinta."""
+fotos son del mismo objeto. Lo usa el control de seguridad."""
 
 import math
 
 # CLIP compara imágenes con textos, así que sirve para poner nombre a un
-# recorte. Es el mismo que se usa en la cinta para la descripción de la maleta.
+# recorte.
 MODELO_CLIP = "openai/clip-vit-base-patch32"
 # DINOv2 solo mira imágenes y se fija más en los detalles. En la prueba de
 # Colab del 09/12 separó mejor que CLIP un objeto que está de uno que falta.

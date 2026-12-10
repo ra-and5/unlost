@@ -4,22 +4,18 @@ el código decide con un umbral."""
 import math
 from dataclasses import dataclass
 
-FUNCIONALIDADES = ("carta", "cinta", "control", "donde")
+FUNCIONALIDADES = ("carta", "control", "donde")
 OPCIONES = FUNCIONALIDADES + ("ninguna",)
 
 MODELO_LLM = "Qwen/Qwen2.5-1.5B-Instruct"
 
-# Ejemplos resueltos que van en la pregunta (few-shot). Marcan las dos
-# fronteras que más fallaban en Colab. Cinta y control son las dos del
-# aeropuerto y se separan por el sitio (la cinta de equipajes o la bandeja del
-# escáner en el control de seguridad). Ninguna y carta hablan las dos de comer y se separan por si
-# el viajero tiene una carta delante. Son frases distintas de las de la demo y
+# Ejemplos resueltos que van en la pregunta (few-shot), dos por opción. Marcan
+# la frontera que más fallaba en Colab: ninguna y carta hablan las dos de comer
+# y se separan por si el viajero tiene una carta delante. Son frases distintas de las de la demo y
 # de la prueba a ciegas, para no darle al LLM la respuesta de lo que se evalúa.
 EJEMPLOS_PREGUNTA = (
     ("¿Cuál de estos platos no lleva lactosa?", "carta"),
     ("Which of these dishes is vegetarian?", "carta"),
-    ("Estoy en el aeropuerto y todavía no veo mi maleta", "cinta"),
-    ("I'm at baggage claim, can you spot my bag?", "cinta"),
     ("Acabo de pasar el escáner, ¿sigue todo en mi bandeja?", "control"),
     ("I'm going through security, did I leave anything in the tray?", "control"),
     ("¿Sabes en qué parte de la ciudad estoy?", "donde"),
@@ -29,22 +25,18 @@ EJEMPLOS_PREGUNTA = (
 )
 
 # La pregunta cerrada que se le hace al LLM. La frase del viajero va aparte,
-# como mensaje del usuario, y puede venir en cualquier idioma. La cinta y el
-# control se separan por dónde está el viajero en el aeropuerto (esperando su
-# maleta en la cinta o en el control de seguridad con la bandeja del escáner).
+# como mensaje del usuario, y puede venir en cualquier idioma.
 PREGUNTA = (
     "Eres el clasificador de Unlost, un asistente de viaje. "
     "Lee lo que pide el viajero y di qué funcionalidad necesita.\n"
     "- carta: quiere saber qué puede comer o pedir de una carta o un menú.\n"
-    "- cinta: está en el aeropuerto esperando su equipaje en la cinta y quiere "
-    "saber si ya sale su maleta.\n"
     "- control: está en el control de seguridad del aeropuerto y quiere saber "
     "si sigue en la bandeja del escáner todo lo que dejó.\n"
     "- donde: quiere saber en qué sitio o en qué zona de la ciudad está a partir de lo que ve.\n"
     "- ninguna: pide otra cosa.\n"
     "Ejemplos:\n"
     + "".join(f"«{frase}» → {opcion}\n" for frase, opcion in EJEMPLOS_PREGUNTA)
-    + "Responde solo con una palabra: carta, cinta, control, donde o ninguna."
+    + "Responde solo con una palabra: carta, control, donde o ninguna."
 )
 
 _llm = None  # (tokenizador, modelo), se carga la primera vez que hace falta y lo comparte la carta
@@ -108,7 +100,7 @@ UMBRAL = 0.7
 
 @dataclass
 class Decision:
-    eleccion: str              # carta, cinta, control, donde, ninguna o duda
+    eleccion: str              # carta, control, donde, ninguna o duda
     motivo: str                # por qué, en una frase, para el registro
     candidatas: tuple = ()     # si es duda, las funcionalidades por las que pregunta (una o dos)
 
@@ -119,20 +111,17 @@ MENSAJES = {
     "es": {
         "ninguna": (
             "Eso no lo sé hacer. Puedo decirte qué puedes comer de una carta, "
-            "avisarte cuando salga tu maleta en la cinta, "
             "mirar que no te dejes nada en la bandeja del control y decirte dónde estás."
         ),
         "duda": "No estoy seguro de lo que me pides. ¿Quieres que {} o que {}?",
         "duda_una": "No estoy seguro de lo que me pides. ¿Quieres que {}?",
         "que_quiere": {
             "carta": "mire qué puedes comer",
-            "cinta": "mire si ya sale tu maleta",
             "control": "mire si está todo en tu bandeja",
             "donde": "te diga dónde estás",
         },
         "confirmacion": {
             "carta": "Vale, miro la carta.",
-            "cinta": "Vale, miro la cinta hasta que salga tu maleta.",
             "control": "Vale, miro tu bandeja.",
             "donde": "Vale, miro dónde estás.",
         },
@@ -140,20 +129,17 @@ MENSAJES = {
     "en": {
         "ninguna": (
             "I can't do that. I can tell you what you can eat from a menu, "
-            "let you know when your suitcase comes out on the belt, "
             "make sure you don't leave anything in the security tray and tell you where you are."
         ),
         "duda": "I'm not sure what you're asking. Do you want me to {} or to {}?",
         "duda_una": "I'm not sure what you're asking. Do you want me to {}?",
         "que_quiere": {
             "carta": "check what you can eat",
-            "cinta": "check whether your suitcase is out yet",
             "control": "check that everything is in your tray",
             "donde": "tell you where you are",
         },
         "confirmacion": {
             "carta": "OK, let me check the menu.",
-            "cinta": "OK, let me watch the belt until your suitcase comes out.",
             "control": "OK, let me check your tray.",
             "donde": "OK, let me check where you are.",
         },

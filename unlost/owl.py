@@ -1,6 +1,6 @@
 """OWLv2, el detector de vocabulario abierto. Dice dónde hay objetos en una
-foto a partir de una lista de textos («a wallet», «a suitcase»). Lo usan el
-control de seguridad y la cinta. Qué es cada objeto lo dice CLIP y si dos
+foto a partir de una lista de textos («a wallet», «a suitcase»). Lo usa el
+control de seguridad. Qué es cada objeto lo dice CLIP y si dos
 objetos son el mismo lo dice DINOv2, los dos en vectores.py."""
 
 from dataclasses import dataclass

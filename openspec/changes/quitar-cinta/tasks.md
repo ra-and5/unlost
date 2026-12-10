@@ -2,7 +2,7 @@
 
 ## 1. Clasificador
 
-- [ ] 1.1 `unlost/clasificador.py` sin la opción `cinta`: `FUNCIONALIDADES`, las frases resueltas, la pregunta al LLM y los mensajes en `es` y `en` (supuesto 3). Hecho cuando `tests/test_clasificador.py` y `tests/test_asistente.py` pasan sin `cinta` y «no lo sé hacer» recuerda tres cosas.
+- [x] 1.1 `unlost/clasificador.py` sin la opción `cinta`: `FUNCIONALIDADES`, las frases resueltas, la pregunta al LLM y los mensajes en `es` y `en` (supuesto 3). Hecho cuando `tests/test_clasificador.py` y `tests/test_asistente.py` pasan sin `cinta` y «no lo sé hacer» recuerda tres cosas.
 
 ## 2. Ejemplos, notebook y documentación
 
