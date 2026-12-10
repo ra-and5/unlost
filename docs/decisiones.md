@@ -144,8 +144,12 @@ Lo que dijo el profesor está en la [guía](guia.md), sección 6.
 
 ## Sin la cinta (`quitar-cinta`, Rares)
 
+Detalle en [`design.md`](../openspec/changes/quitar-cinta/design.md).
+
 | Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
 |---|---|---|---|---|
+| 10/12 | Se quitan las dos frases resueltas de la cinta y no se ponen otras | Añadir una frase de equipaje que fuera ninguna sería escribir la pregunta pensando en los criterios 2 y 6, es decir, ajustarla a lo que se evalúa | | Decisión 1 |
+| 10/12 | Los criterios 2 («¿Ya sale mi maleta?») y 6 («Mira mi maleta») esperan ninguna | Unlost ya no mira la cinta. El criterio 6 deja de ser el ejemplo de duda, que sigue cubierta por la charla del Barça y la duda con ninguna | El límite de c6 (cinta con 1,00) desaparece. Riesgo: «Mira mi maleta» puede salir control, porque la maleta de cabina pasa por el escáner. Se mira en Colab | Decisión 2 |
 
 ## ¿Dónde estoy? con vídeo (`donde-video`, Rares)
 

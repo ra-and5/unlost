@@ -133,7 +133,7 @@ unlost/
 
 > Como viajero, quiero que Unlost entienda qué le pido para no tener que buscar cada función ni hablarle con palabras exactas.
 
-Tiene 10 criterios de aceptación (están en `openspec/specs/`). En resumen, que Unlost elija bien entre la carta, la cinta, el control de seguridad y dónde estoy, también en inglés, que diga «eso no lo sé hacer» cuando no toca, que pregunte cuando la frase vale para dos cosas, que oiga y hable en tu idioma y que deje registro de todo.
+Tiene 10 criterios de aceptación (están en `openspec/specs/`). En resumen, que Unlost elija bien entre la carta, el control de seguridad y dónde estoy, también en inglés, que diga «eso no lo sé hacer» cuando no toca, que pregunte cuando la frase vale para dos cosas, que oiga y hable en tu idioma y que deje registro de todo.
 
 ### El recorrido de una petición
 
@@ -230,17 +230,17 @@ Para la demo hay **dos viajeros inventados**, a propósito muy distintos. Con la
 
 Esto es **la lógica del medio** de la base. Va en dos pasos, y la idea clave es que **el LLM interpreta y el código decide**.
 
-**Paso 1, el LLM puntúa.** A un LLM pequeño (**Qwen2.5-1.5B-Instruct**) se le hace una pregunta cerrada, «¿qué pide el viajero? carta, cinta, control, donde o ninguna», con la frase del viajero. **No le dejamos escribir la respuesta.** Miramos cuánto espera el modelo el primer trozo (*token*) de cada una de las cinco palabras como respuesta (eso es la *log-probabilidad*) y lo convertimos en porcentajes que suman 100 % (eso es el *softmax*).
+**Paso 1, el LLM puntúa.** A un LLM pequeño (**Qwen2.5-1.5B-Instruct**) se le hace una pregunta cerrada, «¿qué pide el viajero? carta, control, donde o ninguna», con la frase del viajero. **No le dejamos escribir la respuesta.** Miramos cuánto espera el modelo el primer trozo (*token*) de cada una de las cuatro palabras como respuesta (eso es la *log-probabilidad*) y lo convertimos en porcentajes que suman 100 % (eso es el *softmax*).
 
 **Por qué solo el primer token.** Al principio sumábamos los de toda la palabra. Para Qwen, `album`, otra opción de entonces, es un token y `preparar` eran tres (`pre`, `par`, `ar`), y tras la primera prueba en Colab del 06/12 pensamos que la suma castigaba a las palabras largas. La segunda vuelta lo desmintió. Sumando y con el primer token salieron las mismas seguridades, así que la suma no castigaba a las largas y el fallo venía de otro sitio. Nos quedamos con el primer token porque es más simple. Basta con una sola pasada del modelo en vez de una por opción. Las cinco opciones empiezan por tokens distintos (`cart`, `c`, `control`, `don`, `ning`), así que el primero basta para distinguirlas, y el código avisa si un día dos empiezan igual.
 
-**Ejemplos resueltos (few-shot).** La pregunta lleva diez frases ya resueltas, dos por opción (una en español y otra en inglés), que están en `EJEMPLOS_PREGUNTA`. Enseñan al modelo las dos fronteras que más fallaban. «Estoy en el aeropuerto y todavía no veo mi maleta» es cinta y «Acabo de pasar el escáner, ¿sigue todo en mi bandeja?» es control, aunque las dos pasen en el aeropuerto. «¿Dónde puedo cenar cerca del hotel?» es ninguna y «¿Cuál de estos platos no lleva lactosa?» es carta, aunque las dos hablen de comer. Ninguna es una frase de la demo ni de la prueba a ciegas, y un test lo comprueba, porque si no le estaríamos dando al modelo la respuesta de lo que evaluamos.
+**Ejemplos resueltos (few-shot).** La pregunta lleva ocho frases ya resueltas, dos por opción (una en español y otra en inglés), que están en `EJEMPLOS_PREGUNTA`. Enseñan al modelo la frontera que más fallaba. «¿Dónde puedo cenar cerca del hotel?» es ninguna y «¿Cuál de estos platos no lleva lactosa?» es carta, aunque las dos hablen de comer. Ninguna es una frase de la demo ni de la prueba a ciegas, y un test lo comprueba, porque si no le estaríamos dando al modelo la respuesta de lo que evaluamos.
 
 ```
-"¿qué puedo comer aquí?"  →  carta 90 %   cinta 3 %   control 3 %   donde 2 %   ninguna 2 %
+"¿qué puedo comer aquí?"  →  carta 92 %   control 3 %   donde 3 %   ninguna 2 %
 ```
 
-**Por qué esas palabras.** El LLM puntúa la palabra de cada opción, así que cada una es corta y distinta. `control` es un solo token y no empieza como ninguna otra. La pregunta separa la cinta y el control por dónde estás en el aeropuerto, no por la palabra. La cinta es esperar el equipaje facturado, y el control es la bandeja del escáner. La maleta de cabina también pasa por el escáner, así que «mira mi maleta» (criterio 6) tiene que dudar entre las dos.
+**Por qué esas palabras.** El LLM puntúa la palabra de cada opción, así que cada una es corta y distinta. `control` es un solo token y no empieza como ninguna otra. Hasta el 10/12 había también `cinta`, y la pregunta la separaba del control por dónde estás en el aeropuerto. Sin la cinta, «¿Ya sale mi maleta?» (criterio 2) y «Mira mi maleta» (criterio 6) son cosas que Unlost no hace y tienen que salir ninguna.
 
 En la defensa se dice en una frase, «no le pedimos que conteste, miramos qué palabra cree el modelo que va detrás».
 
@@ -257,7 +257,7 @@ En la defensa se dice en una frase, «no le pedimos que conteste, miramos qué p
 | Regla | Qué pasa | Ejemplo |
 |---|---|---|
 | La primera no llega a **0,7** (umbral) | **Duda**. No se fía y pregunta | ninguna 59 %, donde 40 % |
-| Si no | Elige la primera, que puede ser **carta, cinta, control, donde o ninguna** | carta 90 % |
+| Si no | Elige la primera, que puede ser **carta, control, donde o ninguna** | carta 90 % |
 
 **Por qué el umbral es 0,7.** Se ajustó con datos en Colab. Empezó en 0,5, y en la prueba a ciegas «¿Eres del Barça o del Madrid?» salió carta con 0,504, cuando el acierto más flojo dio 0,81. Con 0,7 pasan todos los aciertos y se frena ese caso. Antes había también un margen, lo mínimo que la primera tenía que sacarle a la segunda, pero con un umbral de 0,7 no decidía nada (los porcentajes suman 1) y se quitó.
 
@@ -265,10 +265,9 @@ En la defensa se dice en una frase, «no le pedimos que conteste, miramos qué p
 
 | Caso | Lo que dice (Lucía) |
 |---|---|
-| Ninguna | «Eso no lo sé hacer. Puedo decirte qué puedes comer de una carta, avisarte cuando salga tu maleta en la cinta, mirar que no te dejes nada en la bandeja del control y decirte dónde estás.» |
+| Ninguna | «Eso no lo sé hacer. Puedo decirte qué puedes comer de una carta, mirar que no te dejes nada en la bandeja del control y decirte dónde estás.» |
 | Duda entre dos funcionalidades | «No estoy seguro de lo que me pides. ¿Quieres que mire si ya sale tu maleta o que mire si está todo en tu bandeja?» |
 | Duda entre una funcionalidad y «ninguna» | «No estoy seguro de lo que me pides. ¿Quieres que te diga dónde estás?» Solo ofrece la que tiene sentido, no una tercera que casi no puntúa |
-| Cinta | Una confirmación corta («Vale, miro la cinta hasta que salga tu maleta.»). Desaparece con la rama `quitar-cinta` (10/12). La carta, dónde estoy y el control ya contestan con lo que ven |
 
 ### `registro.py`, dejar rastro de todo
 
@@ -277,7 +276,7 @@ Cada petición añade una línea a `registro.jsonl`.
 ```json
 {"fecha": "2026-12-06T18:20:05", "audio": "ejemplos/c5_que_tiempo_hace.wav", "imagen": null,
  "oido": "¿Qué tiempo hace mañana?", "idioma": "es", "eleccion": "ninguna",
- "seguridades": {"carta": 0.04, "cinta": 0.04, "control": 0.04, "donde": 0.03, "ninguna": 0.85},
+ "seguridades": {"carta": 0.05, "control": 0.05, "donde": 0.05, "ninguna": 0.85},
  "modelos": {"transcripcion": "whisper-small", "clasificacion": "Qwen/Qwen2.5-1.5B-Instruct", "voz": "gTTS"},
  "motivo": "ninguna con 0.85, por encima del umbral 0.7",
  "respuesta": "Eso no lo sé hacer. ...", "audio_respuesta": "salidas/c5_que_tiempo_hace.mp3", "error_voz": null}
@@ -416,13 +415,13 @@ Los criterios están en `openspec/specs/control/`. Las piezas son `owl.py` y `ve
 | | Estado |
 |---|---|
 | Base (perfil, decisión, mensajes, registro, notebook) | ✅ Hecha, con tests y probada en Colab |
-| El clasificador con las cuatro | ✅ 8 de 9 criterios. Con cuatro opciones la prueba a ciegas baja a 1 de 5, y las que fallan salen duda, que es el fallo seguro |
+| El clasificador | 🟡 Sin la cinta desde `quitar-cinta` (10/12), pendiente de probar en Colab. Con la cinta (08/12) dio 8 de 9 criterios y 1 de 5 a ciegas, y las que fallaban salían duda, que es el fallo seguro |
 | **La carta sin sustos** | ✅ Con Qwen3-VL, probada en Colab el 09/12. 6 de 7 en la carta preparada, con los Carciofi alla giudia en gris como límite |
 | **¿Dónde estoy?** | ✅ Probada en Colab el 08/12. Acierta la zona en cinco de seis fotos. Brașov cae en Italia sin dudar, como límite |
 | **El control de seguridad** | ✅ Probado en Colab el 09/12. Los cuatro casos (tres fotos) dieron lo esperado. Los umbrales salen de una sola bandeja, como límite |
 | ~~La cinta~~ | ❌ Fuera desde la S3 (10/12). Su rama solo tenía la propuesta de OpenSpec |
 
-**Límite conocido, c6.** «Mira mi maleta» da cinta con 1,00 en vez de duda. Un LLM pequeño puede equivocarse con mucha seguridad. El umbral solo frena los errores con poca seguridad, así que este pasa, pero queda en el registro con sus números. No se ajustó la pregunta para que pase, porque sería ajustarla a lo que se evalúa.
+**El límite de c6 ya no existe.** «Mira mi maleta» daba cinta con 1,00 en vez de duda. Sin la cinta, tiene que salir ninguna (10/12).
 
 ### Lo que dijo el profesor en la S2 (03/12)
 
@@ -515,8 +514,8 @@ Preguntas que puede hacer el profesor, y la idea de la respuesta.
 |---|---|
 | ¿Dónde está la lógica del medio? | En decidir qué pide el viajero. El LLM da un porcentaje a cada opción y nuestro código decide con un umbral. Si no está claro, pregunta en vez de adivinar |
 | ¿Por qué no palabras clave? | No generalizan a otras formas de pedirlo, a otros idiomas ni a las erratas de Whisper |
-| ¿Cómo sacas la seguridad del LLM? | No le dejo escribir. Miro la probabilidad que da al primer token de cada palabra (carta, cinta, control, donde, ninguna) y las paso a porcentajes con softmax. Solo el primero, porque da lo mismo que sumarlos todos y basta con una pasada del modelo |
-| ¿Cómo distingue la cinta del control? | Por dónde está el viajero según la pregunta al LLM (esperando el equipaje en la cinta o en el control de seguridad con la bandeja), no por palabras sueltas. Si la frase vale para las dos, pregunta |
+| ¿Cómo sacas la seguridad del LLM? | No le dejo escribir. Miro la probabilidad que da al primer token de cada palabra (carta, control, donde, ninguna) y las paso a porcentajes con softmax. Solo el primero, porque da lo mismo que sumarlos todos y basta con una pasada del modelo |
+| ¿Por qué quitasteis la cinta? | El profesor de la S3 prefería tres funcionalidades muy distintas y bien hechas, y la cinta era otra vez OWLv2 + CLIP, como el control. El vídeo pasó a ¿dónde estoy? |
 | ¿Y si el LLM se equivoca? | Si duda, el umbral lo convierte en una pregunta al viajero. Y todo queda en el registro con sus números |
 | ¿Por qué umbral 0,7? | Lo ajustamos con datos. Con 0,5, «¿Eres del Barça o del Madrid?» salía carta con 0,504, y el acierto más flojo daba 0,81 |
 | ¿Por qué Whisper con idioma? | Sin idioma transcribió español como hebreo. El idioma sale del perfil |

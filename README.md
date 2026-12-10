@@ -41,12 +41,12 @@ Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](doc
 |---|---|
 | Reglas del proyecto y flujo de trabajo | ✅ |
 | Base (perfil, elegir funcionalidad, voz, registro y notebook de entrega) | ✅ Hecha, con tests y probada en Colab |
-| Cambio común (el clasificador elige entre las cuatro, hoy `carta`, `cinta`, `control` y `donde`; `atender` recibe la imagen de las gafas y cada respuesta queda en `salidas/`) | ✅ Hecho con tests, probado en Colab y archivado, con 8 de 9 criterios y 3 de 5 a ciegas. «Mira mi maleta» sale cinta en vez de duda y queda como límite conocido |
+| Cambio común (el clasificador elegía entre cuatro; desde el 10/12, `carta`, `control` y `donde`; `atender` recibe la imagen de las gafas y cada respuesta queda en `salidas/`) | ✅ Hecho con tests, probado en Colab y archivado, con 8 de 9 criterios y 3 de 5 a ciegas. «Mira mi maleta» sale cinta en vez de duda y queda como límite conocido |
 | La carta sin sustos | ✅ Desde el 09/12 la lee Qwen3-VL-4B mirando la foto entera, y el código decide los colores. Traduce los números de alérgeno con la tabla del reglamento, solo acepta el «no vegetariano» si el ingrediente está escrito en el plato y termina siempre pidiendo que se confirme con el camarero. Hecha con tests y probada en Colab el 09/12 y archivada, con 6 de 7 en la carta preparada (los Carciofi alla giudia salen grises porque no leyó su número) y Rione 13 cortado en 55 platos |
-| Cambio del control (`preparar` pasa a ser `control`, 08/12) | ✅ Hecho con tests, probado en Colab el 08/12 y archivado. La frontera entre la cinta y el control va bien |
+| Cambio del control (`preparar` pasa a ser `control`, 08/12) | ✅ Hecho con tests, probado en Colab el 08/12 y archivado. La frontera con la cinta dejó de hacer falta el 10/12 |
 | ¿Dónde estoy? (sustituye al álbum del viaje, 08/12) | ✅ Hecho con tests, probado en Colab el 08/12 y archivado, con seis fotos de ejemplo (dos nuestras que no están en internet). Acierta la zona en cinco, de 0,2 a 2,2 km, y manda Brașov a Italia sin dudar, que queda como límite. Con cuatro opciones la prueba a ciegas baja a 1 de 5 |
 | El control de seguridad | ✅ Hecho con tests, probado en Colab el 09/12 y archivado, con tres fotos de una bandeja nuestra. Antes nombra los 7 objetos, sin las llaves dice «Te faltan las llaves y el mando del coche» y con todo «Lo tienes todo». Los umbrales salen de una sola bandeja y quedan como límite |
-| Tras la S3 (10/12) | La cinta sale. En marcha: ¿dónde estoy? con vídeo (`donde-video`) y la imagen del plato en la carta (`carta-plato`). El plan está en `docs/guia.md`, sección 8 |
+| Tras la S3 (10/12) | La cinta sale del clasificador (`quitar-cinta`, pendiente de probar en Colab). En marcha: ¿dónde estoy? con vídeo (`donde-video`) y la imagen del plato en la carta (`carta-plato`). El plan está en `docs/guia.md`, sección 8 |
 
 ## Autores
 
