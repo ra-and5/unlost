@@ -15,7 +15,6 @@ Cuando viajas a un país cuyo idioma no conoces, lo difícil no es traducir. Lo 
 | Funcionalidad | Qué le preguntas | Qué te responde |
 |---|---|---|
 | **La carta sin sustos** | "¿Qué puedo pedir?", mirando una carta en cualquier idioma | Cada plato recuadrado en verde, amarillo o rojo según tus alergias, tu dieta y tu presupuesto, en gris con la pregunta para el camarero si la carta no lo aclara, y el precio en tu moneda. Por voz, los platos típicos que puedes comer |
-| **Tu maleta en la cinta** | "¿Ya sale la mía?", mirando la cinta de equipajes | Tu maleta recuadrada en el vídeo en cuanto aparece, y un aviso por voz |
 | **El control de seguridad** | "¿Está todo en la bandeja?", al dejarla en el escáner y al recogerla | Cada objeto de la bandeja en verde si sigue ahí y en rojo si falta, y un aviso por voz de lo que te dejas |
 | **¿Dónde estoy?** | "¿Dónde estoy?", con una foto de lo que tienes delante | La ciudad y el barrio por voz, sacados solo de la foto con GeoCLIP y sin GPS, y un mapa con los 3 puntos más probables. Si esos puntos caen lejos unos de otros, te dice que no está seguro y te pide una foto de algo reconocible |
 
@@ -47,7 +46,7 @@ Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](doc
 | Cambio del control (`preparar` pasa a ser `control`, 08/12) | ✅ Hecho con tests, probado en Colab el 08/12 y archivado. La frontera entre la cinta y el control va bien |
 | ¿Dónde estoy? (sustituye al álbum del viaje, 08/12) | ✅ Hecho con tests, probado en Colab el 08/12 y archivado, con seis fotos de ejemplo (dos nuestras que no están en internet). Acierta la zona en cinco, de 0,2 a 2,2 km, y manda Brașov a Italia sin dudar, que queda como límite. Con cuatro opciones la prueba a ciegas baja a 1 de 5 |
 | El control de seguridad | ✅ Hecho con tests, probado en Colab el 09/12 y archivado, con tres fotos de una bandeja nuestra. Antes nombra los 7 objetos, sin las llaves dice «Te faltan las llaves y el mando del coche» y con todo «Lo tienes todo». Los umbrales salen de una sola bandeja y quedan como límite |
-| Tu maleta en la cinta | En su rama, `f3-cinta` |
+| Tras la S3 (10/12) | La cinta sale. En marcha: ¿dónde estoy? con vídeo (`donde-video`) y la imagen del plato en la carta (`carta-plato`). El plan está en `docs/guia.md`, sección 8 |
 
 ## Autores
 

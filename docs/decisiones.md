@@ -131,3 +131,28 @@ Detalle en [`design.md`](../openspec/changes/archive/2026-12-09-carta-qwen-vl/de
 | 09/12 | La foto entera, sin reducir | En local, con un máximo de 1.600 px de lado, las dos cartas no se redujeron y Rione 13 dio 2.048 tokens de imagen | | Supuesto 6 |
 | 09/12 | ✅ 5.1 en Colab (T4) con la carta, dónde estoy y el control | | Sin errores y todo cabe en la T4. Qwen3-VL-4B carga en 108 s la primera vez y en unos 31 s las demás. Lee la carta preparada en 46-47 s, Rione 13 en 6 min 34 s y 6 min 32 s (cortada las dos veces en los 6.000 tokens, con 55 platos), Da Enzo en 1 min 49 s, Voglia di Pizza en 2 min, Mama Eat en 1 min 18 s y el cartel del metro en 3 s, que pide otra foto | Tarea 5.1 |
 | 09/12 | ❌ La carta preparada da 6 de 7 con Lucía y con Tom, y se da por buena | Los Carciofi alla giudia salen grises porque Qwen3-VL no leyó su «(9)», y sin números la carta «no dice» si lleva gluten | El fallo va hacia el gris y no hacia el verde, así que queda como límite conocido en el cuaderno | Tarea 5.1, decisión 3 |
+
+## Tras la S3 (10/12)
+
+Lo que dijo el profesor está en la [guía](guia.md), sección 6.
+
+| Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
+|---|---|---|---|---|
+| 10/12 | Fuera la cinta: Unlost se queda con tres funcionalidades | El profesor prefiere tres muy distintas y bien hechas antes que cuatro regulares, y veía la cinta como una extensión del control (OWLv2 + CLIP otra vez). Su rama solo tenía la propuesta | Descartados combinarla con el control (más de lo mismo y rehacer lo probado) y seguir con ella (la de más riesgo a 6 días de la entrega) | |
+| 10/12 | El vídeo va en ¿dónde estoy? | Es la única donde el vídeo aporta información (varios ángulos) y no es un adorno. GeoCLIP es ligero y se reusa casi todo `donde.py` | Descartados el control (tres modelos por fotograma, manos que tapan, umbrales que rehacer) y la carta (Qwen3-VL tarda unos 6 min por foto) | |
+| 10/12 | La carta dibuja el plato recomendado con un modelo de difusión, como «imagen orientativa» que nunca decide alérgenos | Lo propuso el profesor: un modelo pequeño de otro tipo (generativo) para que la carta no sea solo un LLM con *prompting* | Descartados traducir con Opus-MT (ya lo hace Qwen3-VL y es básico) y un modelo de audio (no encaja con la carta) | |
+
+## Sin la cinta (`quitar-cinta`, Rares)
+
+| Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
+|---|---|---|---|---|
+
+## ¿Dónde estoy? con vídeo (`donde-video`, Rares)
+
+| Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
+|---|---|---|---|---|
+
+## La imagen del plato (`carta-plato`, Nikolas)
+
+| Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
+|---|---|---|---|---|

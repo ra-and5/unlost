@@ -1,6 +1,6 @@
 # Guía de Unlost
 
-Para Rares y Nikolas. Qué hay hecho, por qué está así, cómo estudiarlo y cómo seguir. Al día el 10/12/2026. En `main` están la base, la carta, ¿dónde estoy? y el control de seguridad, probados juntos en Colab. La cinta sigue en su rama. El porqué de cada decisión y las pruebas que salieron mal están en [`decisiones.md`](decisiones.md).
+Para Rares y Nikolas. Qué hay hecho, por qué está así, cómo estudiarlo y cómo seguir. Al día el 10/12/2026. En `main` están la base, la carta, ¿dónde estoy? y el control de seguridad, probados juntos en Colab. **Tras la S3 (10/12) la cinta sale**: Unlost se queda con tres funcionalidades, ¿dónde estoy? acepta vídeo y la carta dibuja el plato con un modelo generativo. El plan y el reparto están en la [sección 8](#8-cómo-seguir-hasta-la-entrega). El porqué de cada decisión y las pruebas que salieron mal están en [`decisiones.md`](decisiones.md).
 
 ## Índice
 
@@ -11,7 +11,7 @@ Para Rares y Nikolas. Qué hay hecho, por qué está así, cómo estudiarlo y c�
 5. [Cómo funciona, pieza a pieza](#5-cómo-funciona-pieza-a-pieza)
 6. [Dónde estamos](#6-dónde-estamos-1012)
 7. [Cómo estudiarlo (antes de la defensa)](#7-cómo-estudiarlo-antes-de-la-defensa)
-8. [Cómo seguir, paso a paso](#8-cómo-seguir-paso-a-paso)
+8. [Cómo seguir hasta la entrega](#8-cómo-seguir-hasta-la-entrega)
 9. [Glosario](#9-glosario)
 
 ---
@@ -20,16 +20,15 @@ Para Rares y Nikolas. Qué hay hecho, por qué está así, cómo estudiarlo y c�
 
 Unlost es un asistente de viaje para gafas de realidad aumentada. Las gafas le pasan **una imagen** (lo que ves) y **un audio** (lo que pides), y Unlost contesta **por voz** y con **la imagen marcada**. Conoce tu **perfil** (idioma, moneda, alergias, dieta, presupuesto, viaje) y adapta cada respuesta a ti.
 
-Tiene **cuatro funcionalidades, dos cada uno**. Rares, la carta y ¿dónde estoy? Nikolas, el control y la cinta.
+Tiene **tres funcionalidades**. Rares hizo la carta y ¿dónde estoy?, y Nikolas el control. La cuarta, la cinta, salió tras la S3 (10/12) porque el profesor prefiere tres muy distintas y bien hechas.
 
 | Funcionalidad | Ejemplo | Modelo principal |
 |---|---|---|
-| **La carta sin sustos** | Miras una carta en otro idioma y te marca cada plato en verde, amarillo o rojo según tus alergias, tu dieta y tu presupuesto | Qwen3-VL lee la foto + reglas en código + LLM |
-| **Tu maleta en la cinta** | En la cinta de equipajes, te avisa cuando sale tu maleta. Con **vídeo** | OWL + CLIP |
+| **La carta sin sustos** | Miras una carta en otro idioma y te marca cada plato en verde, amarillo o rojo según tus alergias, tu dieta y tu presupuesto | Qwen3-VL lee la foto + reglas en código. **En marcha:** un modelo de difusión dibuja el plato recomendado |
 | **El control de seguridad** | Miras la bandeja al dejarla en el escáner y al recogerla, y te dice si falta algo | OWLv2 (dónde hay objetos), CLIP (qué es cada uno) y DINOv2 (si es el mismo antes y después) |
-| **¿Dónde estoy?** | Haces una foto de lo que tienes delante y te dice la ciudad y el barrio en un mapa, sin GPS. Sustituye al álbum del viaje desde el 08/12 | GeoCLIP |
+| **¿Dónde estoy?** | Haces una foto de lo que tienes delante y te dice la ciudad y el barrio en un mapa, sin GPS. Sustituye al álbum del viaje desde el 08/12 | GeoCLIP. **En marcha:** también con un vídeo corto, fotograma a fotograma |
 
-**Tres están en `main`**, probadas en Colab: la carta, ¿dónde estoy? y el control. **La cinta está en su rama** (`f3-cinta`). Debajo de todas está **la base**, que oye, decide qué pides, contesta y lo apunta todo.
+**Las tres están en `main`**, probadas en Colab. Lo que está en marcha va en sus ramas (sección 8). Debajo de todas está **la base**, que oye, decide qué pides, contesta y lo apunta todo.
 
 ---
 
@@ -84,7 +83,7 @@ Archivar el cambio (las specs pasan a openspec/specs/, "lo que Unlost ya hace")
 
 ### Cada decisión, en `docs/decisiones.md`
 
-El detalle de cada decisión (alternativas, riesgos y supuestos) está en el `design.md` de su cambio. Para la presentación y la defensa hay un archivo común, `docs/decisiones.md`, con una fila por decisión: fecha, qué se decidió, por qué, lo que aprendimos y el enlace a su `design.md`. Las pruebas que salieron mal también entran. **Al unir cada rama a `main`, quien la ha hecho resume ahí sus decisiones.** Rares lo hace con la carta y ¿dónde estoy?, y Nikolas con el control y la cinta.
+El detalle de cada decisión (alternativas, riesgos y supuestos) está en el `design.md` de su cambio. Para la presentación y la defensa hay un archivo común, `docs/decisiones.md`, con una fila por decisión: fecha, qué se decidió, por qué, lo que aprendimos y el enlace a su `design.md`. Las pruebas que salieron mal también entran. **Al unir cada rama a `main`, quien la ha hecho resume ahí sus decisiones.** Cada uno, en la sección de su rama.
 
 ### Los tests usan modelos de mentira
 
@@ -106,7 +105,7 @@ unlost/
 │   ├── lectura_carta.py        lee la foto con Qwen3-VL y decide lo que dice cada plato (números del reglamento, dieta, cajas)
 │   ├── imagen.py               pintar los recuadros de la foto de salida
 │   ├── donde.py                ¿dónde estoy?: GeoCLIP, la duda por distancia, Nominatim y el mapa
-│   ├── owl.py                  OWLv2, dónde hay objetos en la foto (lo usan el control y la cinta)
+│   ├── owl.py                  OWLv2, dónde hay objetos en la foto (lo usa el control)
 │   ├── vectores.py             CLIP y DINOv2, una lista de números por imagen para compararlas
 │   ├── control.py              el control: emparejar la bandeja de antes y la de después, colores y frases
 │   └── asistente.py            junta todo en una sola función, atender()
@@ -167,7 +166,6 @@ flowchart LR
         C["<b>La carta</b><br/>Qwen3-VL-4B copia platos, precios y números<br/>→ código: reglamento UE + perfil = color"]
         G["<b>¿Dónde estoy?</b><br/>GeoCLIP da 3 puntos<br/>→ código: a más de 25 km, duda<br/>→ Nominatim pone el nombre"]
         K["<b>El control</b><br/>OWLv2 → CLIP → DINOv2<br/>→ código: verde desde 0,45, rojo bajo 0,35"]
-        T["<b>La cinta</b> (en su rama)<br/>OWLv2 + CLIP en cada fotograma<br/>→ código: varios seguidos, es la tuya"]
     end
 
     D["Pregunta al viajero<br/>o «eso no lo sé hacer»"]
@@ -179,7 +177,7 @@ flowchart LR
     P --> base
     P --> funcs
     F --> funcs
-    U -- "carta, donde,<br/>control o cinta" --> funcs
+    U -- "carta, donde<br/>o control" --> funcs
     U -- "no llega o ninguna" --> D
     funcs --> I
     funcs --> V
@@ -196,7 +194,7 @@ flowchart LR
 | Pedir confirmación cuando la confianza es baja, como Alexa (U6) | El umbral de 0,7: si no llega, Unlost pregunta en vez de actuar |
 | La softmax reparte entre las opciones que le das y nunca dice «ninguna» (U6) | Por eso la lista del clasificador incluye `ninguna` |
 | AR: información digital superpuesta a lo real, sin sustituirlo (U7) | Los recuadros, el mapa y la voz son una capa sobre lo que ve el viajero. No es MR, porque esa capa no interactúa con el mundo |
-| HoloYolo (U7): vídeo egocéntrico → objeto → visualización | Es el mismo pipeline: lo que ven las gafas → OWLv2, GeoCLIP o Qwen3-VL → recuadros y voz. La cinta lo hace con vídeo, como HoloYolo |
+| HoloYolo (U7): vídeo egocéntrico → objeto → visualización | Es el mismo pipeline: lo que ven las gafas → OWLv2, GeoCLIP o Qwen3-VL → recuadros y voz. ¿Dónde estoy? con vídeo lo hará fotograma a fotograma, como HoloYolo |
 | La IA da a la AR ojos (visión) y oídos (voz) (U7) | Ojos: Qwen3-VL, GeoCLIP, OWLv2, CLIP y DINOv2. Oídos: Whisper |
 | Bioseñales (U8) | Unlost no las usa: medir el pulso o la emoción del viajero sin que lo pida sería intrusivo para un asistente de viaje |
 
@@ -422,7 +420,7 @@ Los criterios están en `openspec/specs/control/`. Las piezas son `owl.py` y `ve
 | **La carta sin sustos** | ✅ Con Qwen3-VL, probada en Colab el 09/12. 6 de 7 en la carta preparada, con los Carciofi alla giudia en gris como límite |
 | **¿Dónde estoy?** | ✅ Probada en Colab el 08/12. Acierta la zona en cinco de seis fotos. Brașov cae en Italia sin dudar, como límite |
 | **El control de seguridad** | ✅ Probado en Colab el 09/12. Las cuatro fotos dieron lo esperado. Los umbrales salen de una sola bandeja, como límite |
-| **La cinta** | 🟡 En su rama (`f3-cinta`), de Nikolas, con vídeo |
+| ~~La cinta~~ | ❌ Fuera desde la S3 (10/12). Su rama solo tenía la propuesta de OpenSpec |
 
 **Límite conocido, c6.** «Mira mi maleta» da cinta con 1,00 en vez de duda. Un LLM pequeño puede equivocarse con mucha seguridad. El umbral solo frena los errores con poca seguridad, así que este pasa, pero queda en el registro con sus números. No se ajustó la pregunta para que pase, porque sería ajustarla a lo que se evalúa.
 
@@ -438,6 +436,21 @@ Los criterios están en `openspec/specs/control/`. Las piezas son `owl.py` y `ve
 | Vídeo | Las notas más altas serán de quien tenga vídeo |
 | Código | El generado con IA se nota: comprobaciones de sobra y archivos larguísimos. **Lo justo**, ordenado y que sepamos llegar rápido a cada cosa. Al final, una versión limpia |
 | Pareja | Cada uno una funcionalidad en paralelo, y los dos entendiéndolo todo |
+
+### Lo que dijo el profesor en la S3 (10/12)
+
+No fue Javier, sino el otro profesor. Le pareció un trabajo serio e interesante, y no quitará nota por las limitaciones.
+
+| Tema | Lo que dijo |
+|---|---|
+| Funcionalidades | **Tres muy diferenciadas**, con modelos de tipos distintos. Prefiere tres que funcionen muy bien antes que cuatro o más regulares |
+| Todo es visión | Casi todo lo nuestro es visión. Otros grupos han usado audio, profundidad o 3D |
+| La carta | Es un LLM con *prompting*. Le añadiría **un modelo pequeño que haga algo extra**, por ejemplo **generar la imagen del plato** a partir de la carta. Algo sencillo, sin complicarse |
+| La cinta | Si es una extensión del control, **combinarla con el control** y simplificar, o **quitarla** y mejorar la carta. Si ya está hecha y vale, se puede dejar |
+| Memoria de la T4 | No será exigente: que funcione, cargando y soltando modelos si hace falta |
+| El notebook | Una **parte principal** con las funcionalidades y al final **anexos organizados** con los modelos probados y por qué se eligió cada uno, con enlaces a sus celdas. Lo usará para corregir y revisar el código, así que tiene que estar todo |
+| Qué valora | Que probemos y decidamos con criterio. Preguntará «¿por qué este y no otro?» |
+| Defensa | Primero la aplicación y por qué la hicimos así. Después, las limitaciones y lo que se probó. Los dos tenemos que saberlo todo. Según otros compañeros, será una corrección con preguntas, no una presentación |
 
 ---
 
@@ -515,41 +528,76 @@ Preguntas que puede hacer el profesor, y la idea de la respuesta.
 
 Es la única lista de preguntas para el profesor. Lo que conteste se apunta el mismo día y se tacha aquí.
 
-1. ¿**Cuántos ejemplos** de entrada y salida quiere por funcionalidad, y cuánto código en el notebook final?
-2. ¿La «**memoria**» del enunciado es el notebook o un documento aparte?
-3. ¿Qué espera del **vídeo** para el extra, fotograma a fotograma o seguimiento de objetos? (la cinta)
-4. ¿La defensa es el **jueves 17/12**? Moodle fija la entrega el 16/12 a las 23:59.
-5. ¿Le parece mejor usar **Qwen3-VL-4B también para elegir la funcionalidad**, un solo modelo de lenguaje en vez de Qwen2.5-1.5B + Qwen3-VL, aunque haya que volver a probar el clasificador? ¿Y cómo ve que la seguridad de los alérgenos sea «el código traduce los números con la tabla europea y Unlost pide confirmarlo con el camarero»?
-6. ¿Hay **nota mínima por bloque** para que cuente la media?
-7. ¿Cuánto pesa el bloque 3 en el **2.º parcial** (¿el 20/01/2027, tipo test?) y qué tipo de preguntas habrá?
+1. ~~¿**Cuántos ejemplos** de entrada y salida quiere por funcionalidad, y cuánto código en el notebook final?~~ Una parte principal con unos cuantos ejemplos y, al final, anexos con todo lo probado (S3, 10/12).
+2. ~~¿La «**memoria**» del enunciado es el notebook o un documento aparte?~~ El notebook, con sus anexos (S3, 10/12).
+3. ¿Qué espera del **vídeo** para el extra, fotograma a fotograma o seguimiento de objetos? Sin contestar. El vídeo va en ¿dónde estoy?, fotograma a fotograma.
+4. ¿La defensa es el **jueves 17/12**? Moodle fija la entrega el 16/12 a las 23:59. Sin contestar.
+5. ~~¿Le parece mejor usar **Qwen3-VL-4B también para elegir la funcionalidad**?~~ No será exigente con la memoria: que lo probemos si queremos (S3, 10/12). Sin contestar: ¿cómo ve que la seguridad de los alérgenos sea «el código traduce los números con la tabla europea y Unlost pide confirmarlo con el camarero»?
+6. ~~¿Hay **nota mínima por bloque** para que cuente la media?~~ Cree que un 50 % (S3, 10/12).
+7. ¿Cuánto pesa el bloque 3 en el **2.º parcial** (¿el 20/01/2027, tipo test?) y qué tipo de preguntas habrá? Sin contestar.
 
 Lo que diga se apunta en el diario el mismo día.
 
 ---
 
-## 8. Cómo seguir, paso a paso
+## 8. Cómo seguir hasta la entrega
+
+### Lo que dijo el profesor y cómo lo aplicamos
+
+| Lo que dijo (S3, 10/12) | Qué hacemos | Quién | Dónde |
+|---|---|---|---|
+| Tres funcionalidades muy distintas y bien hechas, mejor que cuatro regulares | **Fuera la cinta.** El clasificador elige entre carta, control, donde o ninguna | Rares | Rama `quitar-cinta` |
+| Casi todo es visión. La carta es un LLM con *prompting*: un modelo pequeño extra, por ejemplo generar la imagen del plato | **La carta dibuja el plato recomendado** con un modelo de difusión pequeño, marcado como «imagen orientativa». Nunca decide nada de alérgenos | Nikolas | Rama `carta-plato` |
+| (Javier, S2) Las notas más altas, para quien tenga vídeo | **¿Dónde estoy? con vídeo:** GeoCLIP a 1 fotograma por segundo y se juntan los puntos. Si los fotogramas no coinciden, duda | Rares | Rama `donde-video` |
+| El notebook: una parte principal y anexos organizados con lo probado y por qué | **Notebook en dos partes.** Arriba, cada funcionalidad (qué hace → ejemplos → límites). Abajo, los anexos (modelos probados, comparaciones y pruebas que salieron mal), con un enlace de ida y vuelta a la celda de cada funcionalidad | Rares, cuando estén unidas las dos ramas | `scripts/exportar_notebook.py` |
+| Valora que probemos y decidamos con criterio | Cada rama apunta en `docs/decisiones.md` lo que probó, lo que descartó y por qué. Eso alimenta los anexos | Los dos | Su sección de `decisiones.md` |
+| Defensa: primero la aplicación, después límites y lo probado. Los dos lo saben todo | Cada uno revisa el PR del otro hasta poder explicarlo | Los dos | Sección 7 |
+
+### El reparto y el orden
+
+| # | Qué | Quién | Rama | Archivos que toca | Hecho cuando |
+|---|---|---|---|---|---|
+| 0 | Cerrar el PR #4 y borrar la rama `f3-cinta` | Nikolas | — | — | Hoy |
+| 1 | Quitar la cinta del clasificador, de sus ejemplos y de sus mensajes | Rares | `quitar-cinta` | `clasificador.py`, `tests/test_clasificador.py`, `tests/test_asistente.py`, `ejemplos/ejemplos.json`, los textos del clasificador en `exportar_notebook.py` | Tests en verde, Colab del clasificador y unida a `main` **antes que las otras dos** |
+| 2a | ¿Dónde estoy? con vídeo | Rares | `donde-video` | `donde.py`, `ver_donde` en `asistente.py`, `celdas_de_donde` en `exportar_notebook.py`, `tests/test_donde.py`, un vídeo en `ejemplos/` | Colab con el vídeo y unida |
+| 2b | La imagen del plato | Nikolas | `carta-plato` | **`plato.py` nuevo**, `tests/test_plato.py`, `ver_carta` en `asistente.py`, `celdas_de_la_carta` y la línea de `pip install` en `exportar_notebook.py` | Colab con la carta preparada y unida |
+| 3 | Notebook final con anexos | Rares | `cuaderno-final` | `exportar_notebook.py` entero | Después de unir 2a y 2b |
+| 4 | Ejecución definitiva en Colab, seguimiento final y comprimido | Los dos | — | — | 15/12 |
+| 5 | Entregar en Moodle | Rares | — | — | **16/12 antes de las 23:59** |
+
+2a y 2b van **a la vez**. Antes de programar 2b, el primer paso es elegir el modelo de difusión: dos o tres candidatos, comprobando que existen, su licencia, cuánto ocupan y cuánto tardan en la T4. El elegido y los descartados van a `decisiones.md`.
+
+### Cómo trabajar a la vez sin pisarnos
+
+1. **Cada cosa en su rama, nacida de `main` al día.** Antes de crearla, `git switch main && git pull`.
+2. **Solo tocas los archivos de tu fila** del reparto. Si necesitas cambiar otro, avisa antes en el chat.
+3. **Los archivos compartidos** (`asistente.py` y `exportar_notebook.py`) se tocan **solo en tu función** (`ver_donde`/`celdas_de_donde` o `ver_carta`/`celdas_de_la_carta`), sin reordenar ni reformatear nada más. Así git une los dos cambios solo.
+4. **Lo nuevo va en un archivo nuevo** siempre que se pueda (`plato.py`), y `asistente.py` solo lo llama.
+5. **`decisiones.md`: cada uno escribe solo en la sección de su rama**, que ya está creada al final. Nadie añade filas al final del archivo.
+6. **Esta guía y el README los actualiza Rares.** Nikolas pone lo suyo en la descripción de su PR y Rares lo pasa aquí.
+7. **Antes de abrir el PR**, trae `main` (`git fetch && git merge origin/main`), pasa los tests y prueba en Colab. **Nada a `main` sin Colab**, y el PR lo revisa el otro.
+8. **Una tarea, un test, un commit**, con OpenSpec como hasta ahora (`openspec/changes/<rama>/`).
 
 ### Cómo probar en Colab
 
-Se abre `entrega/unlost.ipynb`, poner la GPU T4, **Ejecutar todo** y subir **todos** los `.wav`, `.jpg` y `.png` de `ejemplos/` (si falta uno, el error es un confuso «rate must be specified»). Si algo falla, se arregla en el `.py`, con su test, y se vuelve a generar el notebook. **Nunca** se arregla en Colab.
+Se abre `entrega/unlost.ipynb` desde GitHub (Abrir cuaderno → GitHub → `ra-and5/unlost` → la rama que toque), se pone la GPU T4, **Ejecutar todo** y se suben **todos** los archivos de `ejemplos/` (si falta uno, el error es un confuso «rate must be specified»). Si algo falla, se arregla en el `.py`, con su test, y se vuelve a generar el notebook. **Nunca** se arregla en Colab. Ojo al cupo de GPU: una vuelta por rama, no más.
 
 ### Cada funcionalidad, el mismo ciclo
 
-Cada funcionalidad sigue el mismo ciclo que la base.
-
-1. **En el diario**, escribir su historia con criterios de aceptación (como la «Historia 1 · La base»). Qué ve, qué oye, qué decide y qué contesta, con ejemplos concretos y casos de «no lo sé».
-2. **En el repo**, hacer la propuesta de OpenSpec a partir de esa historia y revisar el design, sobre todo su lista de supuestos.
-3. **Construir** una tarea cada vez, con su test y su commit.
-4. **Probar en Colab** con fotos y audios de verdad.
-5. **Archivar** el cambio.
+1. **La historia con criterios** (qué ve, qué oye, qué decide y qué contesta, con casos de «no lo sé»).
+2. **La propuesta de OpenSpec**, revisando el design y sus supuestos.
+3. **Una tarea cada vez**, con su test y su commit.
+4. **Probar en Colab** con fotos, vídeos y audios de verdad.
+5. **Archivar** el cambio y resumir las decisiones en `decisiones.md`.
 
 ### Lo que queda hasta la entrega
 
 | Días | Qué |
 |---|---|
-| 10/12 (S3) | Enseñar lo que hay al profesor, recoger su feedback y subir el **seguimiento S3** |
-| 10/12 a 13/12 | La cinta con vídeo (Nikolas), revisada y unida a `main` tras su Colab |
-| 13/12 a 15/12 | Notebook final limpio y corto, ejecución definitiva en Colab con las cuatro, **montar el comprimido** (notebook, ejemplos de entrada y salida y seguimiento final) y ensayar la defensa |
+| 10/12 | Cerrar el PR #4 (Nikolas), `quitar-cinta` (Rares), elegir el modelo de difusión y subir el **seguimiento S3** |
+| 11/12 a 13/12 | `donde-video` (Rares) y `carta-plato` (Nikolas) a la vez, cada una unida tras su Colab |
+| 13/12 a 14/12 | `cuaderno-final`: parte principal y anexos |
+| 15/12 | Ejecución definitiva en Colab, **montar el comprimido** (notebook, ejemplos de entrada y salida y seguimiento final) y ensayar la defensa |
 | 16/12 | **Entregar** en Moodle antes de las 23:59 |
 
 ### Reglas que no se saltan
