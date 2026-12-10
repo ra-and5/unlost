@@ -268,7 +268,7 @@ En la defensa se dice en una frase, «no le pedimos que conteste, miramos qué p
 | Ninguna | «Eso no lo sé hacer. Puedo decirte qué puedes comer de una carta, avisarte cuando salga tu maleta en la cinta, mirar que no te dejes nada en la bandeja del control y decirte dónde estás.» |
 | Duda entre dos funcionalidades | «No estoy seguro de lo que me pides. ¿Quieres que mire si ya sale tu maleta o que mire si está todo en tu bandeja?» |
 | Duda entre una funcionalidad y «ninguna» | «No estoy seguro de lo que me pides. ¿Quieres que te diga dónde estás?» Solo ofrece la que tiene sentido, no una tercera que casi no puntúa |
-| Cinta | Una confirmación corta («Vale, miro la cinta hasta que salga tu maleta.»). **Es provisional** hasta que la cinta exista en su rama. La carta, dónde estoy y el control ya contestan con lo que ven |
+| Cinta | Una confirmación corta («Vale, miro la cinta hasta que salga tu maleta.»). Desaparece con la rama `quitar-cinta` (10/12). La carta, dónde estoy y el control ya contestan con lo que ven |
 
 ### `registro.py`, dejar rastro de todo
 
@@ -386,7 +386,7 @@ Es la Historia 3, con 7 criterios, y sustituye al álbum del viaje desde el 08/1
 
 > Como viajero que pasa el control de seguridad, quiero que Unlost mire mi bandeja al dejarla en el escáner y al recogerla para que me avise si me dejo algo.
 
-Los criterios están en `openspec/specs/control/`. Las piezas son `owl.py` y `vectores.py` (los modelos, que usará también la cinta), `control.py` (las reglas y las frases) y `ver_bandeja` en `asistente.py` (las junta, como `ver_carta`).
+Los criterios están en `openspec/specs/control/`. Las piezas son `owl.py` y `vectores.py` (los modelos), `control.py` (las reglas y las frases) y `ver_bandeja` en `asistente.py` (las junta, como `ver_carta`).
 
 **El recorrido.** Cuando el clasificador elige `control` y llega una foto, `atender` llama a `ver_bandeja`. La primera foto guarda la bandeja y la segunda la compara.
 
@@ -419,7 +419,7 @@ Los criterios están en `openspec/specs/control/`. Las piezas son `owl.py` y `ve
 | El clasificador con las cuatro | ✅ 8 de 9 criterios. Con cuatro opciones la prueba a ciegas baja a 1 de 5, y las que fallan salen duda, que es el fallo seguro |
 | **La carta sin sustos** | ✅ Con Qwen3-VL, probada en Colab el 09/12. 6 de 7 en la carta preparada, con los Carciofi alla giudia en gris como límite |
 | **¿Dónde estoy?** | ✅ Probada en Colab el 08/12. Acierta la zona en cinco de seis fotos. Brașov cae en Italia sin dudar, como límite |
-| **El control de seguridad** | ✅ Probado en Colab el 09/12. Las cuatro fotos dieron lo esperado. Los umbrales salen de una sola bandeja, como límite |
+| **El control de seguridad** | ✅ Probado en Colab el 09/12. Los cuatro casos (tres fotos) dieron lo esperado. Los umbrales salen de una sola bandeja, como límite |
 | ~~La cinta~~ | ❌ Fuera desde la S3 (10/12). Su rama solo tenía la propuesta de OpenSpec |
 
 **Límite conocido, c6.** «Mira mi maleta» da cinta con 1,00 en vez de duda. Un LLM pequeño puede equivocarse con mucha seguridad. El umbral solo frena los errores con poca seguridad, así que este pasa, pero queda en el registro con sus números. No se ajustó la pregunta para que pase, porque sería ajustarla a lo que se evalúa.
@@ -558,7 +558,7 @@ Lo que diga se apunta en el diario el mismo día.
 | # | Qué | Quién | Rama | Archivos que toca | Hecho cuando |
 |---|---|---|---|---|---|
 | 0 | Cerrar el PR #4 y borrar la rama `f3-cinta` | Nikolas | — | — | Hoy |
-| 1 | Quitar la cinta del clasificador, de sus ejemplos y de sus mensajes | Rares | `quitar-cinta` | `clasificador.py`, `tests/test_clasificador.py`, `tests/test_asistente.py`, `ejemplos/ejemplos.json`, los textos del clasificador en `exportar_notebook.py` | Tests en verde, Colab del clasificador y unida a `main` **antes que las otras dos** |
+| 1 | Quitar la cinta del clasificador, de sus ejemplos y de sus mensajes | Rares | `quitar-cinta` | `clasificador.py`, `tests/test_clasificador.py`, `tests/test_asistente.py`, `ejemplos/ejemplos.json`, los textos del clasificador en `exportar_notebook.py`, y lo que cuenta el clasificador en esta guía (§5, §6 y §7) y en el README | c2 y c6 pasan a esperar `ninguna` y salen los dos ejemplos de la cinta de la pregunta. Tests en verde, Colab del clasificador y unida a `main` **antes que las otras dos** |
 | 2a | ¿Dónde estoy? con vídeo | Rares | `donde-video` | `donde.py`, `ver_donde` en `asistente.py`, `celdas_de_donde` en `exportar_notebook.py`, `tests/test_donde.py`, un vídeo en `ejemplos/` | Colab con el vídeo y unida |
 | 2b | La imagen del plato | Nikolas | `carta-plato` | **`plato.py` nuevo**, `tests/test_plato.py`, `ver_carta` en `asistente.py`, `celdas_de_la_carta` y la línea de `pip install` en `exportar_notebook.py` | Colab con la carta preparada y unida |
 | 3 | Notebook final con anexos | Rares | `cuaderno-final` | `exportar_notebook.py` entero | Después de unir 2a y 2b |
@@ -566,6 +566,24 @@ Lo que diga se apunta en el diario el mismo día.
 | 5 | Entregar en Moodle | Rares | — | — | **16/12 antes de las 23:59** |
 
 2a y 2b van **a la vez**. Antes de programar 2b, el primer paso es elegir el modelo de difusión: dos o tres candidatos, comprobando que existen, su licencia, cuánto ocupan y cuánto tardan en la T4. El elegido y los descartados van a `decisiones.md`.
+
+### Cómo será el notebook final (`cuaderno-final`)
+
+El profesor lo usará para ver qué hicimos y para corregir. La parte principal enseña que funciona y cómo resolvimos los problemas, sin todo el detalle. Los anexos son para profundizar en lo que quiera. Como en Colab el código tiene que ir arriba para que lo de abajo funcione, empieza con un índice con enlaces.
+
+| Parte | Qué lleva |
+|---|---|
+| **0. Portada** | Qué es Unlost, Lucía y Tom, el diagrama y un **índice con enlaces** a cada parte y a cada anexo |
+| **1. Preparación** | Instalar y subir los ejemplos, en dos celdas |
+| **2. El código** | Los `.py`, uno por celda, con una línea de qué decide cada uno. Es una sección que se pliega |
+| **3. La base** | 4 o 5 audios: carta, control, dónde, «ninguna» y una duda |
+| **4. La carta** | La preparada con Lucía y con Tom, Rione 13 y la imagen del plato. Debajo, «Problemas y cómo los resolvimos» en tres líneas, los límites y **→ Anexo** |
+| **5. ¿Dónde estoy?** | Callao, el vídeo y Brașov como límite, con el mismo formato |
+| **6. El control** | Antes del escáner y sin las llaves, con el mismo formato |
+| **7. En resumen** | Qué decide el modelo y qué el código, y la regla «Unlost nunca dice nada que no hayamos escrito» |
+| **Anexos** | A. Modelos comparados y por qué cada uno (Qwen 1.5B, 3B y 7B; OCR frente a Qwen3-VL; YOLO frente a OWLv2; CLIP frente a DINOv2; Whisper base frente a small; los modelos de difusión) · B. Todos los criterios y la prueba a ciegas · C. Las demás cartas reales y el cartel · D. Las demás fotos de ¿dónde estoy? · E. Los demás casos del control · F. La memoria de la T4 y los tiempos · G. Cómo trabajamos (OpenSpec, tests y registro). Cada anexo lleva **↩ volver** a su funcionalidad |
+
+Lo que hoy está dentro de la carta y del clasificador como historia (`INTENTO_QWEN`, `COMPARACION_EN_LA_ENTREGA` y los límites del clasificador) pasa a los anexos.
 
 ### Cómo trabajar a la vez sin pisarnos
 

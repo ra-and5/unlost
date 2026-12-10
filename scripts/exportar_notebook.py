@@ -49,7 +49,7 @@ if not os.path.isdir("ejemplos"):
 # vídeo si el ejemplo lo tiene), enseña lo que decidió, reproduce la respuesta,
 # que queda en salidas/, enseña la foto marcada si la hay y debajo su línea de
 # registro.jsonl. Con los colores esperados de una carta, los compara plato a
-# plato, en orden, porque el OCR puede leer mal alguna letra del nombre. Con el
+# plato, en orden, porque el modelo puede escribir el nombre un poco distinto. Con el
 # sitio real de una foto de dónde estoy, enseña la foto y a cuántos km cae el
 # punto más probable.
 VER_EJEMPLO = '''import json
@@ -182,7 +182,7 @@ RESULTADO_COMPARACION = """**Resultado en Colab (T4), 07/12.**
 
 **Por qué Tom saca 0.** Lo único que dice que los platos del 1 al 6 no llevan frutos secos es la nota del pie, «Nessun piatto contiene frutta a guscio, tranne il n. 7», y en esa ejecución no se le pasaba a Qwen. Ahora se le pasa, pero en la CPU Qwen 1.5B sigue dando 0 de 7. Responde con los nombres de los platos como claves («carciofi», «tonnarelli») en vez de «frutos secos», y todo se queda en «no dice». Al volver a ejecutar la comparación, los números de Tom con 3B y 7B pueden cambiar.
 
-**Conclusión.** Un modelo mayor no arregla la lectura. El de 7B tarda casi 60 veces más en cargar que el de 1,5B y acierta menos que el de 3B. Eso justifica la tabla de frases, que con la misma carta acierta los 7 platos con los dos."""
+**Conclusión.** Un modelo mayor no arregla la lectura. El de 7B tarda casi 60 veces más en cargar que el de 1,5B y acierta menos que el de 3B. Eso justificó la tabla de frases, que con la misma carta acertaba los 7 platos con los dos, y después, con las cartas reales, el cambio a Qwen3-VL (09/12)."""
 
 # Lo que queda de la comparación en el cuaderno de entrega: solo el resultado.
 COMPARACION_EN_LA_ENTREGA = (
