@@ -154,7 +154,7 @@ Detalle en [`design.md`](../openspec/changes/archive/2026-12-12-quitar-cinta/des
 
 ## Cuadernos por partes (`cuadernos`, Rares)
 
-Detalle en [`design.md`](../openspec/changes/cuadernos-por-partes/design.md).
+Detalle en [`design.md`](../openspec/changes/archive/2026-12-12-cuadernos-por-partes/design.md).
 
 | Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
 |---|---|---|---|---|
