@@ -6,8 +6,8 @@
 
 ## 1. `plato.py`
 
-- [ ] 1.1 `frase_del_plato`, `numero_dicho` y la pregunta pendiente (guardar, leer y borrar), con sus tests (decisiones 2, 4 y 5). Hecho cuando `tests/test_plato.py` pasa sin GPU.
-- [ ] 1.2 `rotular` y `dibujar_con_sd35`, que carga sin T5 y libera la GPU también si falla (decisiones 1 y 6).
+- [x] 1.1 `frase_del_plato`, `numero_dicho` y la pregunta pendiente (guardar, leer y borrar), con sus tests (decisiones 2, 4 y 5). Hecho cuando `tests/test_plato.py` pasa sin GPU.
+- [x] 1.2 `rotular` y `dibujar_con_sd35`, que carga sin T5 y libera la GPU también si falla (decisiones 1 y 6).
 
 ## 2. La carta
 
