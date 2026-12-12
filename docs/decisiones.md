@@ -144,7 +144,7 @@ Lo que dijo el profesor está en la [guía](guia.md), sección 6.
 
 ## Sin la cinta (`quitar-cinta`, Rares)
 
-Detalle en [`design.md`](../openspec/changes/quitar-cinta/design.md).
+Detalle en [`design.md`](../openspec/changes/archive/2026-12-12-quitar-cinta/design.md).
 
 | Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
 |---|---|---|---|---|
