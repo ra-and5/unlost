@@ -7,7 +7,7 @@
 
 ## 2. Los cuadernos
 
-- [ ] 2.1 `scripts/exportar_notebook.py` genera los cuatro cuadernos por partes en `cuadernos/`. Hecho cuando cada uno instala y pide solo lo suyo y lleva su parte principal y su parte a fondo.
+- [x] 2.1 `scripts/exportar_notebook.py` genera los cuatro cuadernos por partes en `cuadernos/`. Hecho cuando cada uno instala y pide solo lo suyo y lleva su parte principal y su parte a fondo.
 - [ ] 2.2 El cuaderno de entrega con portada e índice, preparación, el código, la parte principal de cada pieza, el resumen y los anexos A a F con enlaces de ida y vuelta. Hecho cuando cada enlace apunta a un ancla que existe y se regenera `entrega/unlost.ipynb`.
 
 ## 3. Documentación

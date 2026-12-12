@@ -1,4 +1,5 @@
-"""Junta los archivos de unlost/ en el notebook que se entrega.
+"""Junta los archivos de unlost/ en el notebook que se entrega y en los
+cuadernos por partes, uno por parte de Unlost, que sirven para probar cada una.
 
 Uso: python scripts/exportar_notebook.py [ruta_de_salida]
 
@@ -12,8 +13,14 @@ import json
 import sys
 from pathlib import Path
 
+from partes import base, carta, comun, control, donde
+
 RAIZ = Path(__file__).resolve().parent.parent
 SALIDA = RAIZ / "entrega" / "unlost.ipynb"
+CUADERNOS = RAIZ / "cuadernos"
+
+# Las piezas en el orden en que se cuentan. El número da el nombre de su cuaderno.
+PIEZAS = [base, carta, donde, control]
 
 # Orden en que se usan las piezas. Cada una solo usa las de antes.
 ORDEN = ["perfil", "registro", "voz", "clasificador", "cambio", "carta", "lectura_carta", "imagen", "donde", "owl", "vectores", "control", "asistente"]
@@ -384,17 +391,60 @@ def celdas_del_codigo(raiz: Path) -> list[dict]:
     return celdas
 
 
-def notebook(celdas: list[dict]) -> dict:
+def notebook(celdas: list[dict], gpu: bool = True) -> dict:
+    metadata = {
+        "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+        "language_info": {"name": "python"},
+    }
+    if gpu:
+        metadata["accelerator"] = "GPU"
     return {
         "cells": celdas,
-        "metadata": {
-            "accelerator": "GPU",
-            "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
-            "language_info": {"name": "python"},
-        },
+        "metadata": metadata,
         "nbformat": 4,
         "nbformat_minor": 4,
     }
+
+
+def preparacion(paquetes: list[str], archivos: list[str]) -> list[dict]:
+    return [
+        comun.celda_markdown(
+            "## Preparación\n\n"
+            "Instala lo que falta, pide los archivos de `ejemplos/` que no estén y define la función que "
+            "enseña cada ejemplo. Cada respuesta hablada y cada foto marcada quedan en `salidas/`."
+        ),
+        comun.celda_codigo(comun.instalacion(paquetes)),
+        comun.celda_codigo(comun.subir_ejemplos(archivos)),
+        comun.celda_codigo(comun.VER_EJEMPLO),
+    ]
+
+
+def nombre_del_cuaderno(numero: int, pieza) -> str:
+    return f"{numero}-{pieza.ANCLA}.ipynb"
+
+
+def construir_cuaderno(pieza, numero: int, raiz: Path = RAIZ) -> dict:
+    """El cuaderno de una parte. Lleva todo el código, pero instala y pide solo lo suyo."""
+    sin_gpu = "No necesita GPU, también va con CPU, aunque más despacio." if not pieza.GPU else "Hay que ejecutarlo con GPU."
+    celdas = [comun.celda_markdown(
+        f"# Unlost · {numero}. {pieza.TITULO}\n\n"
+        "Cuaderno de trabajo para probar esta parte por separado. No se entrega, el que se entrega es "
+        "`entrega/unlost.ipynb`. Se genera con `scripts/exportar_notebook.py` y no se edita a mano. " + sin_gpu
+    )]
+    celdas += preparacion(pieza.PAQUETES, pieza.archivos(raiz))
+    celdas += comun.celdas_del_codigo(raiz)
+    celdas += pieza.principal(raiz) + pieza.a_fondo(raiz)
+    return notebook(celdas, gpu=pieza.GPU)
+
+
+def exportar_cuadernos(carpeta: Path = CUADERNOS, raiz: Path = RAIZ) -> list[Path]:
+    carpeta.mkdir(parents=True, exist_ok=True)
+    rutas = []
+    for numero, pieza in enumerate(PIEZAS, start=1):
+        ruta = carpeta / nombre_del_cuaderno(numero, pieza)
+        ruta.write_text(json.dumps(construir_cuaderno(pieza, numero, raiz), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        rutas.append(ruta)
+    return rutas
 
 
 def construir_notebook(raiz: Path = RAIZ) -> dict:
@@ -459,3 +509,5 @@ def exportar(salida: Path = SALIDA, raiz: Path = RAIZ, construir=construir_noteb
 if __name__ == "__main__":
     ruta = exportar(Path(sys.argv[1]) if len(sys.argv) > 1 else SALIDA)
     print(f"Notebook escrito en {ruta}")
+    for cuaderno in exportar_cuadernos():
+        print(f"Cuaderno por partes escrito en {cuaderno}")
