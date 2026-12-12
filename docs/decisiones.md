@@ -152,6 +152,17 @@ Detalle en [`design.md`](../openspec/changes/archive/2026-12-12-quitar-cinta/des
 | 10/12 | Los criterios 2 («¿Ya sale mi maleta?») y 6 («Mira mi maleta») esperan ninguna | Unlost ya no mira la cinta. El criterio 6 deja de ser el ejemplo de duda, que sigue cubierta por la charla del Barça y la duda con ninguna | El límite de c6 (cinta con 1,00) desaparece. Riesgo: «Mira mi maleta» puede salir control, porque la maleta de cabina pasa por el escáner. Se mira en Colab | Decisión 2 |
 | 12/12 | ❌ 3.1 en Colab (T4), con `cuadernos/1-base.ipynb`. La maleta que sale control se queda como límite y la pregunta no se toca | Es lo decidido arriba, no ajustar la pregunta a los criterios. Sin foto, Unlost solo pide mirar la bandeja y no hace nada por su cuenta | 7 de 10 criterios. c2 «¿Ya sale mi maleta?» sale control con 0,96, c6 «Mira mi maleta» control con 0,77 y «Where am I?» duda (donde 0,63). A ciegas 1 de 5, como el 08/12: libre_2 pasa de carta a duda y libre_3 («Do I have everything in my suitcase?») de duda a control con 0,99. Sin la cinta, el modelo junta maleta con control, y con tanta seguridad que el umbral no lo frena | Tarea 3.1 |
 
+## Cuadernos por partes (`cuadernos`, Rares)
+
+Detalle en [`design.md`](../openspec/changes/archive/2026-12-12-cuadernos-por-partes/design.md).
+
+| Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
+|---|---|---|---|---|
+| 11/12 | Un cuaderno de trabajo por parte (la base, la carta, ¿dónde estoy? y el control), generado con las mismas piezas que el de entrega | ❌ Al probar `quitar-cinta`, ejecutar el cuaderno entero gastó el cupo de GPU de Colab y en CPU tardó horas, porque para ver el clasificador había que instalar y cargar también lo de las tres funcionalidades | Cada cuaderno lleva todo el código, porque definirlo tarda segundos y `asistente.py` necesita los nombres de todas las piezas. Lo que cambia es lo que instala, los ejemplos y las celdas que se ejecutan | Decisiones 1 y 2 |
+| 12/12 | Los anexos van dentro del cuaderno de entrega y se entrega uno solo | El profesor pidió «el cuaderno», y el exportador lo monta sin escribir nada dos veces. Descartado entregar los cuadernos por partes como anexos (el profesor tendría que abrir cinco) | | Decisión 7 |
+| 12/12 | La celda de los ejemplos pide solo los archivos que faltan de ese cuaderno y dice cuáles | Antes solo miraba si existía la carpeta, y con un archivo de menos salía el error confuso «rate must be specified» | | Decisión 4 |
+| 12/12 | ❌ 4.1 en Colab. `1-base` corre en la T4 sin errores (sus números están en «Sin la cinta»), pero los enlaces «→ Anexo» y «↩ volver» no saltan dentro del cuaderno, solo abren otra pestaña con Control. Se arreglan en `cuaderno-final` | El supuesto 1 del design no se cumplió. Colab no sigue los enlaces a un `<a id>` | Una posible solución es quitar los enlaces y dejar los nombres de las secciones, que el índice lateral de Colab ya enlaza | Supuesto 1 |
+
 ## ¿Dónde estoy? con vídeo (`donde-video`, Rares)
 
 | Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |

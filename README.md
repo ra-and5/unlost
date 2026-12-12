@@ -31,7 +31,7 @@ Cada funcionalidad se escribe primero como una historia con criterios de aceptac
 | `ejemplos/` | Los audios y las fotos de la demo, con lo que debería salir en cada uno |
 | `docs/` | La guía, explicada desde cero, y las decisiones, una fila por cada una |
 | `salidas/` | La respuesta hablada de cada petición, con el nombre de su audio. Se genera al ejecutar y no se sube |
-| `scripts/exportar_notebook.py` | Junta el código en el notebook que se entrega, `entrega/unlost.ipynb` |
+| `scripts/exportar_notebook.py` y `scripts/partes/` | Juntan el código en el notebook que se entrega, `entrega/unlost.ipynb` (parte principal y anexos), y en un cuaderno por parte en `cuadernos/` para probar cada una por separado |
 
 Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](docs/guia.md). Cada decisión, con lo que aprendimos y las pruebas que salieron mal, en [decisiones](docs/decisiones.md).
 
@@ -46,7 +46,7 @@ Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](doc
 | Cambio del control (`preparar` pasa a ser `control`, 08/12) | ✅ Hecho con tests, probado en Colab el 08/12 y archivado. La frontera con la cinta dejó de hacer falta el 10/12 |
 | ¿Dónde estoy? (sustituye al álbum del viaje, 08/12) | ✅ Hecho con tests, probado en Colab el 08/12 y archivado, con seis fotos de ejemplo (dos nuestras que no están en internet). Acierta la zona en cinco, de 0,2 a 2,2 km, y manda Brașov a Italia sin dudar, que queda como límite. Con cuatro opciones la prueba a ciegas baja a 1 de 5 |
 | El control de seguridad | ✅ Hecho con tests, probado en Colab el 09/12 y archivado, con tres fotos de una bandeja nuestra. Antes nombra los 7 objetos, sin las llaves dice «Te faltan las llaves y el mando del coche» y con todo «Lo tienes todo». Los umbrales salen de una sola bandeja y quedan como límite |
-| Tras la S3 (10/12) | La cinta sale del clasificador (`quitar-cinta`, pendiente de probar en Colab). En marcha: ¿dónde estoy? con vídeo (`donde-video`) y la imagen del plato en la carta (`carta-plato`). El plan está en `docs/guia.md`, sección 8 |
+| Tras la S3 (10/12) | La cinta sale del clasificador (`quitar-cinta`, probado en Colab el 12/12 con 7 de 10 criterios, y la maleta que sale control queda como límite). Cada parte tiene su cuaderno de prueba en `cuadernos/` (`cuadernos`). En marcha: ¿dónde estoy? con vídeo (`donde-video`) y la imagen del plato en la carta (`carta-plato`). El plan está en `docs/guia.md`, sección 8 |
 
 ## Autores
 
