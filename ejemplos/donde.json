@@ -13,6 +13,8 @@
    "sitio": "Vicolo del Cedro, Trastevere, Roma", "real": [41.89, 12.468], "credito": "trolvag, CC BY-SA 3.0, de Panoramio en Wikimedia Commons"},
   {"criterio": 2, "perfil": "lucia", "audio": "ejemplos/3-donde/c10_donde_estoy.wav", "imagen": "ejemplos/3-donde/donde_castillo.jpg",
    "sitio": "Castillo de San Fernando, Alicante (foto)", "real": [38.3515, -0.4909], "credito": null},
-  {"criterio": 2, "perfil": "lucia", "audio": "ejemplos/3-donde/c10_donde_estoy.wav", "imagen": "ejemplos/3-donde/donde_castillo.mp4",
-   "sitio": "Castillo de San Fernando, Alicante (vídeo)", "real": [38.3515, -0.4909], "credito": null}
+  {"criterio": 2, "perfil": "lucia", "audio": "ejemplos/3-donde/c10_donde_estoy.wav", "imagen": "ejemplos/3-donde/donde_castillo_1.mp4",
+   "sitio": "Castillo de San Fernando, Alicante (vídeo, 1.ª mitad del giro: pinos y cielo)", "real": [38.3515, -0.4909], "credito": null},
+  {"criterio": 2, "perfil": "lucia", "audio": "ejemplos/3-donde/c10_donde_estoy.wav", "imagen": "ejemplos/3-donde/donde_castillo_2.mp4",
+   "sitio": "Castillo de San Fernando, Alicante (vídeo, 2.ª mitad del giro: la ciudad y el mar)", "real": [38.3515, -0.4909], "credito": null}
 ]

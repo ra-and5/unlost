@@ -167,6 +167,9 @@ Detalle en [`design.md`](../openspec/changes/archive/2026-12-12-cuadernos-por-pa
 
 | Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
 |---|---|---|---|---|
+| 12/12 | El ejemplo es el castillo de San Fernando (Alicante), con una foto y un vídeo girando desde el mismo sitio, en la parte principal | Un sitio nuestro, que no está en internet, y la foto sirve de comparación para ver si el vídeo aporta algo | | |
+| 12/12 | ❌ 3.1 en Colab (T4) con el giro entero (14,8 s). La foto acierta a 1,0 km («Alicante, cerca de Casco Antiguo - Santa Cruz») y el vídeo duda | Coinciden 5 de 10 fotogramas y la regla pide más de la mitad. Los de la ciudad y el mar caen en Alicante a 1 km, y los de pinos y cielo se van a Barcelona, Málaga y Cádiz (de 390 a 542 km) | Un paisaje mediterráneo sin nada propio vale para cualquier costa. Un vídeo solo ayuda si casi todo el giro enseña algo del sitio, y cuando no, duda en vez de equivocarse. La regla no se toca: bajarla a «la mitad o más» sería ajustarla a este vídeo, y la probabilidad no sirve para pesar (0,006 en un fotograma de Alicante, 0,010 en uno de Barcelona) | Tarea 3.1 |
+| 12/12 | El giro se corta en dos mitades (0 – 7,4 s, pinos y cielo, y 7,4 – 14,8 s, la ciudad y el mar), con `ffmpeg` en H.264 y sin sonido, y sustituyen al vídeo entero | Enseña con el mismo sitio y el mismo giro cuándo ayuda el vídeo y cuándo no, sin volver al castillo | | |
 
 ## La imagen del plato (`carta-plato`, Nikolas)
 

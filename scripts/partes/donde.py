@@ -15,10 +15,11 @@ GPU = True
 CARPETA = "3-donde"
 DONDE = Path("ejemplos") / "donde.json"
 
-# La parte principal, todo nuestro: una foto que acierta, otra que falla y el mismo sitio con foto y con vídeo,
-# para ver si el vídeo aporta algo. Las demás van al anexo.
+# La parte principal, todo nuestro: una foto que acierta, otra que falla y el mismo sitio con una foto y con
+# las dos mitades de un giro en vídeo, para ver cuándo aporta algo el vídeo. Las demás van al anexo.
 PRINCIPALES = ["ejemplos/3-donde/donde_mia_2.jpg", "ejemplos/3-donde/donde_mia_1.jpg",
-               "ejemplos/3-donde/donde_castillo.jpg", "ejemplos/3-donde/donde_castillo.mp4"]
+               "ejemplos/3-donde/donde_castillo.jpg", "ejemplos/3-donde/donde_castillo_1.mp4",
+               "ejemplos/3-donde/donde_castillo_2.mp4"]
 
 PROBLEMAS = (
     "#### Problemas y cómo los resolvimos\n\n"
@@ -42,8 +43,9 @@ DONDE_INTRO = (
     "**Con vídeo.** Si en vez de una foto llega un vídeo corto, Unlost saca un fotograma por segundo (como "
     "mucho 10, repartidos por todo el vídeo), GeoCLIP da el punto de cada uno y el centro es el punto con más "
     "fotogramas a 25 km o menos. Si coinciden más de la mitad, dice la zona del centro. Si no, duda. El mapa "
-    "enseña un punto por fotograma. El castillo de San Fernando (Alicante) sale dos veces, con una foto y "
-    "con un vídeo girando desde el mismo sitio, para ver si el vídeo acierta más o duda menos.\n\n"
+    "enseña un punto por fotograma. El castillo de San Fernando (Alicante) sale tres veces: una foto y el "
+    "mismo giro de vídeo cortado en dos mitades, la primera con pinos y cielo y la segunda con la ciudad y el "
+    "mar. Así se ve cuándo ayuda el vídeo y cuándo no.\n\n"
     "Las coordenadas reales de cada foto solo las usa este cuaderno, para decir a cuántos km cae el punto. "
     "Unlost no las conoce."
 )
