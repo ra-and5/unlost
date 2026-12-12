@@ -186,51 +186,72 @@ def ipython_de_mentira(monkeypatch):
     ipython.Audio = lambda ruta: ruta
     ipython.Image = lambda filename, width=None: filename
     ipython.Video = lambda ruta, embed=False, width=None: ("video", ruta)
+    ipython.Markdown = lambda texto: ("markdown", texto)
     ipython.display = reproducidos.append
     monkeypatch.setitem(sys.modules, "IPython", types.ModuleType("IPython"))
     monkeypatch.setitem(sys.modules, "IPython.display", ipython)
     return reproducidos
 
 
-def test_ver_ejemplo_enseña_la_respuesta_y_su_linea_de_registro(tmp_path, monkeypatch, capsys):
-    reproducidos = ipython_de_mentira(monkeypatch)
-    registro = tmp_path / "registro.jsonl"
-    imagenes = []
+TIEMPOS = {"oir": 1.23, "entender": 0.4, "hacer": 0.0, "hablar": 0.61}
+
+
+def espacio_con(registro, respuestas, **extra):
+    """El espacio del cuaderno con un atender de mentira que contesta, por orden, con cada
+    respuesta (oído, elección, línea de registro) y la apunta en registro.jsonl."""
+    pendientes = list(respuestas)
 
     def atender_de_mentira(audio, perfil, imagen=None):
-        imagenes.append(imagen)
-        registro.write_text(json.dumps({"eleccion": "carta", "oido": "¿qué puedo comer aquí?"}) + "\n")
-        return types.SimpleNamespace(
-            oido="¿qué puedo comer aquí?", eleccion="carta",
-            texto="Vale, miro la carta.", audio="salidas/c1.mp3", imagen_respuesta=None,
-        )
+        oido, eleccion, linea = pendientes.pop(0)
+        with open(registro, "a", encoding="utf-8") as archivo:
+            archivo.write(json.dumps(linea, ensure_ascii=False) + "\n")
+        return types.SimpleNamespace(oido=oido, eleccion=eleccion, texto="Vale.", audio="salidas/r.mp3",
+                                     imagen_respuesta=extra.pop("imagen_respuesta", None))
 
-    espacio = {"atender": atender_de_mentira, "PERFILES_DEMO": PERFILES_DEMO, "RUTA_REGISTRO": str(registro)}
+    espacio = {"atender": atender_de_mentira, "PERFILES_DEMO": PERFILES_DEMO, "RUTA_REGISTRO": str(registro), **extra}
     exec(VER_EJEMPLO, espacio)
-    espacio["ver_ejemplo"]("ejemplos/c1.wav", "lucia", esperado="carta")
-    espacio["ver_ejemplo"]("ejemplos/c1.wav", "lucia", esperado="carta", imagen="ejemplos/carta.jpg")
+    return espacio
+
+
+def test_la_tarjeta_enseña_lo_oido_la_seguridad_la_eleccion_y_los_tiempos_sin_el_json(tmp_path, monkeypatch, capsys):
+    reproducidos = ipython_de_mentira(monkeypatch)
+    linea = {"eleccion": "carta", "seguridades": {"carta": 0.92, "ninguna": 0.08}, "tiempos": TIEMPOS}
+    espacio = espacio_con(tmp_path / "registro.jsonl", [("¿Qué puedo comer aquí?", "carta", linea)])
+    espacio["ver_ejemplo"]("ejemplos/1-base/c1.wav", "lucia", esperado="carta", frase="¿Qué puedo comer aquí?")
 
     salida = capsys.readouterr().out
-    assert "Elección: carta (se esperaba carta)" in salida
-    assert "Respuesta: Vale, miro la carta." in salida
-    assert '"oido": "¿qué puedo comer aquí?"' in salida
-    assert reproducidos == ["ejemplos/c1.wav", "salidas/c1.mp3"] * 2
-    assert imagenes == [None, "ejemplos/carta.jpg"]
+    assert "Oye       «¿Qué puedo comer aquí?»  (se dijo «¿Qué puedo comer aquí?», WER 0 %)" in salida
+    assert "carta    ██████████████████·· 0,92" in salida
+    assert "Elige     carta ✓  (se esperaba carta)" in salida
+    assert "Contesta  «Vale.»" in salida
+    assert "Tarda     oír 1,2 s · entender 0,4 s · hacer 0,0 s · hablar 0,6 s" in salida
+    assert '"seguridades"' not in salida
+    assert reproducidos == ["ejemplos/1-base/c1.wav", "salidas/r.mp3"]
+
+
+def test_la_tarjeta_marca_la_duda_como_pregunta_y_no_como_error(tmp_path, monkeypatch, capsys):
+    ipython_de_mentira(monkeypatch)
+    linea = {"seguridades": {"donde": 0.63, "ninguna": 0.37}}
+    espacio = espacio_con(tmp_path / "registro.jsonl", [("Where am I?", "duda", linea)])
+    espacio["ver_ejemplo"]("a.wav", "tom", esperado="donde")
+    salida = capsys.readouterr().out
+    assert "Elige     duda ↺ pregunta  (se esperaba donde)" in salida
+    assert "WER" not in salida
+
+
+def test_la_tarjeta_marca_el_error(tmp_path, monkeypatch, capsys):
+    ipython_de_mentira(monkeypatch)
+    espacio = espacio_con(tmp_path / "registro.jsonl", [("Mira mi maleta", "control", {"seguridades": {"control": 0.77}})])
+    espacio["ver_ejemplo"]("a.wav", "lucia", esperado="ninguna")
+    assert "Elige     control ✗  (se esperaba ninguna)" in capsys.readouterr().out
 
 
 def test_ver_ejemplo_compara_los_colores_y_dice_los_km(tmp_path, monkeypatch, capsys):
     ipython_de_mentira(monkeypatch)
-    registro = tmp_path / "registro.jsonl"
     linea = {"carta": {"platos": [{"nombre": "Carciofi", "color": "gris"}]},
              "donde": {"puntos": [{"lat": 41.0, "lon": 12.0}]}}
-
-    def atender_de_mentira(audio, perfil, imagen=None):
-        registro.write_text(json.dumps(linea) + "\n")
-        return types.SimpleNamespace(oido="", eleccion="carta", texto="", audio=None, imagen_respuesta="marcada.jpg")
-
-    espacio = {"atender": atender_de_mentira, "PERFILES_DEMO": PERFILES_DEMO, "RUTA_REGISTRO": str(registro),
-               "distancia_km": lambda a, b: 2.24, "es_video": lambda ruta: ruta.endswith(".mp4")}
-    exec(VER_EJEMPLO, espacio)
+    espacio = espacio_con(tmp_path / "registro.jsonl", [("", "carta", linea)], imagen_respuesta="marcada.jpg",
+                          distancia_km=lambda a, b: 2.24, es_video=lambda ruta: ruta.endswith(".mp4"))
     espacio["ver_ejemplo"]("a.wav", "lucia", "carta", imagen="c.png", colores=[("Carciofi", "verde")], real=(41.0, 12.0))
 
     salida = capsys.readouterr().out
@@ -240,14 +261,65 @@ def test_ver_ejemplo_compara_los_colores_y_dice_los_km(tmp_path, monkeypatch, ca
 
 def test_ver_ejemplo_enseña_el_video_de_entrada(tmp_path, monkeypatch):
     reproducidos = ipython_de_mentira(monkeypatch)
-    registro = tmp_path / "registro.jsonl"
-
-    def atender_de_mentira(audio, perfil, imagen=None):
-        registro.write_text(json.dumps({"donde": None}) + "\n")
-        return types.SimpleNamespace(oido="", eleccion="donde", texto="", audio=None, imagen_respuesta=None)
-
-    espacio = {"atender": atender_de_mentira, "PERFILES_DEMO": PERFILES_DEMO, "RUTA_REGISTRO": str(registro),
-               "es_video": lambda ruta: ruta.endswith(".mp4")}
-    exec(VER_EJEMPLO, espacio)
+    espacio = espacio_con(tmp_path / "registro.jsonl", [("", "donde", {"donde": None})],
+                          es_video=lambda ruta: ruta.endswith(".mp4"))
     espacio["ver_ejemplo"]("a.wav", "lucia", "donde", imagen="ejemplos/plaza.mp4", real=(41.0, 12.0))
     assert ("video", "ejemplos/plaza.mp4") in reproducidos
+
+
+def test_el_wer_cuenta_sustituidas_borradas_y_añadidas_sin_tildes_ni_signos():
+    espacio = {}
+    exec(VER_EJEMPLO.replace("from IPython.display", "# from IPython.display"), espacio)
+    errores = espacio["errores_de_palabra"]
+    assert errores("¿Qué puedo comer aquí?", "que puedo comer aqui") == (0, 4)
+    # El ejemplo de los apuntes: «hay en» se oye «hayan», una sustituida y una borrada
+    assert errores("¿Qué hay en la imagen?", "¿Qué hayan la imagen?") == (2, 5)
+    assert errores("Mira la bandeja", "Mira la bandeja ahora") == (1, 3)
+
+
+def test_las_medidas_salen_solo_de_la_carpeta_pedida(tmp_path, monkeypatch):
+    reproducidos = ipython_de_mentira(monkeypatch)
+    lineas = [("¿Qué hayan la imagen?", "carta", {"tiempos": TIEMPOS}),
+              ("Mira la bandeja", "control", {"tiempos": {**TIEMPOS, "oir": 0.5}}),
+              ("Where am I?", "duda", {"tiempos": {**TIEMPOS, "oir": 0.7}}),
+              ("Otra", "carta", {"tiempos": TIEMPOS})]
+    espacio = espacio_con(tmp_path / "registro.jsonl", lineas)
+    espacio["ver_ejemplo"]("ejemplos/1-base/a.wav", "lucia", "carta", frase="¿Qué hay en la imagen?")
+    espacio["ver_ejemplo"]("ejemplos/1-base/b.wav", "lucia", "control", frase="Mira la bandeja")
+    espacio["ver_ejemplo"]("ejemplos/1-base/c.wav", "tom", "donde")
+    espacio["ver_ejemplo"]("ejemplos/2-carta/d.wav", "lucia", "carta", frase="Otra cosa distinta")
+    reproducidos.clear()
+
+    espacio["ver_wer"]("1-base")
+    espacio["ver_tiempos"]("1-base")
+    espacio["ver_matriz"]("1-base")
+    wer, tiempos, matriz = (texto for _, texto in reproducidos)
+
+    assert "| ¿Qué hay en la imagen? | ¿Qué hayan la imagen? | 40 % |" in wer
+    assert "| **Total** (8 palabras) | | **25,0 %** |" in wer
+    assert "Otra" not in wer
+    assert "| oír | 1,23 s | 0,60 s |" in tiempos
+    assert "| carta | **1** | · | · | · | · |" in matriz
+    assert "| donde | · | · | · | · | 1 |" in matriz
+    assert "**2 de 3** en la diagonal." in matriz
+
+
+def test_ver_registro_enseña_la_ultima_linea_entera(tmp_path, monkeypatch, capsys):
+    ipython_de_mentira(monkeypatch)
+    espacio = espacio_con(tmp_path / "registro.jsonl", [("Hola", "ninguna", {"oido": "Hola", "tiempos": TIEMPOS})])
+    espacio["ver_ejemplo"]("a.wav", "lucia", "ninguna")
+    capsys.readouterr()
+    espacio["ver_registro"]()
+    assert '"oido": "Hola"' in capsys.readouterr().out
+
+
+def test_los_nombres_de_la_celda_de_ejemplos_no_chocan_con_los_de_unlost():
+    # En el cuaderno todo comparte espacio de nombres y el código de unlost/ va después,
+    # así que un nombre repetido pisaría el de la celda (pasó con PASOS, de plato.py).
+    import ast
+    def nombres(codigo):
+        arbol = ast.parse(codigo)
+        return {n.name for n in arbol.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))} | {
+            t.id for n in arbol.body if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Name)}
+    de_unlost = set().union(*(nombres(f.read_text(encoding="utf-8")) for f in (RAIZ / "unlost").glob("*.py")))
+    assert nombres(VER_EJEMPLO) & de_unlost == set()

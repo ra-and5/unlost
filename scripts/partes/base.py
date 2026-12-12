@@ -18,12 +18,13 @@ EJEMPLOS = Path("ejemplos") / "ejemplos.json"
 LIBRES = Path("ejemplos") / "libres.json"  # sin frase, el audio va sin la carpeta delante y está en CARPETA
 
 # Los audios de la parte principal, uno por cosa que sabe hacer la base. Los demás van al anexo.
+# Where am I? va aquí porque duda y pregunta, que es el fallo seguro de Unlost.
 PRINCIPALES = [
     "ejemplos/1-base/c1_que_puedo_comer.wav",
     "ejemplos/1-base/c4_what_can_i_eat.wav",
     "ejemplos/1-base/c3_mira_la_bandeja.wav",
-    "ejemplos/1-base/c10_donde_estoy.wav",
     "ejemplos/1-base/c5_que_tiempo_hace.wav",
+    "ejemplos/1-base/c14_where_am_i.wav",
 ]
 
 COMO_FUNCIONA = (
@@ -34,7 +35,27 @@ COMO_FUNCIONA = (
     "con qué seguridad y por qué.\n\n"
     "Lucía habla español, es celíaca y vegetariana y tiene 15 € por plato. Tom habla inglés, tiene alergia "
     "a los frutos secos y 12 £ por plato. Aquí aún no hay foto, así que cuando Unlost elige una funcionalidad "
-    "la pide."
+    "la pide.\n\n"
+    "**Cómo leer cada ejemplo.** Debajo de la pregunta sale lo que oye Whisper y su WER (el porcentaje de "
+    "palabras mal oídas), la seguridad de cada opción, lo que elige con ✓ o ✗, la respuesta en voz y cuánto "
+    "tarda cada paso."
+)
+
+ASIGNATURA = (
+    "### Lo visto en la asignatura\n\n"
+    "Unlost es un asistente de voz como los de la Unidad 6. Hace los pasos de un asistente (diapositiva I-30) "
+    "y cada decisión sale de la unidad.\n\n"
+    "| Paso del asistente | En Unlost | Por qué, con la unidad |\n"
+    "|---|---|---|\n"
+    "| Palabra de activación y captura | No hay. El audio llega ya grabado | La demo es con audios preparados |\n"
+    "| ASR, voz a texto | Whisper small con el idioma del perfil | Sin idioma, Whisper lo adivina con el token de idioma del decoder, y en la primera prueba transcribió en hebreo (II-42, II-43) |\n"
+    "| NLU, qué quiere | Qwen2.5-1.5B puntúa carta, control, donde o ninguna | Los asistentes de ahora usan un LLM para la NLU (I-30). No se buscan palabras exactas, así que una palabra mal oída no rompe la orden |\n"
+    "| Diálogo y acción | El código elige si la seguridad llega a 0,7 y, si no, pregunta | Es el manejo de errores de Alexa: con confianza baja, pide confirmación (I-33) |\n"
+    "| TTS, texto a voz | gTTS, en el idioma del perfil | Es un servicio en la nube, que cuesta latencia y pide internet (II-50). Si falla, Unlost da el texto y lo apunta |\n"
+    "| Contexto | El perfil del viajero (idioma, dieta, alergias y presupuesto) | Es el asistente que tiene en cuenta el contexto (I-33) |\n\n"
+    "Las seguridades suman 1 porque salen de una softmax (II-30), así que el modelo siempre reparte entre las "
+    "opciones que le damos. Por eso entre ellas está «ninguna». Al final del anexo A se mide con las dos "
+    "métricas de la unidad para el ASR, el WER y la latencia."
 )
 
 PROBLEMAS = (
@@ -48,10 +69,10 @@ PROBLEMAS = (
 )
 
 NOTA_CLASIFICADOR_DEMO = (
-    "**Sin la cinta.** Desde el 10/12 Unlost elige entre la carta, el control y dónde estoy. «¿Ya sale mi "
-    "maleta?» (criterio 2) y «Mira mi maleta» (criterio 6) son cosas que Unlost no hace, así que tendrían que "
-    "salir ninguna y contestar «Eso no lo sé hacer».\n\n"
-    "**Límite conocido. La maleta sale control.** En Colab el 12/12, el criterio 2 salió control con 0,96 y "
+    "**Límite conocido. La maleta sale control.** Desde el 10/12 Unlost elige entre la carta, el control y "
+    "dónde estoy, sin la cinta de equipajes. «¿Ya sale mi maleta?» (criterio 2) y «Mira mi maleta» "
+    "(criterio 6) son cosas que Unlost no hace, así que tendrían que salir ninguna y contestar «Eso no lo sé "
+    "hacer». En Colab el 12/12, el criterio 2 salió control con 0,96 y "
     "el 6 con 0,77, y «Where am I?» salió duda (donde 0,63). Sin la cinta, el modelo de 1,5B junta la maleta "
     "con el control, y con tanta seguridad que el umbral no lo frena. Sin foto, Unlost solo pide mirar la "
     "bandeja y no hace nada por su cuenta. No añadimos frases de equipaje a la pregunta para que salgan "
@@ -80,24 +101,70 @@ def archivos(raiz: Path) -> list[str]:
     return [nombre_en_ejemplos(e["audio"]) for e in ejemplos(raiz)] + [f"{CARPETA}/{l['audio']}" for l in libres(raiz)]
 
 
+COMO_LLEGAMOS = (
+    "### Cómo llegamos aquí\n\n"
+    "El clasificador cambió cada vez que cambiaron las funcionalidades. Lo probamos en Colab con los "
+    "criterios y con la prueba a ciegas, y cada vuelta salió de un fallo de la anterior.\n\n"
+    "| Fecha | Qué cambió | Criterios | A ciegas | Lo que aprendimos |\n"
+    "|---|---|---|---|---|\n"
+    "| 03/12 | Tres opciones y umbral de 0,7 | 8 de 9 | 4 de 5 | Con el umbral, una charla de fútbol pasa de carta a duda. Preguntar es el fallo seguro |\n"
+    "| 06/12 | Cuatro funcionalidades, sumando lo que puntúa cada palabra | 6 de 9 | 1 de 5 | Tira hacia la carta. Sospechamos que castigaba las opciones largas |\n"
+    "| 06/12 | Solo la primera palabra | 7 de 9 | 2 de 5 | La sospecha era falsa: las seguridades salen casi iguales (0,604 frente a 0,608). Se queda por ser más simple |\n"
+    "| 06/12 | Ejemplos resueltos en la pregunta (*few-shot*) | 8 de 9 | 3 de 5 | Arregla «preparar la maleta» y «suitcase». Los ejemplos no son frases de la demo ni de la prueba a ciegas |\n"
+    "| 12/12 | Sin la cinta, tres funcionalidades | 7 de 10 | 1 de 5 | La maleta sale control con mucha seguridad. No retocamos la pregunta para aprobar |\n\n"
+    "Los números de antes del 12/12 son con otras funcionalidades, así que se comparan las vueltas, no las cifras."
+)
+
+MEDIDAS = (
+    "### Las medidas\n\n"
+    "Con todos los audios de este cuaderno ya ejecutados. **WER** (*Word Error Rate*, Unidad 6): palabras "
+    "sustituidas, borradas y añadidas entre las palabras de la frase dicha, sin contar mayúsculas, tildes ni "
+    "signos. Solo se puede medir en los criterios, porque los audios a ciegas no tienen la frase escrita."
+)
+TIEMPOS = (
+    "**Latencia** (Unidad 6), lo que espera el viajero en cada paso. Hacer es casi nada aquí, porque sin "
+    "foto Unlost solo la pide. Hablar depende de la red, porque gTTS es un servicio de Google."
+)
+MATRIZ = (
+    "**Matriz de confusión** de los 15 audios, criterios y a ciegas. Se ve de un vistazo dónde se equivoca. "
+    "Lo grave es lo que cae fuera de la diagonal y fuera de la columna duda, porque ahí Unlost actúa sin "
+    "deber."
+)
+
+CONCLUSION_MEDIDAS = (
+    "**Lo que dicen las medidas** (12/12, en un portátil con GPU, no en la T4 de Colab, así que los tiempos "
+    "cambian un poco).\n\n"
+    "1. **Whisper no es el problema.** WER del 0 % en las 40 palabras de los criterios. Todos los fallos "
+    "están en entender, no en oír, así que no hace falta el `initial_prompt` de Whisper.\n"
+    "2. **Una vez cargado, contesta en menos de un segundo.** Oír y entender tardan unas décimas, y lo que más "
+    "pesa es hablar, porque gTTS va por internet. La primera petición tarda unos 9 s más, por cargar Whisper "
+    "y Qwen.\n"
+    "3. **Los tres errores graves tienen la misma causa.** Fuera de la diagonal y de la duda solo hay tres "
+    "casos, y los tres son una maleta que sale control («¿Ya sale mi maleta?», «Mira mi maleta» y «Do I have "
+    "everything in my suitcase?»). La fila débil es ninguna: de 6 audios, 1 acierta, 2 preguntan y 3 se van "
+    "al control."
+)
+
+
 def celdas_del_criterio(ejemplo: dict) -> list[dict]:
     return [
         celda_markdown(f"#### Criterio {ejemplo['criterio']} · {NOMBRES[ejemplo['perfil']]} dice «{ejemplo['frase']}»"),
-        celda_codigo(llamada_ver_ejemplo(ejemplo["audio"], ejemplo["perfil"], ejemplo["esperado"], ejemplo.get("imagen"))),
+        celda_codigo(llamada_ver_ejemplo(ejemplo["audio"], ejemplo["perfil"], ejemplo["esperado"], ejemplo.get("imagen"),
+                                         frase=ejemplo["frase"])),
     ]
 
 
 def principal(raiz: Path) -> list[dict]:
-    celdas = [celda_markdown(
-        ancla(ANCLA) + "## La base. Oír, entender qué se pide y contestar\n\n" + COMO_FUNCIONA + "\n\n" + NOTA_CLASIFICADOR_DEMO)]
+    celdas = [celda_markdown(ancla(ANCLA) + "## La base. Oír, entender qué se pide y contestar\n\n" + COMO_FUNCIONA),
+              celda_markdown(ASIGNATURA)]
     por_audio = {e["audio"]: e for e in ejemplos(raiz)}
     for audio in PRINCIPALES:
         celdas += celdas_del_criterio(por_audio[audio])
     celdas.append(celda_markdown(
         PROBLEMAS + "\n\n**Límites.** Con frases que no se usaron al programarlo acierta menos y duda más, y "
-        "cuando duda pregunta, que es el fallo seguro. Sin la cinta, la maleta sale control con mucha "
-        f"seguridad (criterios 2 y 6), y Unlost pide mirar la bandeja.\n\n[→ Anexo {ANEXO}. La base a fondo](#anexo-{ANEXO.lower()}), "
-        "con todos los criterios y la prueba a ciegas"))
+        "cuando duda pregunta, que es el fallo seguro, como con «Where am I?».\n\n" + NOTA_CLASIFICADOR_DEMO
+        + f"\n\n[→ Anexo {ANEXO}. La base a fondo](#anexo-{ANEXO.lower()}), con los demás criterios, la prueba a "
+        "ciegas, cómo llegamos aquí y las medidas"))
     return celdas
 
 
@@ -116,4 +183,17 @@ def a_fondo(raiz: Path) -> list[dict]:
         audio = (LIBRES.parent / CARPETA / libre["audio"]).as_posix()
         celdas.append(celda_markdown(f"#### Libre {numero} · {NOMBRES[libre['perfil']]}"))
         celdas.append(celda_codigo(llamada_ver_ejemplo(audio, libre["perfil"], libre["esperado"])))
+    celdas.append(celda_markdown(
+        "### Un registro completo\n\nLo que guarda `registro.jsonl` de la última petición, el libre 5. Cada "
+        "petición deja una línea así, con lo que oyó, la seguridad de cada opción, los modelos, el motivo, la "
+        "respuesta y cuánto tardó cada paso."))
+    celdas.append(celda_codigo("ver_registro()"))
+    celdas.append(celda_markdown(COMO_LLEGAMOS))
+    celdas.append(celda_markdown(MEDIDAS))
+    celdas.append(celda_codigo(f"ver_wer({CARPETA!r})"))
+    celdas.append(celda_markdown(TIEMPOS))
+    celdas.append(celda_codigo(f"ver_tiempos({CARPETA!r})"))
+    celdas.append(celda_markdown(MATRIZ))
+    celdas.append(celda_codigo(f"ver_matriz({CARPETA!r})"))
+    celdas.append(celda_markdown(CONCLUSION_MEDIDAS))
     return celdas

@@ -11,4 +11,4 @@
 
 ## 3. Comprobación a mano (la marca el autor)
 
-- [ ] 3.1 Ejecutar en Colab `cuadernos/3-donde.ipynb` con el vídeo y apuntar lo que salga.
+- [x] 3.1 Ejecutar en Colab `cuadernos/3-donde.ipynb` con el vídeo y apuntar lo que salga.

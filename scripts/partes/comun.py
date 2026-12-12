@@ -73,17 +73,53 @@ if carpetas:
 
 
 # Función de los ejemplos. Reproduce la pregunta, llama a atender (con la foto
-# o el vídeo si el ejemplo lo tiene), enseña lo que decidió, reproduce la
-# respuesta, que queda en salidas/, enseña la foto marcada si la hay y debajo su
-# línea de registro.jsonl. Con los colores esperados de una carta, los compara
-# plato a plato, en orden, porque el modelo puede escribir el nombre un poco
-# distinto. Con el sitio real de una foto de dónde estoy, enseña la foto y a
-# cuántos km cae el punto más probable.
+# o el vídeo si el ejemplo lo tiene) y enseña una tarjeta: lo que oyó (con su
+# WER si se sabe la frase), la seguridad de cada opción, lo que eligió con ✓ o ✗,
+# la respuesta, que queda en salidas/, la foto marcada si la hay y cuánto tardó
+# cada paso. Con los colores esperados de una carta, los compara plato a plato,
+# en orden, porque el modelo puede escribir el nombre un poco distinto. Con el
+# sitio real de una foto de dónde estoy, enseña la foto y a cuántos km cae el
+# punto más probable. Cada ejemplo se guarda para las medidas (WER, tiempos y
+# matriz de confusión), y el registro entero se ve con ver_registro().
 VER_EJEMPLO = '''import json
-from IPython.display import Audio, Image, Video, display
+import re
+import unicodedata
+from statistics import median
+
+from IPython.display import Audio, Image, Markdown, Video, display
+
+OPCIONES_MATRIZ = ["carta", "control", "donde", "ninguna"]
+PASOS_TARJETA = {"oir": "oír", "entender": "entender", "hacer": "hacer", "hablar": "hablar"}
+RESULTADOS = {}  # lo que dio cada ejemplo, para las medidas. Si se repite uno, se queda el último
 
 
-def ver_ejemplo(audio, perfil, esperado, imagen=None, colores=None, real=None):
+def coma(numero, decimales=2):
+    return f"{numero:.{decimales}f}".replace(".", ",")
+
+
+def palabras(texto):
+    # Para el WER se comparan palabras, sin mayúsculas, tildes ni signos,
+    # como hace el normalizador de Whisper.
+    sin_tildes = unicodedata.normalize("NFKD", texto.lower()).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9 ]", " ", sin_tildes).split()
+
+
+def errores_de_palabra(correcta, oida):
+    # Distancia de edición por palabras: sustituidas + borradas + añadidas (S + D + I).
+    a, b = palabras(correcta), palabras(oida)
+    fila = list(range(len(b) + 1))
+    for i, pa in enumerate(a, start=1):
+        anterior, fila[0] = fila[0], i
+        for j, pb in enumerate(b, start=1):
+            anterior, fila[j] = fila[j], min(fila[j] + 1, fila[j - 1] + 1, anterior + (pa != pb))
+    return fila[-1], len(a)
+
+
+def barra(seguridad, ancho=20):
+    return "█" * round(seguridad * ancho) + "·" * (ancho - round(seguridad * ancho))
+
+
+def ver_ejemplo(audio, perfil, esperado, imagen=None, colores=None, real=None, frase=None):
     print("Pregunta")
     display(Audio(audio))
     if real and es_video(imagen):
@@ -91,38 +127,104 @@ def ver_ejemplo(audio, perfil, esperado, imagen=None, colores=None, real=None):
     elif real:
         display(Image(filename=imagen, width=400))
     respuesta = atender(audio, PERFILES_DEMO[perfil], imagen=imagen)
-    print(f"Oído: {respuesta.oido}")
-    print(f"Elección: {respuesta.eleccion} (se esperaba {esperado})")
-    print(f"Respuesta: {respuesta.texto}")
+    with open(RUTA_REGISTRO, encoding="utf-8") as archivo:
+        ultima = json.loads(archivo.readlines()[-1])
+    wer = None
+    if frase:
+        errores, total = errores_de_palabra(frase, respuesta.oido)
+        wer = errores / total
+        print(f"Oye       «{respuesta.oido}»  (se dijo «{frase}», WER {coma(100 * wer, 0)} %)")
+    else:
+        print(f"Oye       «{respuesta.oido}»")
+    seguridades = ultima.get("seguridades") or {}
+    for opcion in sorted(seguridades, key=seguridades.get, reverse=True):
+        print(f"          {opcion:<8} {barra(seguridades[opcion])} {coma(seguridades[opcion])}")
+    # Dudar no es acertar, pero tampoco equivocarse: Unlost pregunta en vez de actuar.
+    marca = "✓" if respuesta.eleccion == esperado else ("↺ pregunta" if respuesta.eleccion == "duda" else "✗")
+    print(f"Elige     {respuesta.eleccion} {marca}  (se esperaba {esperado})")
+    print(f"Contesta  «{respuesta.texto}»")
     if respuesta.audio:
         display(Audio(respuesta.audio))
     if respuesta.imagen_respuesta:
         display(Image(filename=respuesta.imagen_respuesta))
-    with open(RUTA_REGISTRO, encoding="utf-8") as archivo:
-        ultima = json.loads(archivo.readlines()[-1])
     if colores:
         platos = (ultima.get("carta") or {}).get("platos") or []
         print(f"Colores ({len(platos)} platos leídos, {len(colores)} esperados)")
         for i, (nombre, color) in enumerate(colores):
             sale = platos[i] if i < len(platos) else None
-            marca = "✓" if sale and sale["color"] == color else "✗"
+            marca_color = "✓" if sale and sale["color"] == color else "✗"
             leido = f"{sale['nombre']}, {sale['color']}" if sale else "no leído"
-            print(f"  {marca} {i + 1}. {nombre}: se esperaba {color}, sale {leido}")
+            print(f"  {marca_color} {i + 1}. {nombre}: se esperaba {color}, sale {leido}")
     if real and ultima.get("donde"):
         punto = ultima["donde"]["puntos"][0]
         print(f"El punto más probable cae a {distancia_km((punto['lat'], punto['lon']), real):.1f} km del sitio real")
-    print("Registro")
-    print(json.dumps(ultima, ensure_ascii=False, indent=2))
+    tiempos = ultima.get("tiempos") or {}
+    if tiempos:
+        print("Tarda     " + " · ".join(f"{PASOS_TARJETA[p]} {coma(s, 1)} s" for p, s in tiempos.items()))
+    RESULTADOS[(audio, imagen)] = {"audio": audio, "frase": frase, "oido": respuesta.oido, "wer": wer,
+                                   "esperado": esperado, "eleccion": respuesta.eleccion, "tiempos": tiempos}
+
+
+def de_la_carpeta(carpeta):
+    return [r for (audio, _), r in RESULTADOS.items() if f"/{carpeta}/" in audio]
+
+
+def ver_wer(carpeta):
+    # WER total = errores de todas las frases entre palabras de todas las frases.
+    filas = ["| Se dijo | Oyó Whisper | WER |", "|---|---|---|"]
+    errores = total = 0
+    for r in de_la_carpeta(carpeta):
+        if r["frase"]:
+            e, n = errores_de_palabra(r["frase"], r["oido"])
+            errores, total = errores + e, total + n
+            filas.append(f"| {r['frase']} | {r['oido']} | {coma(100 * e / n, 0)} % |")
+    if total:
+        filas.append(f"| **Total** ({total} palabras) | | **{coma(100 * errores / total, 1)} %** |")
+    display(Markdown("\\n".join(filas)))
+
+
+def ver_tiempos(carpeta):
+    # La primera petición carga los modelos, así que va aparte de la mediana del resto.
+    resultados = [r for r in de_la_carpeta(carpeta) if r["tiempos"]]
+    if not resultados:
+        return
+    filas = ["| Paso | Primera vez (con la carga) | Mediana del resto |", "|---|---|---|"]
+    for paso, nombre in PASOS_TARJETA.items():
+        resto = [r["tiempos"][paso] for r in resultados[1:]]
+        mediana = f"{coma(median(resto), 2)} s" if resto else "-"
+        filas.append(f"| {nombre} | {coma(resultados[0]['tiempos'][paso], 2)} s | {mediana} |")
+    display(Markdown("\\n".join(filas)))
+
+
+def ver_matriz(carpeta):
+    # Filas, lo que se esperaba. Columnas, lo que eligió. Lo que cae en la diagonal acierta.
+    columnas = OPCIONES_MATRIZ + ["duda"]
+    resultados = de_la_carpeta(carpeta)
+    filas = ["| Se esperaba ↓ · Eligió → | " + " | ".join(columnas) + " |", "|---|" + "---|" * len(columnas)]
+    for esperado in OPCIONES_MATRIZ:
+        cuentas = [sum(1 for r in resultados if r["esperado"] == esperado and r["eleccion"] == c) for c in columnas]
+        celdas = [f"**{n}**" if c == esperado and n else (str(n) if n else "·") for c, n in zip(columnas, cuentas)]
+        filas.append(f"| {esperado} | " + " | ".join(celdas) + " |")
+    aciertos = sum(1 for r in resultados if r["esperado"] == r["eleccion"])
+    display(Markdown("\\n".join(filas) + f"\\n\\n**{aciertos} de {len(resultados)}** en la diagonal."))
+
+
+def ver_registro():
+    # La última línea de registro.jsonl entera, para ver todo lo que guarda Unlost de una petición.
+    with open(RUTA_REGISTRO, encoding="utf-8") as archivo:
+        print(json.dumps(json.loads(archivo.readlines()[-1]), ensure_ascii=False, indent=2))
 '''
 
 
 def llamada_ver_ejemplo(audio: str, perfil: str, esperado: str, imagen: str | None = None,
-                        colores: list | None = None, real: list | None = None) -> str:
-    """Código de la celda de un ejemplo. La imagen, los colores y el sitio real solo se pasan si el ejemplo los tiene."""
+                        colores: list | None = None, real: list | None = None, frase: str | None = None) -> str:
+    """Código de la celda de un ejemplo. La imagen, los colores, el sitio real y la frase dicha
+    solo se pasan si el ejemplo los tiene."""
     con_imagen = f", imagen={imagen!r}" if imagen else ""
     con_colores = f", colores={[tuple(c) for c in colores]!r}" if colores else ""
     con_real = f", real={tuple(real)!r}" if real else ""
-    return f"ver_ejemplo({audio!r}, {perfil!r}, esperado={esperado!r}{con_imagen}{con_colores}{con_real})"
+    con_frase = f", frase={frase!r}" if frase else ""
+    return f"ver_ejemplo({audio!r}, {perfil!r}, esperado={esperado!r}{con_imagen}{con_colores}{con_real}{con_frase})"
 
 
 def nombre_en_ejemplos(ruta: str) -> str:
