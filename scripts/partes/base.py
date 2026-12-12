@@ -21,7 +21,7 @@ PRINCIPALES = [
     "ejemplos/c4_what_can_i_eat.wav",
     "ejemplos/c3_mira_la_bandeja.wav",
     "ejemplos/c10_donde_estoy.wav",
-    "ejemplos/c2_ya_sale_mi_maleta.wav",
+    "ejemplos/c5_que_tiempo_hace.wav",
 ]
 
 COMO_FUNCIONA = (
@@ -47,15 +47,22 @@ PROBLEMAS = (
 
 NOTA_CLASIFICADOR_DEMO = (
     "**Sin la cinta.** Desde el 10/12 Unlost elige entre la carta, el control y dónde estoy. «¿Ya sale mi "
-    "maleta?» (criterio 2) y «Mira mi maleta» (criterio 6) son cosas que Unlost no hace, así que tienen que "
-    "salir ninguna y contestar «Eso no lo sé hacer»."
+    "maleta?» (criterio 2) y «Mira mi maleta» (criterio 6) son cosas que Unlost no hace, así que tendrían que "
+    "salir ninguna y contestar «Eso no lo sé hacer».\n\n"
+    "**Límite conocido. La maleta sale control.** En Colab el 12/12, el criterio 2 salió control con 0,96 y "
+    "el 6 con 0,77, y «Where am I?» salió duda (donde 0,63). Sin la cinta, el modelo de 1,5B junta la maleta "
+    "con el control, y con tanta seguridad que el umbral no lo frena. Sin foto, Unlost solo pide mirar la "
+    "bandeja y no hace nada por su cuenta. No añadimos frases de equipaje a la pregunta para que salgan "
+    "estos dos criterios."
 )
 LIMITE_CLASIFICADOR_CIEGAS = (
     "**Límite conocido del clasificador.** En Colab el 08/12, cuando todavía estaba la cinta, la prueba "
     "a ciegas bajó de 3 de 5 a 1 de 5. libre_2 («Me están choriendo») sale carta en vez de ninguna. libre_3, "
     "libre_4 («¿Eres del Barça o del Madrid?») y libre_5 salen duda, y libre_5 esperaba carta. Con más "
-    "opciones el modelo de 1,5B duda más. Cuando duda, Unlost pregunta y no hace nada por su cuenta, que "
-    "es el fallo seguro. No retocamos los ejemplos de la pregunta para que salga la prueba."
+    "opciones el modelo de 1,5B duda más. El 12/12, sin la cinta, sigue en 1 de 5. libre_2 pasa a duda, "
+    "y libre_3 («Do I have everything in my suitcase?») pasa a control con 0,99, por la maleta. Cuando duda, "
+    "Unlost pregunta y no hace nada por su cuenta, que es el fallo seguro. No retocamos los ejemplos de la "
+    "pregunta para que salga la prueba."
 )
 
 
@@ -85,8 +92,9 @@ def principal(raiz: Path) -> list[dict]:
     for audio in PRINCIPALES:
         celdas += celdas_del_criterio(por_audio[audio])
     celdas.append(celda_markdown(
-        PROBLEMAS + "\n\n**Límite.** Con frases que no se usaron al programarlo acierta menos y duda más. Cuando "
-        f"duda, pregunta, que es el fallo seguro.\n\n[→ Anexo {ANEXO}. La base a fondo](#anexo-{ANEXO.lower()}), "
+        PROBLEMAS + "\n\n**Límites.** Con frases que no se usaron al programarlo acierta menos y duda más, y "
+        "cuando duda pregunta, que es el fallo seguro. Sin la cinta, la maleta sale control con mucha "
+        f"seguridad (criterios 2 y 6), y Unlost pide mirar la bandeja.\n\n[→ Anexo {ANEXO}. La base a fondo](#anexo-{ANEXO.lower()}), "
         "con todos los criterios y la prueba a ciegas"))
     return celdas
 

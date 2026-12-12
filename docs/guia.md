@@ -267,7 +267,7 @@ En la defensa se dice en una frase, «no le pedimos que conteste, miramos qué p
 | Caso | Lo que dice (Lucía) |
 |---|---|
 | Ninguna | «Eso no lo sé hacer. Puedo decirte qué puedes comer de una carta, mirar que no te dejes nada en la bandeja del control y decirte dónde estás.» |
-| Duda entre dos funcionalidades | «No estoy seguro de lo que me pides. ¿Quieres que mire si ya sale tu maleta o que mire si está todo en tu bandeja?» |
+| Duda entre dos funcionalidades | «No estoy seguro de lo que me pides. ¿Quieres que mire si está todo en tu bandeja o que mire qué puedes comer?» |
 | Duda entre una funcionalidad y «ninguna» | «No estoy seguro de lo que me pides. ¿Quieres que te diga dónde estás?» Solo ofrece la que tiene sentido, no una tercera que casi no puntúa |
 
 ### `registro.py`, dejar rastro de todo
@@ -423,13 +423,13 @@ Los criterios están en `openspec/specs/control/`. Las piezas son `owl.py` y `ve
 | | Estado |
 |---|---|
 | Base (perfil, decisión, mensajes, registro, notebook) | ✅ Hecha, con tests y probada en Colab |
-| El clasificador | 🟡 Sin la cinta desde `quitar-cinta` (10/12), pendiente de probar en Colab. Con la cinta (08/12) dio 8 de 9 criterios y 1 de 5 a ciegas, y las que fallaban salían duda, que es el fallo seguro |
+| El clasificador | ✅ Sin la cinta desde `quitar-cinta`, probado en Colab el 12/12 con `cuadernos/1-base.ipynb`. 7 de 10 criterios y 1 de 5 a ciegas. Con la cinta (08/12) había dado 8 de 9 y 1 de 5 |
 | **La carta sin sustos** | ✅ Con Qwen3-VL, probada en Colab el 09/12. 6 de 7 en la carta preparada, con los Carciofi alla giudia en gris como límite |
 | **¿Dónde estoy?** | ✅ Probada en Colab el 08/12. Acierta la zona en cinco de seis fotos. Brașov cae en Italia sin dudar, como límite |
 | **El control de seguridad** | ✅ Probado en Colab el 09/12. Los cuatro casos (tres fotos) dieron lo esperado. Los umbrales salen de una sola bandeja, como límite |
 | ~~La cinta~~ | ❌ Fuera desde la S3 (10/12). Su rama solo tenía la propuesta de OpenSpec |
 
-**El límite de c6 ya no existe.** «Mira mi maleta» daba cinta con 1,00 en vez de duda. Sin la cinta, tiene que salir ninguna (10/12).
+**Límite de la maleta (12/12).** Sin la cinta, el modelo junta la maleta con el control. «¿Ya sale mi maleta?» (c2) sale control con 0,96, «Mira mi maleta» (c6) con 0,77 y libre_3 («Do I have everything in my suitcase?») con 0,99. Sin foto, Unlost solo pide mirar la bandeja. Se queda como límite y la pregunta no se toca, como se decidió al quitar la cinta. «Where am I?» sale duda (donde 0,63), que es el fallo seguro.
 
 ### Lo que dijo el profesor en la S2 (03/12)
 
@@ -584,7 +584,7 @@ El profesor lo usará para ver qué hicimos y para corregir. La parte principal 
 | **Portada** | Qué es Unlost, Lucía y Tom, cómo leerlo y un **índice con enlaces** a cada parte y a cada anexo | `general.py` |
 | **Preparación** | Instalar, pedir los archivos que falten y la función que enseña cada ejemplo | `comun.py` |
 | **El código** | Los `.py`, uno por celda, con su docstring | `comun.py` |
-| **La base** | 5 audios: carta (Lucía y Tom), control, dónde y la maleta, que ya es «ninguna» | `base.py` |
+| **La base** | 5 audios: carta (Lucía y Tom), control, dónde y el tiempo de mañana, que es «ninguna». La maleta (c2 y c6), como límite en el anexo A | `base.py` |
 | **La carta** | La preparada con Lucía y con Tom y Rione 13 con Lucía. Falta la imagen del plato (2b) | `carta.py` |
 | **¿Dónde estoy?** | Callao y Brașov como límite, las dos fotos nuestras. Falta el vídeo (2a) | `donde.py` |
 | **El control** | Antes del escáner y sin las llaves | `control.py` |

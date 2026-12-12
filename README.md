@@ -46,7 +46,7 @@ Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](doc
 | Cambio del control (`preparar` pasa a ser `control`, 08/12) | ✅ Hecho con tests, probado en Colab el 08/12 y archivado. La frontera con la cinta dejó de hacer falta el 10/12 |
 | ¿Dónde estoy? (sustituye al álbum del viaje, 08/12) | ✅ Hecho con tests, probado en Colab el 08/12 y archivado, con seis fotos de ejemplo (dos nuestras que no están en internet). Acierta la zona en cinco, de 0,2 a 2,2 km, y manda Brașov a Italia sin dudar, que queda como límite. Con cuatro opciones la prueba a ciegas baja a 1 de 5 |
 | El control de seguridad | ✅ Hecho con tests, probado en Colab el 09/12 y archivado, con tres fotos de una bandeja nuestra. Antes nombra los 7 objetos, sin las llaves dice «Te faltan las llaves y el mando del coche» y con todo «Lo tienes todo». Los umbrales salen de una sola bandeja y quedan como límite |
-| Tras la S3 (10/12) | La cinta sale del clasificador (`quitar-cinta`, pendiente de probar en Colab). En marcha: ¿dónde estoy? con vídeo (`donde-video`) y la imagen del plato en la carta (`carta-plato`). El plan está en `docs/guia.md`, sección 8 |
+| Tras la S3 (10/12) | La cinta sale del clasificador (`quitar-cinta`, probado en Colab el 12/12 con 7 de 10 criterios, y la maleta que sale control queda como límite). Cada parte tiene su cuaderno de prueba en `cuadernos/` (`cuadernos`). En marcha: ¿dónde estoy? con vídeo (`donde-video`) y la imagen del plato en la carta (`carta-plato`). El plan está en `docs/guia.md`, sección 8 |
 
 ## Autores
 
