@@ -10,5 +10,9 @@
   {"criterio": 6, "perfil": "lucia", "audio": "ejemplos/c10_donde_estoy.wav", "imagen": "ejemplos/donde_mia_1.jpg",
    "sitio": "Ladera de Tâmpa, Brașov (Rumanía)", "real": [45.6341, 25.5952], "credito": null},
   {"criterio": 4, "perfil": "lucia", "audio": "ejemplos/c10_donde_estoy.wav", "imagen": "ejemplos/donde_vicolo_cedro.jpg",
-   "sitio": "Vicolo del Cedro, Trastevere, Roma", "real": [41.89, 12.468], "credito": "trolvag, CC BY-SA 3.0, de Panoramio en Wikimedia Commons"}
+   "sitio": "Vicolo del Cedro, Trastevere, Roma", "real": [41.89, 12.468], "credito": "trolvag, CC BY-SA 3.0, de Panoramio en Wikimedia Commons"},
+  {"criterio": 2, "perfil": "lucia", "audio": "ejemplos/c10_donde_estoy.wav", "imagen": "ejemplos/donde_castillo.jpg",
+   "sitio": "Castillo de San Fernando, Alicante (foto)", "real": [38.3515, -0.4909], "credito": null},
+  {"criterio": 2, "perfil": "lucia", "audio": "ejemplos/c10_donde_estoy.wav", "imagen": "ejemplos/donde_castillo.mp4",
+   "sitio": "Castillo de San Fernando, Alicante (vídeo)", "real": [38.3515, -0.4909], "credito": null}
 ]

@@ -13,15 +13,17 @@ GPU = True
 
 DONDE = Path("ejemplos") / "donde.json"
 
-# Las fotos de la parte principal, las dos nuestras: una que acierta y otra que falla. Las demás van al anexo.
-PRINCIPALES = ["ejemplos/donde_mia_2.jpg", "ejemplos/donde_mia_1.jpg"]
+# La parte principal, todo nuestro: una foto que acierta, otra que falla y el mismo sitio con foto y con vídeo,
+# para ver si el vídeo aporta algo. Las demás van al anexo.
+PRINCIPALES = ["ejemplos/donde_mia_2.jpg", "ejemplos/donde_mia_1.jpg",
+               "ejemplos/donde_castillo.jpg", "ejemplos/donde_castillo.mp4"]
 
 PROBLEMAS = (
     "#### Problemas y cómo los resolvimos\n\n"
     "1. **La probabilidad de GeoCLIP no sirve para dudar.** Sale siempre entre 0,006 y 0,012, porque la "
     "reparte entre 100.000 puntos. Por eso la duda sale de la distancia entre sus 3 puntos.\n"
     "2. **Las fotos famosas pueden estar en su entrenamiento.** Acertarlas puede ser memoria, así que "
-    "probamos también dos fotos nuestras, que no están en internet. Son las dos de aquí arriba.\n"
+    "probamos también fotos y un vídeo nuestros, que no están en internet. Son los de aquí arriba.\n"
     "3. **Nombrar el monumento más cercano sonaría preciso y sería falso.** GeoCLIP se equivoca en uno o dos "
     "km, así que Unlost dice el barrio.\n\n"
     "**Límite.** Con Brașov los 3 puntos cayeron juntos en Italia, y Unlost dijo un sitio equivocado sin "
@@ -35,6 +37,11 @@ DONDE_INTRO = (
     "duda y pide una foto de algo reconocible. Si no, Nominatim (OpenStreetMap) pone nombre al primer "
     "punto, la ciudad y el barrio en el idioma del perfil, y el mapa con los 3 puntos queda en `salidas/`. "
     "La probabilidad de GeoCLIP no sirve para dudar, porque sale baja siempre (de 0,006 a 0,012).\n\n"
+    "**Con vídeo.** Si en vez de una foto llega un vídeo corto, Unlost saca un fotograma por segundo (como "
+    "mucho 10, repartidos por todo el vídeo), GeoCLIP da el punto de cada uno y el centro es el punto con más "
+    "fotogramas a 25 km o menos. Si coinciden más de la mitad, dice la zona del centro. Si no, duda. El mapa "
+    "enseña un punto por fotograma. El castillo de San Fernando (Alicante) sale dos veces, con una foto y "
+    "con un vídeo girando desde el mismo sitio, para ver si el vídeo acierta más o duda menos.\n\n"
     "Las coordenadas reales de cada foto solo las usa este cuaderno, para decir a cuántos km cae el punto. "
     "Unlost no las conoce."
 )
@@ -71,7 +78,12 @@ def archivos(raiz: Path) -> list[str]:
 
 
 def celdas_de_la_foto(ejemplo: dict) -> list[dict]:
-    credito = f"Foto de {ejemplo['credito']}." if ejemplo["credito"] else "Foto nuestra, que no está en internet."
+    if ejemplo["credito"]:
+        credito = f"Foto de {ejemplo['credito']}."
+    elif ejemplo["imagen"].endswith(".mp4"):
+        credito = "Vídeo nuestro, que no está en internet."
+    else:
+        credito = "Foto nuestra, que no está en internet."
     return [
         celda_markdown(f"#### Criterio {ejemplo['criterio']} · {ejemplo['sitio']} · {NOMBRES[ejemplo['perfil']]}\n\n{credito}"),
         celda_codigo(llamada_ver_ejemplo(ejemplo["audio"], ejemplo["perfil"], "donde", ejemplo["imagen"], real=ejemplo["real"])),

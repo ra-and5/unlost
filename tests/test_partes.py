@@ -106,7 +106,7 @@ def test_la_historia_de_la_carta_va_en_el_anexo():
         assert texto in anexo and texto not in principal
 
 
-def test_donde_enseña_las_dos_fotos_nuestras_y_las_demas_al_anexo():
+def test_donde_enseña_lo_nuestro_y_las_demas_al_anexo():
     principal = ejemplos_de(donde.principal(RAIZ))
     anexo = ejemplos_de(donde.a_fondo(RAIZ))
     assert [re.search(r"imagen='([^']+)'", p).group(1) for p in principal] == donde.PRINCIPALES

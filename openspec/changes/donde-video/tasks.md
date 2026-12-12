@@ -7,7 +7,7 @@
 
 ## 2. Cuaderno
 
-- [ ] 2.1 El ejemplo del vídeo en `ejemplos/donde.json` y en `scripts/partes/donde.py`, y los cuadernos regenerados. Hecho cuando `tests/test_partes.py` y `tests/test_exportar.py` pasan.
+- [x] 2.1 El ejemplo del vídeo en `ejemplos/donde.json` y en `scripts/partes/donde.py`, y los cuadernos regenerados. Hecho cuando `tests/test_partes.py` y `tests/test_exportar.py` pasan.
 
 ## 3. Comprobación a mano (la marca el autor)
 
