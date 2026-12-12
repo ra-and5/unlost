@@ -1,0 +1,43 @@
+## MODIFIED Requirements
+
+### Requirement: Generar el notebook desde el repo
+El sistema SHALL incluir un script que, sin dependencias fuera de la biblioteca estándar de Python, genere el `.ipynb` que se entrega con una sección por cada archivo de `unlost/`: un título en markdown y debajo su código, en el orden en que se usan. Después MUST añadir la parte principal de cada pieza, un resumen y los anexos. El notebook generado MUST NOT editarse a mano.
+
+#### Scenario: Notebook generado
+- **WHEN** se ejecuta el script de exportación
+- **THEN** se escribe un `.ipynb` que se puede abrir como JSON, con una celda de título y una de código por cada archivo de `unlost/`, y después las partes principales, el resumen y los anexos
+
+#### Scenario: Código idéntico al del repo
+- **WHEN** se compara cada celda de código del notebook con su archivo de `unlost/`
+- **THEN** el contenido es el mismo
+
+### Requirement: Pedir los audios si faltan
+Antes del primer ejemplo, el notebook SHALL comprobar que están en `ejemplos/` todos los archivos que usa ese cuaderno. Si falta alguno, MUST decir cuáles faltan, pedir que se suban y guardarlos en `ejemplos/`. Si están todos, MUST NOT pedir nada.
+
+#### Scenario: Colab sin la carpeta de ejemplos
+- **WHEN** se ejecuta el notebook en un Colab donde faltan archivos de `ejemplos/`
+- **THEN** dice cuáles faltan, pide subirlos, los guarda en `ejemplos/` y los ejemplos los encuentran
+
+#### Scenario: Colab con la carpeta de ejemplos
+- **WHEN** están en `ejemplos/` todos los archivos del cuaderno
+- **THEN** los ejemplos empiezan sin pedir ningún archivo
+
+## ADDED Requirements
+
+### Requirement: Cuadernos por partes
+El script SHALL generar también un cuaderno por cada parte de Unlost (la base, la carta, ¿dónde estoy? y el control) en `cuadernos/`, para probarlas por separado. Cada uno MUST llevar todo el código de `unlost/`, instalar solo lo que usa su parte, pedir solo sus ejemplos y tener la parte principal y la parte a fondo de su pieza. Estos cuadernos MUST NOT entregarse ni editarse a mano.
+
+#### Scenario: Cuaderno de la base
+- **WHEN** se genera `cuadernos/1-base.ipynb`
+- **THEN** lleva los criterios y la prueba a ciegas, pide solo sus audios, no instala GeoCLIP y no lleva ninguna foto
+
+#### Scenario: Cuaderno de una funcionalidad
+- **WHEN** se genera el cuaderno de la carta, de ¿dónde estoy? o del control
+- **THEN** lleva solo los ejemplos de esa funcionalidad, con su parte principal y su parte a fondo
+
+### Requirement: Parte principal y anexos
+El cuaderno de entrega SHALL empezar con una portada que tenga un índice enlazado a cada parte y a cada anexo. Cada parte principal MUST enlazar con su anexo, y cada anexo MUST enlazar de vuelta con su parte.
+
+#### Scenario: Enlaces de ida y vuelta
+- **WHEN** se sigue un enlace del índice, de una parte a su anexo o de un anexo a su parte
+- **THEN** el ancla a la que apunta existe en el cuaderno
