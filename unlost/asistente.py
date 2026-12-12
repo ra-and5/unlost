@@ -6,13 +6,14 @@ from datetime import datetime
 from pathlib import Path
 
 from unlost.cambio import cambio, importe, pedir_a_la_web, precio_convertido
-from unlost.carta import FRASES, GRIS, pintar, preguntas_camarero, recomendacion, tipicos_con_qwen
+from unlost.carta import FRASES, GRIS, pintar, preguntas_camarero, recomendacion, tipicos_con_qwen, tipicos_de, verdes_en_orden
 from unlost.clasificador import MODELO_LLM, decidir, mensaje, puntuar_opciones
 from unlost.control import FRASES_CONTROL, NOMBRES, UMBRAL_ESTA, UMBRAL_FALTA, borrar_bandeja, de_mas, emparejar, enderezar, estados, frase_antes, frase_despues, guardar_bandeja, leer_bandeja, objetos_de_la_foto
 from unlost.donde import FRASES_DONDE, MODELO_GEO, duda, duda_video, es_video, frase_del_sitio, nombre_del_punto, pedir_nombre, pintar_mapa, puntos_geoclip, sacar_fotogramas
 from unlost.imagen import Marca, marcar
 from unlost.lectura_carta import MODELO_CARTA, leer_con_qwen_vl, platos_de_la_respuesta
 from unlost.perfil import Perfil
+from unlost.plato import FRASES_PLATO, MODELO_PLATO, borrar_pendiente, dibujar_con_sd35, frase_del_plato, guardar_pendiente, leer_pendiente, numero_del_plato, numero_dicho, plato_con_numero, rotular
 from unlost.registro import RUTA_REGISTRO, registrar
 from unlost.voz import MODELO_VOZ, MODELO_WHISPER, hablar, transcribir
 
@@ -70,20 +71,46 @@ def ver_carta(audio: str, imagen: str, perfil: Perfil, modelos: ModelosCarta, ca
     cambio_ = cambio(moneda, perfil.moneda, modelos.pedir_cambio) if moneda else None
     pintar(lectura.platos, perfil, cambio_)
 
+    # Cada verde lleva el número con el que lo dice la voz, para poder pedir verlo.
+    de_aqui = tipicos_de(lectura.platos, modelos.tipicos, lectura.idioma)
+    ordenados = verdes_en_orden(lectura.platos, de_aqui)
+
     marcas, registro_platos = [], []
     for plato, detalle in zip(lectura.platos, lectura.detalles):
         precio = ""
         if plato.precio is not None:
             precio = precio_convertido(plato.precio, moneda, cambio_, perfil.idioma) if moneda else importe(plato.precio, "", perfil.idioma).strip()
         preguntas = preguntas_camarero(plato, perfil, lectura.idioma or "") if plato.color == GRIS else []
+        rotulo = precio
+        if plato.color == GRIS:
+            rotulo = "? " + " / ".join(preguntas)
+        numero = None
+        for i in range(len(ordenados)):
+            if ordenados[i] is plato:
+                numero = i + 1
+        if numero is not None:
+            rotulo = f"{numero} · {precio}"
         if plato.caja:
-            marcas.append(Marca(plato.caja, plato.color, "? " + " / ".join(preguntas) if plato.color == GRIS else precio))
-        registro_platos.append({"nombre": plato.nombre, "precio": precio or None, "color": plato.color,
+            marcas.append(Marca(plato.caja, plato.color, rotulo))
+        registro_platos.append({"nombre": plato.nombre, "numero": numero, "precio": precio or None, "color": plato.color,
                                 "motivo": plato.motivo, "citas": plato.citas, "preguntas": preguntas, **detalle})
 
-    texto = recomendacion(lectura.platos, perfil, cambio_, moneda, modelos.tipicos, lectura.idioma)
+    texto = recomendacion(lectura.platos, perfil, cambio_, moneda, modelos.tipicos, lectura.idioma, de_aqui, numerar=True)
     if moneda is None and any(p.precio is not None for p in lectura.platos):
         texto += frases["sin_moneda"]
+    # La pregunta pendiente: los verdes se guardan hasta la petición siguiente.
+    # Va antes del camarero, porque la respuesta de la carta termina siempre con él.
+    pendientes = []
+    for registrado in registro_platos:
+        if registrado["numero"] is not None:
+            pendientes.append({"numero": registrado["numero"], "nombre": registrado["nombre"],
+                               "descripcion": registrado["descripcion"] or ""})
+    if pendientes:
+        pendientes.sort(key=numero_del_plato)
+        guardar_pendiente(pendientes, carpeta_salidas)
+        texto += " " + FRASES_PLATO[perfil.idioma]["pregunta"]
+    else:
+        borrar_pendiente(carpeta_salidas)
     texto += " " + frases["camarero"]
     registro.update(
         idioma_carta=lectura.idioma,
@@ -93,6 +120,42 @@ def ver_carta(audio: str, imagen: str, perfil: Perfil, modelos: ModelosCarta, ca
         foto_no_vale=None,
     )
     return texto, marcar(imagen, marcas, ruta_salida(audio, "jpg", carpeta_salidas, imagen)), registro
+
+@dataclass
+class ModelosPlato:
+    """El modelo que dibuja el plato. Por defecto SD 3.5 Medium, y en los tests uno de mentira."""
+    dibujar: object = dibujar_con_sd35
+
+
+def ver_plato(audio: str, numero: int, pendientes: list[dict], perfil: Perfil, modelos: ModelosPlato,
+              carpeta_salidas: str) -> tuple[str, str | None, dict]:
+    """Dibuja el plato verde con ese número de la última carta. Devuelve lo que
+    dice Unlost, la ruta de la imagen y lo que va al registro. La voz solo dice
+    el nombre del plato, que es de la carta, y que la imagen es orientativa."""
+    frases = FRASES_PLATO[perfil.idioma]
+    registro = {"numero": numero, "modelo": MODELO_PLATO, "nombre": None, "frase": None,
+                "tiempos": None, "imagen": None, "error": None}
+    plato = plato_con_numero(pendientes, numero)
+    if plato is None:
+        registro["error"] = "no hay ningún plato verde con ese número"
+        return frases["no_esta"].format(numero=numero, maximo=len(pendientes)), None, registro
+
+    frase = frase_del_plato(plato["nombre"], plato["descripcion"])
+    registro["nombre"] = plato["nombre"]
+    registro["frase"] = frase
+    try:
+        imagen, registro["tiempos"] = modelos.dibujar(frase)
+    except Exception as error:
+        registro["error"] = f"{type(error).__name__}: {error}"
+        return frases["fallo"], None, registro
+
+    imagen = rotular(imagen, frases["rotulo"])
+    Path(carpeta_salidas).mkdir(parents=True, exist_ok=True)
+    ruta = str(Path(carpeta_salidas) / f"{Path(audio).stem}_plato_{numero}.png")
+    imagen.save(ruta)
+    registro["imagen"] = ruta
+    return frases["dibujado"].format(nombre=plato["nombre"]), ruta, registro
+
 
 @dataclass
 class ModelosDonde:
@@ -224,6 +287,7 @@ def atender(
     modelos_carta: ModelosCarta | None = None,
     modelos_donde: ModelosDonde | None = None,
     modelos_control: ModelosControl | None = None,
+    modelos_plato: ModelosPlato | None = None,
 ) -> Respuesta:
     # imagen es la ruta de lo que ven las gafas, una foto o un vídeo. Cada
     # funcionalidad decide cómo leerla.
@@ -232,11 +296,25 @@ def atender(
     oido = transcribir(audio, perfil.idioma)
     seguridades = puntuar(oido)
     decision = decidir(seguridades)
-    foto, registro_carta, registro_donde, registro_control = None, None, None, None
-    if decision.eleccion == "carta":
+    eleccion = decision.eleccion
+    motivo = decision.motivo
+    foto, registro_carta, registro_donde, registro_control, registro_plato = None, None, None, None, None
+
+    # ¿Contesta a la pregunta de la carta anterior? Solo si hay pregunta
+    # pendiente, dice un número y no pide otra cosa: el control, ¿dónde estoy?
+    # o una carta nueva con su foto.
+    pendientes = leer_pendiente(carpeta_salidas)
+    numero = numero_dicho(oido)
+    pide_otra_cosa = eleccion in ("control", "donde") or (eleccion == "carta" and imagen is not None)
+    if pendientes is not None and numero is not None and not pide_otra_cosa:
+        eleccion = "carta"
+        motivo = f"el viajero pidió ver el plato {numero} de la carta anterior"
+        texto, foto, registro_plato = ver_plato(audio, numero, pendientes, perfil, modelos_plato or ModelosPlato(), carpeta_salidas)
+    elif decision.eleccion == "carta":
         if imagen is None:
             texto = FRASES[perfil.idioma]["sin_foto"]
         else:
+            borrar_pendiente(carpeta_salidas)
             texto, foto, registro_carta = ver_carta(audio, imagen, perfil, modelos_carta or ModelosCarta(), carpeta_salidas)
     elif decision.eleccion == "donde":
         if imagen is None:
@@ -250,6 +328,9 @@ def atender(
             texto, foto, registro_control = ver_bandeja(audio, imagen, perfil, modelos_control or ModelosControl(), carpeta_salidas)
     else:
         texto = mensaje(decision, perfil.idioma)
+    # Cualquier otra petición deja la pregunta de la carta sin contestar.
+    if registro_plato is None and registro_carta is None:
+        borrar_pendiente(carpeta_salidas)
     # gTTS necesita internet. Si falla, Unlost devuelve el texto igualmente y
     # apunta por qué no hubo voz, en vez de perder la respuesta entera.
     error_voz = None
@@ -266,14 +347,14 @@ def atender(
             "imagen": imagen,
             "oido": oido,
             "idioma": perfil.idioma,
-            "eleccion": decision.eleccion,
+            "eleccion": eleccion,
             "seguridades": {o: round(s, 3) for o, s in seguridades.items()},
             "modelos": {
                 "transcripcion": f"whisper-{MODELO_WHISPER}",
                 "clasificacion": MODELO_LLM,
                 "voz": MODELO_VOZ,
             },
-            "motivo": decision.motivo,
+            "motivo": motivo,
             "respuesta": texto,
             "audio_respuesta": ruta_audio,
             "imagen_respuesta": foto,
@@ -281,7 +362,8 @@ def atender(
             "carta": registro_carta,
             "donde": registro_donde,
             "control": registro_control,
+            "plato": registro_plato,
         },
         ruta_registro,
     )
-    return Respuesta(oido, decision.eleccion, texto, ruta_audio, foto)
+    return Respuesta(oido, eleccion, texto, ruta_audio, foto)

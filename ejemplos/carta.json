@@ -31,6 +31,10 @@
       ]
     }
   ],
+  "plato": [
+    {"perfil": "lucia", "audio": "ejemplos/2-carta/c15_el_uno.wav", "frase": "El 1"},
+    {"perfil": "tom", "audio": "ejemplos/2-carta/c16_the_second_one.wav", "frase": "The second one"}
+  ],
   "cartas_reales": [
     {"restaurante": "Rione 13", "perfil": "lucia", "audio": "ejemplos/2-carta/c11_que_puedo_pedir.wav", "imagen": "ejemplos/2-carta/carta_rione_13.jpg"},
     {"restaurante": "Rione 13", "perfil": "tom", "audio": "ejemplos/2-carta/c12_what_can_i_order.wav", "imagen": "ejemplos/2-carta/carta_rione_13.jpg"},

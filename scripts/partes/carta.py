@@ -8,7 +8,7 @@ from partes.comun import NOMBRES, ancla, celda_codigo, celda_markdown, llamada_v
 TITULO = "La carta sin sustos"
 ANCLA = "carta"
 ANEXO = "B"
-PAQUETES = []
+PAQUETES = ["diffusers"]
 GPU = True
 
 # Sus audios y fotos, en la carpeta de su cuaderno. El JSON se queda en ejemplos/.
@@ -38,6 +38,17 @@ PROBLEMAS = (
     "reglamento. Se carga solo para la carta y se suelta al acabar, para que todo quepa en la T4.\n\n"
     "**Límites.** Un plato sin su número sale gris, y un número que el modelo no lee no se puede detectar. "
     "Por eso Unlost pide siempre confirmarlo con el camarero."
+)
+
+PLATO = (
+    "Cada plato verde sale con su número en la voz y en la foto, y Unlost pregunta si quiere ver cómo es "
+    "alguno. Si en la petición siguiente dice un número, SD 3.5 Medium dibuja ese plato con su nombre y su "
+    "descripción de la carta. Es una imagen orientativa: lo pone la imagen, lo dice la voz y nunca cambia "
+    "ningún color. Cada ejemplo va justo después de su carta, porque contesta a la pregunta de esa carta.\n\n"
+    "SD 3.5 Medium pide aceptar su licencia en Hugging Face y tener el secreto `HF_TOKEN` en Colab, con el "
+    "acceso dado a este cuaderno antes de ejecutar (si se da a mitad, el primer plato sale sin dibujar). Va sin "
+    "el codificador T5, porque con él se acaba la RAM del Colab gratuito, y tarda un minuto en cargar y unos "
+    "15 s en dibujar."
 )
 
 EMOJI = {"verde": "🟢", "amarillo": "🟡", "rojo": "🔴", "gris": "⚪"}
@@ -134,7 +145,10 @@ def carta(raiz: Path) -> dict:
 def archivos(raiz: Path) -> list[str]:
     c = carta(raiz)
     usados = c["como_funciona"] + c["cartas_reales"] + [c["cartel"]]
-    return [nombre_en_ejemplos(e[campo]) for e in usados for campo in ("audio", "imagen")]
+    nombres = [nombre_en_ejemplos(e[campo]) for e in usados for campo in ("audio", "imagen")]
+    for ejemplo in c["plato"]:
+        nombres.append(nombre_en_ejemplos(ejemplo["audio"]))
+    return nombres
 
 
 def tabla_de_colores(ejemplos: list[dict]) -> str:
@@ -158,6 +172,17 @@ def celdas_de_la_real(real: dict) -> list[dict]:
     ]
 
 
+def celdas_del_plato(c: dict, perfil: str) -> list[dict]:
+    """El ejemplo de ver un plato de quien acaba de leer la carta preparada."""
+    celdas = []
+    for ejemplo in c["plato"]:
+        if ejemplo["perfil"] == perfil:
+            celdas.append(celda_markdown(
+                f"#### Y después {NOMBRES[perfil]} dice «{ejemplo['frase']}»\n\n" + PLATO))
+            celdas.append(celda_codigo(llamada_ver_ejemplo(ejemplo["audio"], perfil, "carta")))
+    return celdas
+
+
 def principal(raiz: Path) -> list[dict]:
     c = carta(raiz)
     celdas = [celda_markdown(
@@ -166,6 +191,7 @@ def principal(raiz: Path) -> list[dict]:
         celdas.append(celda_markdown(f"#### {NOMBRES[ejemplo['perfil']]} dice «{ejemplo['frase']}»"))
         celdas.append(celda_codigo(llamada_ver_ejemplo(
             ejemplo["audio"], ejemplo["perfil"], "carta", ejemplo["imagen"], ejemplo["esperado"])))
+        celdas += celdas_del_plato(c, ejemplo["perfil"])
     celdas.append(celda_markdown(
         "### Con una carta real de Roma\n\nAquí no hay colores esperados. Se ve qué hace Unlost con una carta "
         "que no hemos preparado nosotros, con sus columnas y su lista de alérgenos."))

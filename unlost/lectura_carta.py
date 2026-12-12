@@ -149,7 +149,7 @@ def platos_de_la_respuesta(texto: str, perfil: Perfil, ancho: int, alto: int) ->
         numeros, ignorados = leer_alergenos(plato, escrito, perfil)
         esta = leer_dieta(plato, descripcion, crudo.get("vegetariano"), crudo.get("ingrediente"), perfil)
         platos.append(plato)
-        detalles.append({"alergenos_escritos": escrito or None, "alergenos": sorted(numeros), "ignorados": ignorados,
+        detalles.append({"descripcion": descripcion or None, "alergenos_escritos": escrito or None, "alergenos": sorted(numeros), "ignorados": ignorados,
                          "vegetariano": crudo.get("vegetariano"), "ingrediente": crudo.get("ingrediente"),
                          "ingrediente_en_el_plato": esta, "caja": plato.caja})
 

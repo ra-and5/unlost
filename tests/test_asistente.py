@@ -5,10 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from unlost.asistente import ModelosCarta, ModelosControl, ModelosDonde, atender
+from unlost.asistente import ModelosCarta, ModelosControl, ModelosDonde, ModelosPlato, atender
 from unlost.control import Objeto
 from unlost.carta import FRASES
 from unlost.perfil import PERFILES_DEMO
+from unlost.plato import leer_pendiente
 
 LUCIA = PERFILES_DEMO["lucia"]  # español
 TOM = PERFILES_DEMO["tom"]      # inglés
@@ -265,8 +266,9 @@ def pedir_carta(perfil, tmp_path, foto, modelos=None, audio="ejemplos/c11_que_pu
 def test_carta_lucia_colores_recomendacion_y_foto_marcada(tmp_path, foto_carta):
     respuesta, entrada = pedir_carta(LUCIA, tmp_path, foto_carta)
     assert respuesta.texto == (
-        "Te recomiendo Cacio e pepe, típico de Italia: "
+        "Te recomiendo el 1, Cacio e pepe, típico de Italia: "
         "es vegetariano y no lleva gluten según la carta, y cuesta 12 €. "
+        "Si quieres ver cómo es alguno, dime su número. "
         "Confírmalo con el camarero antes de pedir."
     )
     assert respuesta.imagen_respuesta == str(tmp_path / "salidas" / "c11_que_puedo_pedir_carta_roma.jpg")
@@ -274,6 +276,26 @@ def test_carta_lucia_colores_recomendacion_y_foto_marcada(tmp_path, foto_carta):
     colores = {p["nombre"]: p["color"] for p in entrada["carta"]["platos"]}
     assert colores == {"Cacio e pepe": "verde", "Risotto ai funghi": "amarillo",
                        "Carbonara": "rojo", "Tagliatelle ai funghi": "gris"}
+
+
+
+def test_plato_criterio_1_los_verdes_numerados_quedan_como_pregunta_pendiente(tmp_path, foto_carta):
+    respuesta, entrada = pedir_carta(TOM, tmp_path, foto_carta)
+    assert "number 1, Cacio e pepe" in respuesta.texto and "number 2, Carbonara" in respuesta.texto
+    assert leer_pendiente(str(tmp_path / "salidas")) == [
+        {"numero": 1, "nombre": "Cacio e pepe", "descripcion": "pecorino, pepe nero"},
+        {"numero": 2, "nombre": "Carbonara", "descripcion": "guanciale, uovo, pecorino"},
+    ]
+    numeros = [p["numero"] for p in entrada["carta"]["platos"]]
+    assert numeros == [1, None, 2, None]
+
+
+def test_plato_criterio_5_sin_verdes_no_pregunta_ni_queda_nada_pendiente(tmp_path, foto_carta):
+    pedir_carta(TOM, tmp_path, foto_carta)
+    sin_verdes = con(p0={"alergenos": "1, 7"})
+    respuesta, _ = pedir_carta(LUCIA, tmp_path, foto_carta, modelos_carta(sin_verdes))
+    assert "dime su número" not in respuesta.texto
+    assert leer_pendiente(str(tmp_path / "salidas")) is None
 
 
 def test_criterio_10_cada_plato_en_el_registro_con_lo_que_leyo_el_modelo(tmp_path, foto_carta):
@@ -287,11 +309,11 @@ def test_criterio_10_cada_plato_en_el_registro_con_lo_que_leyo_el_modelo(tmp_pat
     assert carbonara["motivo"] == "rojo: la carta dice que lleva gluten"
     assert carbonara["citas"] == {"gluten": "1, 3, 7 · 1 gluten", "vegetariana": "guanciale"}
     assert tagliatelle == {
-        "nombre": "Tagliatelle ai funghi", "precio": "11 €", "color": "gris",
+        "nombre": "Tagliatelle ai funghi", "numero": None, "precio": "11 €", "color": "gris",
         "motivo": "gris: la carta no dice si lleva gluten",
         "citas": {"vegetariana": "vegetariano según Qwen3-VL"}, "preguntas": ["Questo piatto contiene glutine?"],
-        "alergenos_escritos": None, "alergenos": [], "ignorados": [], "vegetariano": "sí", "ingrediente": None,
-        "ingrediente_en_el_plato": None, "caja": [20, 168, 380, 202],
+        "descripcion": "funghi porcini", "alergenos_escritos": None, "alergenos": [], "ignorados": [],
+        "vegetariano": "sí", "ingrediente": None, "ingrediente_en_el_plato": None, "caja": [20, 168, 380, 202],
     }
 
 
@@ -316,7 +338,7 @@ def test_criterio_5_tom_ve_los_precios_en_libras_y_el_aviso_en_ingles(tmp_path, 
     assert precios["Cacio e pepe"] == "12 € ≈ 10.01 £"
     assert entrada["carta"]["cambio"] == {"origen": "web", "fecha": "2026-12-04", "tipo": 0.83413}
     # Tom va a Lisboa, pero la carta está en italiano, así que se pregunta por la cocina italiana.
-    assert respuesta.texto.startswith("I recommend Cacio e pepe, a typical Italian dish: it has no nuts according "
+    assert respuesta.texto.startswith("I recommend number 1, Cacio e pepe, a typical Italian dish: it has no nuts according "
                                       "to the menu, and it costs 12 € ≈ 10.01 £.")
     assert respuesta.texto.endswith(" Check with the waiter before you order.")
     assert [p["color"] for p in entrada["carta"]["platos"]] == ["verde", "amarillo", "verde", "gris"]
@@ -368,6 +390,7 @@ def test_carta_sin_simbolo_de_moneda_lo_dice(tmp_path, foto_carta):
     sin_moneda = dict(CARTA_ROMANA, moneda=None)
     respuesta, entrada = pedir_carta(LUCIA, tmp_path, foto_carta, modelos_carta(sin_moneda))
     assert respuesta.texto.endswith("No sé en qué moneda están los precios de la carta. "
+                                    "Si quieres ver cómo es alguno, dime su número. "
                                     "Confírmalo con el camarero antes de pedir.")
     assert entrada["carta"]["moneda_carta"] is None
 
@@ -712,3 +735,107 @@ def test_con_foto_el_registro_no_tiene_video(tmp_path):
     pedir_donde(LUCIA, tmp_path)
     (linea,) = lineas_del_registro(tmp_path)
     assert linea["donde"]["video"] is None
+
+
+# La imagen del plato. Primero se lee la carta romana, que deja la pregunta
+# pendiente, y después el viajero dice un número.
+
+class Dibujante:
+    """SD 3.5 Medium de mentira: apunta la frase y devuelve una imagen en blanco."""
+
+    def __init__(self, fallar=False):
+        self.frases = []
+        self.fallar = fallar
+
+    def dibujar(self, frase):
+        from PIL import Image
+
+        if self.fallar:
+            raise RuntimeError("CUDA out of memory")
+        self.frases.append(frase)
+        return Image.new("RGB", (512, 512), "white"), {"carga_s": 58.6, "dibujo_s": 15.1}
+
+
+def pedir_plato(frase, perfil, tmp_path, dibujante, caso="ninguna", imagen=None):
+    voz = Modelos(frase, SEGURIDADES[caso])
+    respuesta = atender(
+        "ejemplos/numero.wav", perfil, imagen=imagen,
+        transcribir=voz.transcribir, puntuar=voz.puntuar, hablar=voz.hablar,
+        ruta_registro=str(tmp_path / "registro.jsonl"), carpeta_salidas=str(tmp_path / "salidas"),
+        modelos_donde=modelos_donde(), modelos_plato=ModelosPlato(dibujante.dibujar),
+    )
+    return respuesta, lineas_del_registro(tmp_path)[-1]
+
+
+def test_plato_criterio_2_dibuja_el_que_digo(tmp_path, foto_carta):
+    pedir_carta(TOM, tmp_path, foto_carta)
+    dibujante = Dibujante()
+    respuesta, entrada = pedir_plato("El 2.", LUCIA, tmp_path, dibujante)
+    assert respuesta.eleccion == "carta"
+    assert dibujante.frases == ["Carbonara, guanciale, uovo, pecorino. "
+                                "Food photography of the dish served on a plate in a restaurant."]
+    assert respuesta.texto == ("Así suele ser Carbonara. Es una imagen orientativa: lo que lleva lo dice la carta. "
+                               "Si quieres ver otro, dime su número.")
+    assert respuesta.imagen_respuesta == str(tmp_path / "salidas" / "numero_plato_2.png")
+    assert Path(respuesta.imagen_respuesta).is_file()
+    # La pregunta sigue pendiente para poder ver otro.
+    assert leer_pendiente(str(tmp_path / "salidas")) is not None
+
+
+def test_plato_criterio_3_un_numero_que_no_esta(tmp_path, foto_carta):
+    pedir_carta(TOM, tmp_path, foto_carta)
+    dibujante = Dibujante()
+    respuesta, entrada = pedir_plato("El 9.", LUCIA, tmp_path, dibujante)
+    assert respuesta.texto == "No hay ningún plato con el número 9. Dime uno del 1 al 2."
+    assert dibujante.frases == []
+    assert entrada["plato"]["error"] == "no hay ningún plato verde con ese número"
+
+
+def test_plato_criterio_4_un_numero_sin_carta_antes(tmp_path):
+    dibujante = Dibujante()
+    respuesta, entrada = pedir_plato("El 2.", LUCIA, tmp_path, dibujante)
+    assert respuesta.eleccion == "ninguna"
+    assert dibujante.frases == []
+    assert entrada["plato"] is None
+
+
+def test_plato_criterio_6_otra_peticion_borra_la_pregunta(tmp_path, foto_carta):
+    pedir_carta(LUCIA, tmp_path, foto_carta)
+    respuesta, _ = pedir_plato("¿Dónde estoy?", LUCIA, tmp_path, Dibujante(), caso="donde", imagen="ejemplos/panteon.jpg")
+    assert respuesta.eleccion == "donde"
+    assert leer_pendiente(str(tmp_path / "salidas")) is None
+
+
+def test_plato_un_numero_con_el_control_va_al_control(tmp_path, foto_carta):
+    pedir_carta(LUCIA, tmp_path, foto_carta)
+    dibujante = Dibujante()
+    respuesta, _ = pedir_plato("Tengo 2 móviles en la bandeja", LUCIA, tmp_path, dibujante, caso="control")
+    assert respuesta.eleccion == "control"
+    assert dibujante.frases == []
+
+
+def test_plato_criterio_7_tom_en_ingles(tmp_path, foto_carta):
+    pedir_carta(TOM, tmp_path, foto_carta)
+    respuesta, _ = pedir_plato("The second one.", TOM, tmp_path, Dibujante())
+    assert respuesta.texto == ("This is what Carbonara usually looks like. It's only an illustration: "
+                               "the menu says what's in it. If you want to see another one, tell me its number.")
+
+
+def test_plato_criterio_9_si_falla_lo_dice_y_lo_apunta(tmp_path, foto_carta):
+    pedir_carta(TOM, tmp_path, foto_carta)
+    respuesta, entrada = pedir_plato("El 1.", LUCIA, tmp_path, Dibujante(fallar=True))
+    assert respuesta.texto == "No he podido dibujar el plato. Pregúntale al camarero cómo es."
+    assert respuesta.imagen_respuesta is None
+    assert entrada["plato"]["error"] == "RuntimeError: CUDA out of memory"
+
+
+def test_plato_criterio_10_registro(tmp_path, foto_carta):
+    pedir_carta(TOM, tmp_path, foto_carta)
+    _, entrada = pedir_plato("El 1.", LUCIA, tmp_path, Dibujante())
+    assert entrada["motivo"] == "el viajero pidió ver el plato 1 de la carta anterior"
+    assert entrada["plato"] == {
+        "numero": 1, "modelo": "stabilityai/stable-diffusion-3.5-medium", "nombre": "Cacio e pepe",
+        "frase": "Cacio e pepe, pecorino, pepe nero. Food photography of the dish served on a plate in a restaurant.",
+        "tiempos": {"carga_s": 58.6, "dibujo_s": 15.1},
+        "imagen": str(tmp_path / "salidas" / "numero_plato_1.png"), "error": None,
+    }

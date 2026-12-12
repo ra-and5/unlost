@@ -64,9 +64,10 @@ def test_la_base_no_lleva_fotos_ni_geoclip_ni_gpu():
     assert base.PAQUETES == [] and base.GPU is False
 
 
-def test_solo_donde_instala_geoclip_y_staticmap():
+def test_solo_donde_instala_geoclip_y_staticmap_y_solo_la_carta_diffusers():
     assert donde.PAQUETES == ["geoclip==1.3.0", "staticmap==0.5.7"]
-    assert all(not p.PAQUETES for p in PIEZAS if p is not donde)
+    assert carta.PAQUETES == ["diffusers"]
+    assert all(not p.PAQUETES for p in PIEZAS if p is not donde and p is not carta)
 
 
 @pytest.mark.parametrize("pieza", PIEZAS)
@@ -110,8 +111,9 @@ def test_la_carta_lleva_la_preparada_y_rione_13_y_el_resto_al_anexo():
     principal = ejemplos_de(carta.principal(RAIZ))
     anexo = ejemplos_de(carta.a_fondo(RAIZ))
     c = leer(carta.CARTA)
-    assert len(principal) == len(c["como_funciona"]) + 1
-    assert all("colores=" in p for p in principal[:2])
+    assert len(principal) == len(c["como_funciona"]) + len(c["plato"]) + 1
+    preparada = [p for p in principal if "carta_preparada.png" in p]
+    assert len(preparada) == 2 and all("colores=" in p for p in preparada)
     assert "carta_rione_13.jpg" in principal[-1] and "'lucia'" in principal[-1]
     assert len(anexo) == len(c["cartas_reales"]) - 1 + 1
     assert "cartel_metro_roma.jpg" in anexo[-1]
@@ -138,3 +140,11 @@ def test_el_control_va_por_parejas_y_cada_una_empieza_borrando_la_bandeja():
         codigos = [t for c, t in zip(celdas, textos(celdas)) if c["cell_type"] == "code"]
         assert codigos[0] == "borrar_bandeja(CARPETA_SALIDAS)"
         assert [m in c for m, c in zip(momentos, codigos[1:])] == [True, True]
+
+
+def test_cada_plato_va_justo_despues_de_la_carta_de_quien_lo_pide():
+    principal = ejemplos_de(carta.principal(RAIZ))
+    assert "carta_preparada.png" in principal[0] and "'lucia'" in principal[0]
+    assert "c15_el_uno.wav" in principal[1] and "'lucia'" in principal[1]
+    assert "carta_preparada.png" in principal[2] and "'tom'" in principal[2]
+    assert "c16_the_second_one.wav" in principal[3] and "'tom'" in principal[3]

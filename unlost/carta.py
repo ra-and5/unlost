@@ -129,6 +129,7 @@ FRASES = {
         "segun": " según la carta",
         "cuesta": "cuesta {precio}",
         "y": " y ",
+        "numero": "el {n}, {nombre}",
         "y_precio": ", y ",
         "tambien": "También puedes pedir {nombres}.",
         "ninguno": "No veo ningún plato que la carta deje claro que puedas comer.",
@@ -149,6 +150,7 @@ FRASES = {
         "segun": " according to the menu",
         "cuesta": "it costs {precio}",
         "y": " and ",
+        "numero": "number {n}, {nombre}",
         "y_precio": ", and ",
         "tambien": "You can also order {nombres}.",
         "ninguno": "I can't see any dish that the menu makes clear you can eat.",
@@ -195,11 +197,34 @@ COCINAS = {
 }
 
 
+def tipicos_de(platos: list[Plato], tipicos, idioma_carta: str | None) -> set:
+    """Los nombres de los verdes que el LLM dice que son típicos de la cocina de
+    la carta. Sin idioma de la carta conocido, no se pregunta."""
+    verdes = [p for p in platos if p.color == VERDE]
+    cocina = COCINAS.get(idioma_carta)
+    if not verdes or not cocina:
+        return set()
+    try:
+        return set(tipicos([p.nombre for p in verdes], cocina["cocina"]))
+    except Exception:
+        return set()  # sin el LLM se recomienda igual, sin decir que es típico
+
+
+def verdes_en_orden(platos: list[Plato], de_aqui: set) -> list[Plato]:
+    """Todos los verdes, primero los típicos y después del más barato al más caro.
+    Es el orden de la voz, y el número de cada verde es su puesto en esta lista,
+    así que la voz, la foto y la pregunta pendiente usan el mismo."""
+    verdes = [p for p in platos if p.color == VERDE]
+    return sorted(verdes, key=lambda p: (p.nombre not in de_aqui, p.precio is None, p.precio or 0))
+
+
 def recomendacion(platos: list[Plato], perfil: Perfil, cambio: Cambio | None, moneda: str | None, tipicos,
-                  idioma_carta: str | None = None) -> str:
+                  idioma_carta: str | None = None, de_aqui: set | None = None, numerar: bool = False) -> str:
     """Lo que Unlost dice por voz. tipicos(nombres, cocina) es el LLM y solo dice qué
     platos son típicos de la cocina de la carta, así que la voz nunca nombra un
-    ingrediente (criterio 8). Sin idioma de la carta conocido, no se pregunta."""
+    ingrediente (criterio 8). Si ya se le preguntó, de_aqui trae su respuesta y no
+    se le vuelve a preguntar. Con numerar, cada verde se dice con su número
+    («el 1, Carciofi alla giudia») para poder pedir después verlo."""
     frases = FRASES[perfil.idioma]
     verdes = [p for p in platos if p.color == VERDE]
     if not verdes:
@@ -213,21 +238,25 @@ def recomendacion(platos: list[Plato], perfil: Perfil, cambio: Cambio | None, mo
         return texto
 
     cocina = COCINAS.get(idioma_carta)
-    try:
-        de_aqui = set(tipicos([p.nombre for p in verdes], cocina["cocina"])) if cocina else set()
-    except Exception:
-        de_aqui = set()  # sin el LLM se recomienda igual, sin decir que es típico
+    if de_aqui is None:
+        de_aqui = tipicos_de(platos, tipicos, idioma_carta)
 
-    # Todos los verdes, primero los típicos y después del más barato al más caro.
-    ordenados = sorted(verdes, key=lambda p: (p.nombre not in de_aqui, p.precio is None, p.precio or 0))
-    elegidos, resto = ordenados[:MAXIMO_RECOMENDADOS], ordenados[MAXIMO_RECOMENDADOS:]
+    ordenados = verdes_en_orden(platos, de_aqui)
+    dichos = []
+    for numero, p in enumerate(ordenados, start=1):
+        if numerar:
+            dichos.append(frases["numero"].format(n=numero, nombre=p.nombre))
+        else:
+            dichos.append(p.nombre)
     partes = []
-    for p in elegidos:
+    for i in range(min(MAXIMO_RECOMENDADOS, len(ordenados))):
+        p = ordenados[i]
         clave = "recomiendo_tipico" if p.nombre in de_aqui else "recomiendo"
-        partes.append(frases[clave].format(nombre=p.nombre, pais=cocina[perfil.idioma] if cocina else "",
+        partes.append(frases[clave].format(nombre=dichos[i], pais=cocina[perfil.idioma] if cocina else "",
                                            porque=_porque(p, perfil, cambio, moneda)))
+    resto = dichos[MAXIMO_RECOMENDADOS:]
     if resto:
-        nombres = [p.nombre for p in resto]
+        nombres = resto
         lista = nombres[0] if len(nombres) == 1 else ", ".join(nombres[:-1]) + frases["y"] + nombres[-1]
         partes.append(frases["tambien"].format(nombres=lista))
     return " ".join(partes)
