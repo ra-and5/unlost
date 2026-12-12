@@ -43,7 +43,8 @@ PLATO = (
     "alguno. Si en la petición siguiente dice un número, SD 3.5 Medium dibuja ese plato con su nombre y su "
     "descripción de la carta. Es una imagen orientativa: lo pone la imagen, lo dice la voz y nunca cambia "
     "ningún color. Cada ejemplo va justo después de su carta, porque contesta a la pregunta de esa carta.\n\n"
-    "SD 3.5 Medium pide aceptar su licencia en Hugging Face y tener el secreto `HF_TOKEN` en Colab. Va sin "
+    "SD 3.5 Medium pide aceptar su licencia en Hugging Face y tener el secreto `HF_TOKEN` en Colab, con el "
+    "acceso dado a este cuaderno antes de ejecutar (si se da a mitad, el primer plato sale sin dibujar). Va sin "
     "el codificador T5, porque con él se acaba la RAM del Colab gratuito, y tarda un minuto en cargar y unos "
     "15 s en dibujar."
 )

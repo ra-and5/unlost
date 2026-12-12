@@ -21,6 +21,7 @@ from unlost.plato import (
     numero_dicho,
     plato_con_numero,
     rotular,
+    sin_alergenos,
 )
 
 VERDES = [
@@ -33,6 +34,18 @@ def test_la_frase_es_la_de_la_comparacion():
     frase = frase_del_plato("Carciofi alla giudia", "carciofi fritti · vegetariano")
     assert frase == ("Carciofi alla giudia, carciofi fritti, vegetariano. "
                      "Food photography of the dish served on a plate in a restaurant.")
+
+
+def test_los_numeros_de_alergenos_no_van_al_modelo():
+    # Lo que copió Qwen3-VL de la carta preparada en Colab el 12/12.
+    frase = frase_del_plato("Bucatini all'amatriciana", "guanciale, pecorino, pomodoro (1, 3, 7)")
+    assert frase == ("Bucatini all'amatriciana, guanciale, pecorino, pomodoro. "
+                     "Food photography of the dish served on a plate in a restaurant.")
+
+
+def test_los_parentesis_con_palabras_se_quedan():
+    assert sin_alergenos("vegetariano (7) · patate (al forno)") == "vegetariano · patate (al forno)"
+    assert sin_alergenos("pomodoro ()") == "pomodoro ()"
 
 
 def test_sin_descripcion_solo_el_nombre():

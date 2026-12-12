@@ -22,4 +22,4 @@
 
 ## 4. Comprobación a mano (la marca el autor)
 
-- [ ] 4.1 Ejecutar `cuadernos/2-carta.ipynb` en Colab con la carta preparada y apuntar lo que salga en `docs/decisiones.md`.
+- [x] 4.1 Ejecutar `cuadernos/2-carta.ipynb` en Colab con la carta preparada y apuntar lo que salga en `docs/decisiones.md`. Hecho el 12/12 en la T4: los dos platos dibujados, 37 s de carga y 15 s de dibujo.

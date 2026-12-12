@@ -35,11 +35,34 @@ FRASES_PLATO = {
 }
 
 
+def sin_alergenos(texto: str) -> str:
+    """Quita los paréntesis que solo llevan números de alérgenos («pecorino (7)»
+    da «pecorino»). Qwen3-VL los copia en la descripción, y al modelo que
+    dibuja no le dicen nada (Colab, 12/12)."""
+    limpio = ""
+    i = 0
+    while i < len(texto):
+        cierre = texto.find(")", i)
+        if texto[i] == "(" and cierre != -1:
+            dentro = texto[i + 1:cierre]
+            solo_numeros = dentro.strip() != ""
+            for letra in dentro:
+                if not (letra.isdigit() or letra == "," or letra == " "):
+                    solo_numeros = False
+            if solo_numeros:
+                i = cierre + 1
+                continue
+        limpio = limpio + texto[i]
+        i = i + 1
+    return " ".join(limpio.split())
+
+
 def frase_del_plato(nombre: str, descripcion: str) -> str:
     """Lo que se le pide al modelo. Es la frase de la comparación, así que lo
     que salió allí vale para Unlost. Los « · » de la descripción separan cosas
     distintas y se cambian por comas."""
     final = ". Food photography of the dish served on a plate in a restaurant."
+    descripcion = sin_alergenos(descripcion)
     if descripcion:
         return nombre + ", " + descripcion.replace(" · ", ", ") + final
     return nombre + final
