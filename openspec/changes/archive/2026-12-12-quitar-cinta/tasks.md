@@ -11,4 +11,4 @@
 
 ## 3. Comprobación a mano (la marca el autor)
 
-- [ ] 3.1 Ejecutar en Colab la base (criterios y prueba a ciegas) y apuntar lo que salga, sobre todo los criterios 2 y 6.
+- [x] 3.1 Ejecutar en Colab la base (criterios y prueba a ciegas) y apuntar lo que salga, sobre todo los criterios 2 y 6.
