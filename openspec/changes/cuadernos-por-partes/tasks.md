@@ -16,4 +16,4 @@
 
 ## 4. Comprobación a mano (la marca el autor)
 
-- [ ] 4.1 Ejecutar `cuadernos/1-base.ipynb` en Colab, que sirve también de tarea 3.1 de `quitar-cinta`, y comprobar que los enlaces del cuaderno de entrega funcionan.
+- [x] 4.1 Ejecutar `cuadernos/1-base.ipynb` en Colab, que sirve también de tarea 3.1 de `quitar-cinta`, y comprobar que los enlaces del cuaderno de entrega funcionan.

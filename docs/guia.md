@@ -569,7 +569,7 @@ Lo que diga se apunta en el diario el mismo día.
 | 2a | ¿Dónde estoy? con vídeo | Rares | `donde-video` | `donde.py`, `ver_donde` en `asistente.py`, `scripts/partes/donde.py`, `tests/test_donde.py`, un vídeo en `ejemplos/` | Colab con el vídeo y unida |
 | 2b | La imagen del plato | Nikolas | `carta-plato` | **`plato.py` nuevo**, `tests/test_plato.py`, `ver_carta` en `asistente.py`, `scripts/partes/carta.py` (con lo que instala en `PAQUETES`) | Colab con la carta preparada y unida |
 | 1b | Cuadernos por partes y cuaderno de entrega con anexos | Rares | `cuadernos` (sale de `quitar-cinta`) | `scripts/partes/`, `exportar_notebook.py` y sus tests | Hecha el 12/12. Falta Colab de `1-base`, que sirve también para `quitar-cinta`, y unir las dos **antes que 2a y 2b** |
-| 3 | Repasar el cuaderno de entrega con lo de 2a y 2b | Rares | `cuaderno-final` | Los textos de `scripts/partes/` | Después de unir 2a y 2b |
+| 3 | Repasar el cuaderno de entrega con lo de 2a y 2b, y arreglar los enlaces, que en Colab no saltan dentro del cuaderno | Rares | `cuaderno-final` | Los textos de `scripts/partes/` | Después de unir 2a y 2b |
 | 4 | Ejecución definitiva en Colab, seguimiento final y comprimido | Los dos | — | — | 15/12 |
 | 5 | Entregar en Moodle | Rares | — | — | **16/12 antes de las 23:59** |
 
