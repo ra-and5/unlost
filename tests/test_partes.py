@@ -1,0 +1,122 @@
+import json
+import re
+
+import pytest
+
+from partes import base, carta, comun, control, donde
+from partes.comun import RAIZ
+
+PIEZAS = [base, carta, donde, control]
+
+
+def textos(celdas):
+    return ["".join(c["source"]) for c in celdas]
+
+
+def ejemplos_de(celdas):
+    return [t for c, t in zip(celdas, textos(celdas)) if c["cell_type"] == "code" and t.startswith("ver_ejemplo(")]
+
+
+@pytest.mark.parametrize("pieza", PIEZAS)
+def test_cada_pieza_tiene_la_misma_forma(pieza):
+    assert pieza.TITULO and pieza.ANCLA and pieza.ANEXO
+    assert isinstance(pieza.PAQUETES, list)
+    assert isinstance(pieza.GPU, bool)
+
+
+def test_las_anclas_y_las_letras_no_se_repiten():
+    assert len({p.ANCLA for p in PIEZAS}) == len(PIEZAS)
+    assert [p.ANEXO for p in PIEZAS] == ["A", "B", "C", "D"]
+
+
+@pytest.mark.parametrize("pieza", PIEZAS)
+def test_los_archivos_de_cada_pieza_existen(pieza):
+    for nombre in pieza.archivos(RAIZ):
+        assert (RAIZ / "ejemplos" / nombre).is_file(), nombre
+
+
+def test_todos_los_ejemplos_salen_en_alguna_pieza():
+    usados = set().union(*(p.archivos(RAIZ) for p in PIEZAS))
+    en_la_carpeta = {r.name for r in (RAIZ / "ejemplos").iterdir() if r.suffix in (".wav", ".jpg", ".png", ".mp4")}
+    assert en_la_carpeta == usados
+
+
+def test_la_base_no_lleva_fotos_ni_geoclip_ni_gpu():
+    assert all(n.endswith(".wav") for n in base.archivos(RAIZ))
+    assert base.PAQUETES == [] and base.GPU is False
+
+
+def test_solo_donde_instala_geoclip_y_staticmap():
+    assert donde.PAQUETES == ["geoclip==1.3.0", "staticmap==0.5.7"]
+    assert all(not p.PAQUETES for p in PIEZAS if p is not donde)
+
+
+@pytest.mark.parametrize("pieza", PIEZAS)
+def test_la_parte_principal_empieza_con_su_ancla_y_enlaza_al_anexo(pieza):
+    principal = textos(pieza.principal(RAIZ))
+    assert principal[0].startswith(comun.ancla(pieza.ANCLA))
+    assert f"(#anexo-{pieza.ANEXO.lower()})" in principal[-1]
+
+
+@pytest.mark.parametrize("pieza", PIEZAS)
+def test_el_anexo_empieza_con_su_ancla_y_vuelve_a_la_parte(pieza):
+    anexo = textos(pieza.a_fondo(RAIZ))
+    assert anexo[0].startswith(comun.ancla(f"anexo-{pieza.ANEXO.lower()}") + f"## Anexo {pieza.ANEXO}.")
+    assert f"(#{pieza.ANCLA})" in anexo[0]
+
+
+@pytest.mark.parametrize("pieza", PIEZAS)
+def test_cada_parte_principal_cuenta_sus_problemas(pieza):
+    assert "#### Problemas y cómo los resolvimos" in "\n".join(textos(pieza.principal(RAIZ)))
+
+
+def leer(ruta):
+    return json.loads((RAIZ / ruta).read_text(encoding="utf-8"))
+
+
+def test_la_base_reparte_los_criterios_sin_repetir_y_la_prueba_a_ciegas_va_al_anexo():
+    principal = ejemplos_de(base.principal(RAIZ))
+    anexo = ejemplos_de(base.a_fondo(RAIZ))
+    assert len(principal) == len(base.PRINCIPALES) == 5
+    assert len(principal) + len(anexo) == len(leer(base.EJEMPLOS)) + len(leer(base.LIBRES))
+    assert not set(principal) & set(anexo)
+    assert all("libre_" in c for c in anexo[-len(leer(base.LIBRES)):])
+
+
+def test_la_base_enseña_cada_cosa_que_sabe_hacer():
+    por_audio = {e["audio"]: e["esperado"] for e in leer(base.EJEMPLOS)}
+    assert {por_audio[a] for a in base.PRINCIPALES} == {"carta", "control", "donde", "ninguna"}
+
+
+def test_la_carta_lleva_la_preparada_y_rione_13_y_el_resto_al_anexo():
+    principal = ejemplos_de(carta.principal(RAIZ))
+    anexo = ejemplos_de(carta.a_fondo(RAIZ))
+    c = leer(carta.CARTA)
+    assert len(principal) == len(c["como_funciona"]) + 1
+    assert all("colores=" in p for p in principal[:2])
+    assert "carta_rione_13.jpg" in principal[-1] and "'lucia'" in principal[-1]
+    assert len(anexo) == len(c["cartas_reales"]) - 1 + 1
+    assert "cartel_metro_roma.jpg" in anexo[-1]
+
+
+def test_la_historia_de_la_carta_va_en_el_anexo():
+    anexo = "\n".join(textos(carta.a_fondo(RAIZ)))
+    principal = "\n".join(textos(carta.principal(RAIZ)))
+    for texto in (carta.INTENTO_QWEN, carta.COMPARACION_EN_LA_ENTREGA, carta.LECTURA_CON_QWEN_VL, carta.LIMITES_CARTA):
+        assert texto in anexo and texto not in principal
+
+
+def test_donde_enseña_las_dos_fotos_nuestras_y_las_demas_al_anexo():
+    principal = ejemplos_de(donde.principal(RAIZ))
+    anexo = ejemplos_de(donde.a_fondo(RAIZ))
+    assert [re.search(r"imagen='([^']+)'", p).group(1) for p in principal] == donde.PRINCIPALES
+    assert len(principal) + len(anexo) == len(leer(donde.DONDE))
+    assert all("real=" in c for c in principal + anexo)
+    assert donde.DONDE_LIMITES in "\n".join(textos(donde.a_fondo(RAIZ)))
+
+
+def test_el_control_va_por_parejas_y_cada_una_empieza_borrando_la_bandeja():
+    for celdas, momentos in ((control.principal(RAIZ), ("antes", "falta")), (control.a_fondo(RAIZ), ("antes", "todo"))):
+        codigos = [t for c, t in zip(celdas, textos(celdas)) if c["cell_type"] == "code"]
+        assert codigos[0] == "borrar_bandeja(CARPETA_SALIDAS)"
+        assert [m in c for m, c in zip(momentos, codigos[1:])] == [True, True]
