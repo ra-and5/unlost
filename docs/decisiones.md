@@ -168,7 +168,11 @@ Detalle en [`design.md`](../openspec/changes/archive/2026-12-12-cuadernos-por-pa
 | Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
 |---|---|---|---|---|
 
-## La imagen del plato (`carta-plato`, Nikolas)
+## La imagen del plato (`carta-plato`, Rares, la revisa Nikolas)
 
 | Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
 |---|---|---|---|---|
+| 12/12 | La rama la hace Rares y Nikolas la revisa y la corrige o adapta | Así no depende del tiempo de Nikolas, y él la estudia antes de la defensa | | |
+| 12/12 | **Elige el viajero.** Los verdes salen numerados en la foto y en la voz, Unlost pregunta si quiere ver alguno y dibuja el que diga por su número. Sustituye a la primera historia, que dibujaba el primer recomendado | Control del usuario: decide el viajero, no la máquina, y en una interfaz de voz «el 3» es lo natural. Solo verdes, porque no tiene sentido enseñar un plato que no puede comer | La spec cambió al escribirla, antes de programar nada. Es lo normal trabajando con SDD: se entiende lo que quieres al concretar los criterios | Historia |
+| 12/12 | Unlost guarda la carta y la pregunta pendiente (estado del diálogo) y el número lo saca el código de lo que oye Whisper. Descartada una opción nueva «ver un plato» en el clasificador | «El 3» no significa nada sin la pregunta de antes, así que ningún clasificador puede entenderlo sin ese contexto. Y una quinta opción en el modelo de 1,5B, que ya junta maleta con control con 0,96, empeora el producto. Es lo mismo que hace el control, que guarda la bandeja entre dos peticiones | | |
+| 12/12 | Se comparan en Colab SD-Turbo, SDXL-Turbo y SD 3.5 Medium con los 7 platos de la carta preparada, tal como los leyó Qwen3-VL (`cuadernos/comparar_plato.ipynb`) | Cubren el más rápido (1 paso), el término medio y el que mejor entiende el texto, así que la comparación enseña el equilibrio entre velocidad y calidad. Descartados sin probar FLUX.1-schnell (unos 26 GB en fp16, no cabe en la T4), Sana (pide BF16, que la T4 no tiene, y su licencia es no comercial o de investigación) y SDXL-Lightning (casi igual que SDXL-Turbo) | Datos de las fichas de los modelos, sin medir aún en la T4 | |
