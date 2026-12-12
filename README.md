@@ -31,7 +31,7 @@ Cada funcionalidad se escribe primero como una historia con criterios de aceptac
 | `ejemplos/` | Los audios y las fotos de la demo, con lo que debería salir en cada uno |
 | `docs/` | La guía, explicada desde cero, y las decisiones, una fila por cada una |
 | `salidas/` | La respuesta hablada de cada petición, con el nombre de su audio. Se genera al ejecutar y no se sube |
-| `scripts/exportar_notebook.py` | Junta el código en el notebook que se entrega, `entrega/unlost.ipynb` |
+| `scripts/exportar_notebook.py` y `scripts/partes/` | Juntan el código en el notebook que se entrega, `entrega/unlost.ipynb` (parte principal y anexos), y en un cuaderno por parte en `cuadernos/` para probar cada una por separado |
 
 Qué hay hecho, por qué y cómo seguir, explicado desde cero, en la [guía](docs/guia.md). Cada decisión, con lo que aprendimos y las pruebas que salieron mal, en [decisiones](docs/decisiones.md).
 

@@ -12,7 +12,7 @@
 
 ## 3. Documentación
 
-- [ ] 3.1 `docs/guia.md` §8 (cómo será el cuaderno final, cómo probar en Colab y dónde toca cada rama), el README y `docs/decisiones.md`. Hecho cuando la guía dice qué cuaderno abrir para cada cosa.
+- [x] 3.1 `docs/guia.md` §8 (cómo será el cuaderno final, cómo probar en Colab y dónde toca cada rama), el README y `docs/decisiones.md`. Hecho cuando la guía dice qué cuaderno abrir para cada cosa.
 
 ## 4. Comprobación a mano (la marca el autor)
 

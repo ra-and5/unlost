@@ -110,10 +110,11 @@ unlost/
 │   ├── control.py              el control: emparejar la bandeja de antes y la de después, colores y frases
 │   └── asistente.py            junta todo en una sola función, atender()
 ├── tests/                      un archivo de tests por archivo de unlost/
-├── scripts/exportar_notebook.py  genera el notebook de entrega
+├── scripts/exportar_notebook.py  genera el cuaderno de entrega y los cuadernos por partes
+├── scripts/partes/             una pieza por parte (base, carta, donde, control), lo común y lo general (portada, resumen y anexos E y F)
 ├── ejemplos/                   los audios y las fotos de la demo, ejemplos.json (con su frase), libres.json (prueba a ciegas), carta.json y donde.json
 ├── entrega/unlost.ipynb        el notebook que se entrega (generado, sin salidas todavía)
-├── cuadernos/comparar_modelos.ipynb  la comparación de Qwen 1.5B, 3B y 7B con la carta de antes (histórico, ya no se genera)
+├── cuadernos/                  1-base, 2-carta, 3-donde y 4-control para probar cada parte (generados, no se entregan), y comparar_modelos.ipynb (histórico, ya no se genera)
 ├── salidas/                    la respuesta hablada de cada petición, con el nombre de su audio (se genera, no se sube)
 ├── openspec/
 │   ├── config.yaml             contexto y reglas del proyecto
@@ -290,11 +291,18 @@ Si gTTS falla (por ejemplo, sin internet), Unlost devuelve igualmente la respues
 
 `atender(audio, perfil, imagen=None)` encadena las piezas y devuelve lo que oyó, lo que eligió, el texto y la ruta del audio de la respuesta en `salidas/`. Recibe los modelos como argumentos (por defecto, los de verdad) para que los tests puedan pasarle los de mentira.
 
-### `scripts/exportar_notebook.py`, el notebook de entrega
+### `scripts/exportar_notebook.py` y `scripts/partes/`, los cuadernos
 
-Genera `entrega/unlost.ipynb` con este orden. Una celda que instala Whisper y gTTS, después cada archivo de `unlost/` con su título, y al final la demo. La demo tiene una celda por ejemplo de `ejemplos/ejemplos.json`, que reproduce tu pregunta, enseña qué oyó y qué eligió («se esperaba carta»), reproduce la respuesta y debajo su línea de registro. Si el ejemplo lleva un campo `imagen` (una foto o un vídeo), la celda se la pasa a `atender`. Los de la base no lo llevan, y cada funcionalidad añadirá los suyos.
+Cada parte de Unlost tiene su pieza en `scripts/partes/` (`base.py`, `carta.py`, `donde.py` y `control.py`), con la misma forma. Dice qué instala además de lo común (`PAQUETES`), qué archivos de `ejemplos/` necesita (`archivos`), su **parte principal** (pocos ejemplos, «Problemas y cómo los resolvimos» y un enlace a su anexo) y su **parte a fondo** (el anexo, con el resto de ejemplos, los modelos probados y los límites con sus números). `comun.py` tiene lo que comparten todos y `general.py`, la portada, el resumen y los anexos E (la T4) y F (cómo trabajamos).
 
-Después viene la **prueba a ciegas**, cinco audios de `ejemplos/libres.json` que no tienen la frase escrita en ningún sitio. Solo se sabe qué perfil habla y qué debería elegir Unlost, así que se comprueba si acierta con frases que no se usaron al programarlo.
+Con esas piezas, el exportador genera dos cosas.
+
+- **`entrega/unlost.ipynb`, el que se entrega.** Portada con índice, preparación, el código, la parte principal de cada pieza, el resumen y los anexos A a F. Cada parte enlaza con su anexo y cada anexo vuelve a su parte.
+- **`cuadernos/1-base.ipynb` a `4-control.ipynb`, para trabajar.** Cada uno lleva todo el código (definirlo tarda segundos, porque los modelos se cargan al usarlos), pero instala y pide solo lo suyo, con su parte principal y su anexo. El de la base no pide GPU.
+
+Cada ejemplo es una celda que reproduce tu pregunta, enseña qué oyó y qué eligió («se esperaba carta»), reproduce la respuesta y debajo su línea de registro. La celda de los ejemplos comprueba los archivos que necesita ese cuaderno, dice cuáles faltan y pide solo esos.
+
+La **prueba a ciegas** (anexo A) son cinco audios de `ejemplos/libres.json` que no tienen la frase escrita en ningún sitio. Solo se sabe qué perfil habla y qué debería elegir Unlost, así que se comprueba si acierta con frases que no se usaron al programarlo.
 
 ### Los tests
 
@@ -548,7 +556,7 @@ Lo que diga se apunta en el diario el mismo día.
 | Tres funcionalidades muy distintas y bien hechas, mejor que cuatro regulares | **Fuera la cinta.** El clasificador elige entre carta, control, donde o ninguna | Rares | Rama `quitar-cinta` |
 | Casi todo es visión. La carta es un LLM con *prompting*: un modelo pequeño extra, por ejemplo generar la imagen del plato | **La carta dibuja el plato recomendado** con un modelo de difusión pequeño, marcado como «imagen orientativa». Nunca decide nada de alérgenos | Nikolas | Rama `carta-plato` |
 | (Javier, S2) Las notas más altas, para quien tenga vídeo | **¿Dónde estoy? con vídeo:** GeoCLIP a 1 fotograma por segundo y se juntan los puntos. Si los fotogramas no coinciden, duda | Rares | Rama `donde-video` |
-| El notebook: una parte principal y anexos organizados con lo probado y por qué | **Notebook en dos partes.** Arriba, cada funcionalidad (qué hace → ejemplos → límites). Abajo, los anexos (modelos probados, comparaciones y pruebas que salieron mal), con un enlace de ida y vuelta a la celda de cada funcionalidad | Rares, cuando estén unidas las dos ramas | `scripts/exportar_notebook.py` |
+| El notebook: una parte principal y anexos organizados con lo probado y por qué | **Notebook en dos partes.** Arriba, cada funcionalidad (qué hace → ejemplos → límites). Abajo, los anexos (modelos probados, comparaciones y pruebas que salieron mal), con un enlace de ida y vuelta a la celda de cada funcionalidad | Rares | Rama `cuadernos` (hecha el 12/12) |
 | Valora que probemos y decidamos con criterio | Cada rama apunta en `docs/decisiones.md` lo que probó, lo que descartó y por qué. Eso alimenta los anexos | Los dos | Su sección de `decisiones.md` |
 | Defensa: primero la aplicación, después límites y lo probado. Los dos lo saben todo | Cada uno revisa el PR del otro hasta poder explicarlo | Los dos | Sección 7 |
 
@@ -558,37 +566,38 @@ Lo que diga se apunta en el diario el mismo día.
 |---|---|---|---|---|---|
 | 0 | Cerrar el PR #4 y borrar la rama `f3-cinta` | Nikolas | — | — | Hoy |
 | 1 | Quitar la cinta del clasificador, de sus ejemplos y de sus mensajes | Rares | `quitar-cinta` | `clasificador.py`, `tests/test_clasificador.py`, `tests/test_asistente.py`, `ejemplos/ejemplos.json`, los textos del clasificador en `exportar_notebook.py`, y lo que cuenta el clasificador en esta guía (§5, §6 y §7) y en el README | c2 y c6 pasan a esperar `ninguna` y salen los dos ejemplos de la cinta de la pregunta. Tests en verde, Colab del clasificador y unida a `main` **antes que las otras dos** |
-| 2a | ¿Dónde estoy? con vídeo | Rares | `donde-video` | `donde.py`, `ver_donde` en `asistente.py`, `celdas_de_donde` en `exportar_notebook.py`, `tests/test_donde.py`, un vídeo en `ejemplos/` | Colab con el vídeo y unida |
-| 2b | La imagen del plato | Nikolas | `carta-plato` | **`plato.py` nuevo**, `tests/test_plato.py`, `ver_carta` en `asistente.py`, `celdas_de_la_carta` y la línea de `pip install` en `exportar_notebook.py` | Colab con la carta preparada y unida |
-| 3 | Notebook final con anexos | Rares | `cuaderno-final` | `exportar_notebook.py` entero | Después de unir 2a y 2b |
+| 2a | ¿Dónde estoy? con vídeo | Rares | `donde-video` | `donde.py`, `ver_donde` en `asistente.py`, `scripts/partes/donde.py`, `tests/test_donde.py`, un vídeo en `ejemplos/` | Colab con el vídeo y unida |
+| 2b | La imagen del plato | Nikolas | `carta-plato` | **`plato.py` nuevo**, `tests/test_plato.py`, `ver_carta` en `asistente.py`, `scripts/partes/carta.py` (con lo que instala en `PAQUETES`) | Colab con la carta preparada y unida |
+| 1b | Cuadernos por partes y cuaderno de entrega con anexos | Rares | `cuadernos` (sale de `quitar-cinta`) | `scripts/partes/`, `exportar_notebook.py` y sus tests | Hecha el 12/12. Falta Colab de `1-base`, que sirve también para `quitar-cinta`, y unir las dos **antes que 2a y 2b** |
+| 3 | Repasar el cuaderno de entrega con lo de 2a y 2b | Rares | `cuaderno-final` | Los textos de `scripts/partes/` | Después de unir 2a y 2b |
 | 4 | Ejecución definitiva en Colab, seguimiento final y comprimido | Los dos | — | — | 15/12 |
 | 5 | Entregar en Moodle | Rares | — | — | **16/12 antes de las 23:59** |
 
-2a y 2b van **a la vez**. Antes de programar 2b, el primer paso es elegir el modelo de difusión: dos o tres candidatos, comprobando que existen, su licencia, cuánto ocupan y cuánto tardan en la T4. El elegido y los descartados van a `decisiones.md`.
+2a y 2b van **a la vez**, cada una en su pieza de `scripts/partes/`. Hasta que se una `cuadernos`, Nikolas puede elegir el modelo y escribir `plato.py` con sus tests, sin tocar el exportador. Antes de programar 2b, el primer paso es elegir el modelo de difusión: dos o tres candidatos, comprobando que existen, su licencia, cuánto ocupan y cuánto tardan en la T4. El elegido y los descartados van a `decisiones.md`.
 
-### Cómo será el notebook final (`cuaderno-final`)
+### Cómo es el cuaderno de entrega
 
-El profesor lo usará para ver qué hicimos y para corregir. La parte principal enseña que funciona y cómo resolvimos los problemas, sin todo el detalle. Los anexos son para profundizar en lo que quiera. Como en Colab el código tiene que ir arriba para que lo de abajo funcione, empieza con un índice con enlaces.
+El profesor lo usará para ver qué hicimos y para corregir. La parte principal enseña que funciona y cómo resolvimos los problemas, sin todo el detalle. Los anexos son para profundizar en lo que quiera. Como en Colab el código tiene que ir arriba para que lo de abajo funcione, empieza con un índice con enlaces. Lo monta `scripts/exportar_notebook.py` con las piezas de `scripts/partes/` (decidido el 12/12: los anexos van dentro, y se entrega un solo cuaderno).
 
-| Parte | Qué lleva |
-|---|---|
-| **0. Portada** | Qué es Unlost, Lucía y Tom, el diagrama y un **índice con enlaces** a cada parte y a cada anexo |
-| **1. Preparación** | Instalar y subir los ejemplos, en dos celdas |
-| **2. El código** | Los `.py`, uno por celda, con una línea de qué decide cada uno. Es una sección que se pliega |
-| **3. La base** | 4 o 5 audios: carta, control, dónde, «ninguna» y una duda |
-| **4. La carta** | La preparada con Lucía y con Tom, Rione 13 y la imagen del plato. Debajo, «Problemas y cómo los resolvimos» en tres líneas, los límites y **→ Anexo** |
-| **5. ¿Dónde estoy?** | Callao, el vídeo y Brașov como límite, con el mismo formato |
-| **6. El control** | Antes del escáner y sin las llaves, con el mismo formato |
-| **7. En resumen** | Qué decide el modelo y qué el código, y la regla «Unlost nunca dice nada que no hayamos escrito» |
-| **Anexos** | A. Modelos comparados y por qué cada uno (Qwen 1.5B, 3B y 7B; OCR frente a Qwen3-VL; YOLO frente a OWLv2; CLIP frente a DINOv2; Whisper base frente a small; los modelos de difusión) · B. Todos los criterios y la prueba a ciegas · C. Las demás cartas reales y el cartel · D. Las demás fotos de ¿dónde estoy? · E. Los demás casos del control · F. La memoria de la T4 y los tiempos · G. Cómo trabajamos (OpenSpec, tests y registro). Cada anexo lleva **↩ volver** a su funcionalidad |
+| Parte | Qué lleva | Dónde se escribe |
+|---|---|---|
+| **Portada** | Qué es Unlost, Lucía y Tom, cómo leerlo y un **índice con enlaces** a cada parte y a cada anexo | `general.py` |
+| **Preparación** | Instalar, pedir los archivos que falten y la función que enseña cada ejemplo | `comun.py` |
+| **El código** | Los `.py`, uno por celda, con su docstring | `comun.py` |
+| **La base** | 5 audios: carta (Lucía y Tom), control, dónde y la maleta, que ya es «ninguna» | `base.py` |
+| **La carta** | La preparada con Lucía y con Tom y Rione 13 con Lucía. Falta la imagen del plato (2b) | `carta.py` |
+| **¿Dónde estoy?** | Callao y Brașov como límite, las dos fotos nuestras. Falta el vídeo (2a) | `donde.py` |
+| **El control** | Antes del escáner y sin las llaves | `control.py` |
+| **En resumen** | Qué hace el modelo y qué decide el código en cada parte, y que lo que dice Unlost son frases nuestras | `general.py` |
+| **Anexos** | A. La base a fondo (los demás criterios y la prueba a ciegas) · B. La carta a fondo (Qwen 1.5B, la comparación con 3B y 7B, el paso a Qwen3-VL, las demás cartas reales y el cartel) · C. ¿Dónde estoy? a fondo (las demás fotos y los límites) · D. El control a fondo (la bandeja con todo y los límites) · E. La T4, memoria y tiempos · F. Cómo trabajamos. Cada anexo lleva **↩ volver** | La pieza de cada parte, y E y F en `general.py` |
 
-Lo que hoy está dentro de la carta y del clasificador como historia (`INTENTO_QWEN`, `COMPARACION_EN_LA_ENTREGA` y los límites del clasificador) pasa a los anexos.
+Cada parte principal acaba con «Problemas y cómo los resolvimos» (tres puntos), sus límites en una línea y **→ Anexo**. No se escribe nada sin dato: lo que no se midió (por ejemplo, Whisper base frente a small) no sale.
 
 ### Cómo trabajar a la vez sin pisarnos
 
 1. **Cada cosa en su rama, nacida de `main` al día.** Antes de crearla, `git switch main && git pull`.
 2. **Solo tocas los archivos de tu fila** del reparto. Si necesitas cambiar otro, avisa antes en el chat.
-3. **Los archivos compartidos** (`asistente.py` y `exportar_notebook.py`) se tocan **solo en tu función** (`ver_donde`/`celdas_de_donde` o `ver_carta`/`celdas_de_la_carta`), sin reordenar ni reformatear nada más. Así git une los dos cambios solo.
+3. **`asistente.py` se toca solo en tu función** (`ver_donde` o `ver_carta`), sin reordenar ni reformatear nada más. **Lo del cuaderno, solo en tu pieza** (`scripts/partes/donde.py` o `scripts/partes/carta.py`). `exportar_notebook.py`, `comun.py` y `general.py` no se tocan en 2a ni en 2b. Así git une los dos cambios solo.
 4. **Lo nuevo va en un archivo nuevo** siempre que se pueda (`plato.py`), y `asistente.py` solo lo llama.
 5. **`decisiones.md`: cada uno escribe solo en la sección de su rama**, que ya está creada al final. Nadie añade filas al final del archivo.
 6. **Esta guía y el README los actualiza Rares.** Nikolas pone lo suyo en la descripción de su PR y Rares lo pasa aquí.
@@ -597,7 +606,7 @@ Lo que hoy está dentro de la carta y del clasificador como historia (`INTENTO_Q
 
 ### Cómo probar en Colab
 
-Se abre `entrega/unlost.ipynb` desde GitHub (Abrir cuaderno → GitHub → `ra-and5/unlost` → la rama que toque), se pone la GPU T4, **Ejecutar todo** y se suben **todos** los archivos de `ejemplos/` (si falta uno, el error es un confuso «rate must be specified»). Si algo falla, se arregla en el `.py`, con su test, y se vuelve a generar el notebook. **Nunca** se arregla en Colab. Ojo al cupo de GPU: una vuelta por rama, no más.
+**Se prueba el cuaderno de tu parte, no el de entrega.** Se abre desde GitHub (Abrir cuaderno → GitHub → `ra-and5/unlost` → la rama que toque → `cuadernos/1-base.ipynb`, `2-carta`, `3-donde` o `4-control`), se pone la GPU T4 (la base va también con CPU), **Ejecutar todo** y, cuando lo pida, se suben los archivos que dice que faltan. Así solo se cargan los modelos de esa parte y se gasta poco cupo. El cuaderno de entrega se ejecuta entero solo el 15/12. Si algo falla, se arregla en el `.py`, con su test, y se vuelve a generar el notebook. **Nunca** se arregla en Colab. Ojo al cupo de GPU: una vuelta por rama, no más.
 
 ### Cada funcionalidad, el mismo ciclo
 
@@ -613,7 +622,7 @@ Se abre `entrega/unlost.ipynb` desde GitHub (Abrir cuaderno → GitHub → `ra-a
 |---|---|
 | 10/12 | Cerrar el PR #4 (Nikolas), `quitar-cinta` (Rares), elegir el modelo de difusión y subir el **seguimiento S3** |
 | 11/12 a 13/12 | `donde-video` (Rares) y `carta-plato` (Nikolas) a la vez, cada una unida tras su Colab |
-| 13/12 a 14/12 | `cuaderno-final`: parte principal y anexos |
+| 13/12 a 14/12 | `cuaderno-final`: repasar los textos del cuaderno de entrega con el vídeo y la imagen del plato |
 | 15/12 | Ejecución definitiva en Colab, **montar el comprimido** (notebook, ejemplos de entrada y salida y seguimiento final) y ensayar la defensa |
 | 16/12 | **Entregar** en Moodle antes de las 23:59 |
 
