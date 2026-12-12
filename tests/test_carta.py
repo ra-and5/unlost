@@ -18,6 +18,8 @@ from unlost.carta import (
     pintar,
     preguntas_camarero,
     recomendacion,
+    tipicos_de,
+    verdes_en_orden,
 )
 from unlost.perfil import PERFILES_DEMO, Perfil
 
@@ -271,3 +273,32 @@ def test_tipicos_con_qwen_solo_devuelve_nombres_que_se_le_dieron(monkeypatch):
     assert carta_.tipicos_con_qwen(["Cacio e pepe", "Carbonara"], "Roma") == ["Cacio e pepe"]
     monkeypatch.setattr(carta_, "preguntar_al_llm", lambda instrucciones, contenido: {"Cacio e pepe": True})
     assert carta_.tipicos_con_qwen(["Cacio e pepe"], "Roma") == []
+
+
+def test_los_verdes_en_el_orden_de_la_voz():
+    rojo = pintar([Plato("Carbonara", precio=5, dice={"gluten": NO_APTO})], LUCIA, EUROS)[0]
+    platos = [verde("Caro", 14), rojo, verde("Típico", 13), verde("Barato", 9)]
+    nombres = [p.nombre for p in verdes_en_orden(platos, {"Típico"})]
+    assert nombres == ["Típico", "Barato", "Caro"]
+
+
+def test_numerar_dice_cada_verde_con_su_numero():
+    platos = [verde(f"Plato {i}", 10 + i) for i in range(4)]
+    texto = recomendacion(platos, LUCIA, EUROS, "EUR", tipicos(), numerar=True)
+    assert texto.startswith("Te recomiendo el 1, Plato 0:")
+    assert "Te recomiendo el 3, Plato 2:" in texto
+    assert texto.endswith(" También puedes pedir el 4, Plato 3.")
+
+
+def test_numerar_en_ingles():
+    platos = [verde("Carciofi", 9, TOM, A_LIBRAS)]
+    texto = recomendacion(platos, TOM, A_LIBRAS, "EUR", tipicos(), numerar=True)
+    assert texto.startswith("I recommend number 1, Carciofi")
+
+
+def test_con_los_tipicos_ya_preguntados_no_se_vuelve_a_preguntar():
+    platos = [verde("Carciofi alla giudia", 9), verde("Tonnarelli cacio e pepe", 12)]
+    de_aqui = tipicos_de(platos, tipicos("Tonnarelli cacio e pepe"), "it")
+    assert de_aqui == {"Tonnarelli cacio e pepe"}
+    texto = recomendacion(platos, LUCIA, EUROS, "EUR", lambda p, c: pytest.fail("ya se preguntó"), "it", de_aqui)
+    assert texto.startswith("Te recomiendo Tonnarelli cacio e pepe, típico de Italia")

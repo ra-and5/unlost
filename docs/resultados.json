@@ -1,0 +1,86 @@
+[
+ {
+  "modelo": "SD-Turbo",
+  "ajustes": {
+   "num_inference_steps": 1,
+   "guidance_scale": 0.0
+  },
+  "error": null,
+  "tiempos_s": [
+   3.9,
+   0.5,
+   0.5,
+   0.5,
+   1.3,
+   1.2,
+   0.8
+  ],
+  "imagenes": [
+   "salidas/plato/SD-Turbo/1.png",
+   "salidas/plato/SD-Turbo/2.png",
+   "salidas/plato/SD-Turbo/3.png",
+   "salidas/plato/SD-Turbo/4.png",
+   "salidas/plato/SD-Turbo/5.png",
+   "salidas/plato/SD-Turbo/6.png",
+   "salidas/plato/SD-Turbo/7.png"
+  ],
+  "carga_s": 18.3,
+  "memoria_gb": 3.2
+ },
+ {
+  "modelo": "SDXL-Turbo",
+  "ajustes": {
+   "num_inference_steps": 1,
+   "guidance_scale": 0.0
+  },
+  "error": null,
+  "tiempos_s": [
+   0.5,
+   0.4,
+   0.4,
+   0.4,
+   0.4,
+   0.4,
+   0.4
+  ],
+  "imagenes": [
+   "salidas/plato/SDXL-Turbo/1.png",
+   "salidas/plato/SDXL-Turbo/2.png",
+   "salidas/plato/SDXL-Turbo/3.png",
+   "salidas/plato/SDXL-Turbo/4.png",
+   "salidas/plato/SDXL-Turbo/5.png",
+   "salidas/plato/SDXL-Turbo/6.png",
+   "salidas/plato/SDXL-Turbo/7.png"
+  ],
+  "carga_s": 35.0,
+  "memoria_gb": 7.7
+ },
+ {
+  "modelo": "SD 3.5 Medium",
+  "ajustes": {
+   "num_inference_steps": 40,
+   "guidance_scale": 4.5
+  },
+  "error": null,
+  "tiempos_s": [
+   15.1,
+   13.6,
+   14.3,
+   14.4,
+   15.3,
+   16.2,
+   17.0
+  ],
+  "imagenes": [
+   "salidas/plato/SD 3.5 Medium/1.png",
+   "salidas/plato/SD 3.5 Medium/2.png",
+   "salidas/plato/SD 3.5 Medium/3.png",
+   "salidas/plato/SD 3.5 Medium/4.png",
+   "salidas/plato/SD 3.5 Medium/5.png",
+   "salidas/plato/SD 3.5 Medium/6.png",
+   "salidas/plato/SD 3.5 Medium/7.png"
+  ],
+  "carga_s": 58.6,
+  "memoria_gb": 7.4
+ }
+]
