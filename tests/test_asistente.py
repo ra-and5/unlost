@@ -688,7 +688,7 @@ class Dibujante:
 def pedir_plato(frase, perfil, tmp_path, dibujante, caso="ninguna", imagen=None):
     voz = Modelos(frase, SEGURIDADES[caso])
     respuesta = atender(
-        "ejemplos/c14_el_dos.wav", perfil, imagen=imagen,
+        "ejemplos/numero.wav", perfil, imagen=imagen,
         transcribir=voz.transcribir, puntuar=voz.puntuar, hablar=voz.hablar,
         ruta_registro=str(tmp_path / "registro.jsonl"), carpeta_salidas=str(tmp_path / "salidas"),
         modelos_donde=modelos_donde(), modelos_plato=ModelosPlato(dibujante.dibujar),
@@ -705,7 +705,7 @@ def test_plato_criterio_2_dibuja_el_que_digo(tmp_path, foto_carta):
                                 "Food photography of the dish served on a plate in a restaurant."]
     assert respuesta.texto == ("Así suele ser Carbonara. Es una imagen orientativa: lo que lleva lo dice la carta. "
                                "Si quieres ver otro, dime su número.")
-    assert respuesta.imagen_respuesta == str(tmp_path / "salidas" / "c14_el_dos_plato_2.png")
+    assert respuesta.imagen_respuesta == str(tmp_path / "salidas" / "numero_plato_2.png")
     assert Path(respuesta.imagen_respuesta).is_file()
     # La pregunta sigue pendiente para poder ver otro.
     assert leer_pendiente(str(tmp_path / "salidas")) is not None
@@ -766,5 +766,5 @@ def test_plato_criterio_10_registro(tmp_path, foto_carta):
         "numero": 1, "modelo": "stabilityai/stable-diffusion-3.5-medium", "nombre": "Cacio e pepe",
         "frase": "Cacio e pepe, pecorino, pepe nero. Food photography of the dish served on a plate in a restaurant.",
         "tiempos": {"carga_s": 58.6, "dibujo_s": 15.1},
-        "imagen": str(tmp_path / "salidas" / "c14_el_dos_plato_1.png"), "error": None,
+        "imagen": str(tmp_path / "salidas" / "numero_plato_1.png"), "error": None,
     }

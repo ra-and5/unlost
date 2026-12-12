@@ -18,7 +18,7 @@
 
 ## 3. Cuaderno y ejemplos
 
-- [ ] 3.1 Un audio «El 2» y otro «The second one» en `ejemplos/`, los ejemplos en `ejemplos/carta.json` y las celdas en `scripts/partes/carta.py`, con `diffusers` en lo que instala.
+- [x] 3.1 Un audio «El uno» (Lucía) y otro «The second one» (Tom) en `ejemplos/`, los ejemplos en `ejemplos/carta.json` y las celdas en `scripts/partes/carta.py`, con `diffusers` en lo que instala.
 
 ## 4. Comprobación a mano (la marca el autor)
 
