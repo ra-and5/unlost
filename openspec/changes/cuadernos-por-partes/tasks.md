@@ -2,7 +2,7 @@
 
 ## 1. Las piezas
 
-- [ ] 1.1 `scripts/partes/comun.py` con las celdas, la instalación, la subida de los archivos que faltan, `ver_ejemplo` y las celdas del código. Hecho cuando sus tests pasan, también el de subir solo lo que falta.
+- [x] 1.1 `scripts/partes/comun.py` con las celdas, la instalación, la subida de los archivos que faltan, `ver_ejemplo` y las celdas del código. Hecho cuando sus tests pasan, también el de subir solo lo que falta.
 - [ ] 1.2 `scripts/partes/base.py`, `carta.py`, `donde.py` y `control.py`, con la parte principal y la parte a fondo de cada una a partir de los textos de ahora. Hecho cuando cada pieza da su lista de archivos y sus celdas, y todos los ejemplos de `ejemplos/` salen en alguna.
 
 ## 2. Los cuadernos
