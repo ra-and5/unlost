@@ -163,6 +163,7 @@ def ipython_de_mentira(monkeypatch):
     ipython = types.ModuleType("IPython.display")
     ipython.Audio = lambda ruta: ruta
     ipython.Image = lambda filename, width=None: filename
+    ipython.Video = lambda ruta, embed=False, width=None: ("video", ruta)
     ipython.display = reproducidos.append
     monkeypatch.setitem(sys.modules, "IPython", types.ModuleType("IPython"))
     monkeypatch.setitem(sys.modules, "IPython.display", ipython)
@@ -206,10 +207,25 @@ def test_ver_ejemplo_compara_los_colores_y_dice_los_km(tmp_path, monkeypatch, ca
         return types.SimpleNamespace(oido="", eleccion="carta", texto="", audio=None, imagen_respuesta="marcada.jpg")
 
     espacio = {"atender": atender_de_mentira, "PERFILES_DEMO": PERFILES_DEMO, "RUTA_REGISTRO": str(registro),
-               "distancia_km": lambda a, b: 2.24}
+               "distancia_km": lambda a, b: 2.24, "es_video": lambda ruta: ruta.endswith(".mp4")}
     exec(VER_EJEMPLO, espacio)
     espacio["ver_ejemplo"]("a.wav", "lucia", "carta", imagen="c.png", colores=[("Carciofi", "verde")], real=(41.0, 12.0))
 
     salida = capsys.readouterr().out
     assert "✗ 1. Carciofi: se esperaba verde, sale Carciofi, gris" in salida
     assert "cae a 2.2 km del sitio real" in salida
+
+
+def test_ver_ejemplo_enseña_el_video_de_entrada(tmp_path, monkeypatch):
+    reproducidos = ipython_de_mentira(monkeypatch)
+    registro = tmp_path / "registro.jsonl"
+
+    def atender_de_mentira(audio, perfil, imagen=None):
+        registro.write_text(json.dumps({"donde": None}) + "\n")
+        return types.SimpleNamespace(oido="", eleccion="donde", texto="", audio=None, imagen_respuesta=None)
+
+    espacio = {"atender": atender_de_mentira, "PERFILES_DEMO": PERFILES_DEMO, "RUTA_REGISTRO": str(registro),
+               "es_video": lambda ruta: ruta.endswith(".mp4")}
+    exec(VER_EJEMPLO, espacio)
+    espacio["ver_ejemplo"]("a.wav", "lucia", "donde", imagen="ejemplos/plaza.mp4", real=(41.0, 12.0))
+    assert ("video", "ejemplos/plaza.mp4") in reproducidos

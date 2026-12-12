@@ -71,13 +71,15 @@ if faltan:
 # distinto. Con el sitio real de una foto de dónde estoy, enseña la foto y a
 # cuántos km cae el punto más probable.
 VER_EJEMPLO = '''import json
-from IPython.display import Audio, Image, display
+from IPython.display import Audio, Image, Video, display
 
 
 def ver_ejemplo(audio, perfil, esperado, imagen=None, colores=None, real=None):
     print("Pregunta")
     display(Audio(audio))
-    if real:
+    if real and es_video(imagen):
+        display(Video(imagen, embed=True, width=400))
+    elif real:
         display(Image(filename=imagen, width=400))
     respuesta = atender(audio, PERFILES_DEMO[perfil], imagen=imagen)
     print(f"Oído: {respuesta.oido}")
