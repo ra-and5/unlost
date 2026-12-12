@@ -7,7 +7,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent.parent
 
 # Orden en que se usan las piezas. Cada una solo usa las de antes.
-ORDEN = ["perfil", "registro", "voz", "clasificador", "cambio", "carta", "lectura_carta", "imagen", "donde", "owl", "vectores", "control", "asistente"]
+ORDEN = ["perfil", "registro", "voz", "clasificador", "cambio", "carta", "lectura_carta", "plato", "imagen", "donde", "owl", "vectores", "control", "asistente"]
 
 # Lo que instalan todos. Las comillas evitan que la terminal lea «>=» como una redirección.
 PAQUETES = ["openai-whisper", "gTTS", '"transformers>=4.57"', "torchvision"]
