@@ -28,7 +28,7 @@ Cada funcionalidad se escribe primero como una historia con criterios de aceptac
 | `openspec/specs/` | Lo que Unlost ya hace, una carpeta por capacidad |
 | `openspec/changes/` | Lo que se está construyendo, un cambio por carpeta |
 | `unlost/` y `tests/` | El código, un archivo por pieza, y sus tests |
-| `ejemplos/` | Los audios y las fotos de la demo, con lo que debería salir en cada uno |
+| `ejemplos/` | Los audios, las fotos y el vídeo de la demo, en una carpeta por cuaderno, y en los JSON lo que debería salir en cada uno |
 | `docs/` | La guía, explicada desde cero, y las decisiones, una fila por cada una |
 | `salidas/` | La respuesta hablada de cada petición, con el nombre de su audio. Se genera al ejecutar y no se sube |
 | `scripts/exportar_notebook.py` y `scripts/partes/` | Juntan el código en el notebook que se entrega, `entrega/unlost.ipynb` (parte principal y anexos), y en un cuaderno por parte en `cuadernos/` para probar cada una por separado |

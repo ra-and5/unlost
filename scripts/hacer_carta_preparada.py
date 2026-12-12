@@ -1,4 +1,4 @@
-"""Dibuja ejemplos/carta_preparada.png, la carta de prueba de la demo.
+"""Dibuja ejemplos/2-carta/carta_preparada.png, la carta de prueba de la demo.
 
 Uso: python scripts/hacer_carta_preparada.py
 
@@ -12,7 +12,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 RAIZ = Path(__file__).resolve().parent.parent
-SALIDA = RAIZ / "ejemplos" / "carta_preparada.png"
+SALIDA = RAIZ / "ejemplos" / "2-carta" / "carta_preparada.png"
 LETRAS = Path("/usr/share/fonts/truetype/dejavu")
 
 ANCHO, ALTO = 1240, 1754

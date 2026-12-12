@@ -9,7 +9,7 @@ from unlost.cambio import cambio, importe, pedir_a_la_web, precio_convertido
 from unlost.carta import FRASES, GRIS, pintar, preguntas_camarero, recomendacion, tipicos_con_qwen, tipicos_de, verdes_en_orden
 from unlost.clasificador import MODELO_LLM, decidir, mensaje, puntuar_opciones
 from unlost.control import FRASES_CONTROL, NOMBRES, UMBRAL_ESTA, UMBRAL_FALTA, borrar_bandeja, de_mas, emparejar, enderezar, estados, frase_antes, frase_despues, guardar_bandeja, leer_bandeja, objetos_de_la_foto
-from unlost.donde import FRASES_DONDE, MODELO_GEO, duda, frase_del_sitio, nombre_del_punto, pedir_nombre, pintar_mapa, puntos_geoclip
+from unlost.donde import FRASES_DONDE, MODELO_GEO, duda, duda_video, es_video, frase_del_sitio, nombre_del_punto, pedir_nombre, pintar_mapa, puntos_geoclip, sacar_fotogramas
 from unlost.imagen import Marca, marcar
 from unlost.lectura_carta import MODELO_CARTA, leer_con_qwen_vl, platos_de_la_respuesta
 from unlost.perfil import Perfil
@@ -159,16 +159,33 @@ def ver_plato(audio: str, numero: int, pendientes: list[dict], perfil: Perfil, m
 
 @dataclass
 class ModelosDonde:
-    """GeoCLIP, Nominatim y el mapa. Por defecto los de verdad, y en los tests unos de mentira."""
+    """GeoCLIP, Nominatim, el mapa y los fotogramas del vídeo. Por defecto los de verdad, y en los tests unos de mentira."""
     puntos: object = puntos_geoclip
     pedir_nombre: object = pedir_nombre
     pintar: object = pintar_mapa
+    fotogramas: object = sacar_fotogramas
 
 
 def ver_donde(audio: str, imagen: str, perfil: Perfil, modelos: ModelosDonde, carpeta_salidas: str) -> tuple[str, str | None, dict]:
-    """¿Dónde estoy? Devuelve lo que dice Unlost, la ruta del mapa y lo que va al registro."""
-    puntos = modelos.puntos(imagen)
-    dudo, lejos, motivo = duda(puntos)
+    """¿Dónde estoy? Devuelve lo que dice Unlost, la ruta del mapa y lo que va al registro.
+    Con un vídeo, GeoCLIP mira cada fotograma y el centro va primero en los puntos."""
+    video = None
+    foto = imagen
+    if es_video(imagen):
+        fotos = modelos.fotogramas(imagen, str(Path(carpeta_salidas) / f"fotogramas_{Path(imagen).stem}"))
+        video = {"fotogramas": fotos, "coinciden": None}
+        if not fotos:
+            return FRASES_DONDE[perfil.idioma]["sin_video"], None, {
+                "modelo": MODELO_GEO, "video": video, "motivo": "no se pudo sacar ningún fotograma del vídeo"}
+        foto = fotos[0]  # con un solo fotograma, se lee como una foto
+    if video and len(video["fotogramas"]) > 1:
+        por_fotograma = [modelos.puntos(f)[0] for f in video["fotogramas"]]
+        dudo, centro, video["coinciden"], lejos, motivo = duda_video(por_fotograma)
+        puntos = [por_fotograma[centro]] + [p for i, p in enumerate(por_fotograma) if i != centro]
+        video["centro"] = video["fotogramas"][centro]
+    else:
+        puntos = modelos.puntos(foto)
+        dudo, lejos, motivo = duda(puntos)
     ciudad = zona = error_nombre = None
     if dudo:
         texto = FRASES_DONDE[perfil.idioma]["duda"]
@@ -193,6 +210,7 @@ def ver_donde(audio: str, imagen: str, perfil: Perfil, modelos: ModelosDonde, ca
         "error_nombre": error_nombre,
         "mapa": mapa,
         "error_mapa": error_mapa,
+        "video": video,
     }
     return texto, mapa, registro
 

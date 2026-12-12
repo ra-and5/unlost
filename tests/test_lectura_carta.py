@@ -286,7 +286,7 @@ def qwen_vl_de_mentira(monkeypatch):
 
 
 def test_criterio_8_carga_en_float16_lee_sin_muestreo_y_libera(qwen_vl_de_mentira):
-    texto, tiempos = leer_con_qwen_vl("ejemplos/carta_preparada.png")
+    texto, tiempos = leer_con_qwen_vl("ejemplos/2-carta/carta_preparada.png")
     assert texto == '{"platos": []}'
     assert set(tiempos) == {"carga_s", "lectura_s"}
     assert qwen_vl_de_mentira["modelo"] == (MODELO_CARTA, {"dtype": "float16", "device_map": "cuda"})
@@ -302,7 +302,7 @@ def test_criterio_8_carga_en_float16_lee_sin_muestreo_y_libera(qwen_vl_de_mentir
 def test_criterio_8_libera_la_gpu_aunque_falle(qwen_vl_de_mentira):
     qwen_vl_de_mentira["fallar"] = True
     with pytest.raises(RuntimeError):
-        leer_con_qwen_vl("ejemplos/carta_rione_13.jpg")
+        leer_con_qwen_vl("ejemplos/2-carta/carta_rione_13.jpg")
     assert qwen_vl_de_mentira["vaciar"] == 1
 
 

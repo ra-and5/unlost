@@ -179,3 +179,80 @@ def test_el_mapa_pone_los_3_puntos_y_el_primero_encima_en_rojo(monkeypatch, tmp_
     # staticmap quiere (lon, lat). El primero se pinta el último, para que quede encima.
     assert marcas[-1] == ((12.48, 41.9), "#d22828", 18)
     assert [m[0] for m in marcas[:2]] == [(12.4, 41.7), (12.5, 41.8)]
+
+
+# Vídeo
+
+from unlost.donde import MAX_FOTOGRAMAS, duda_video, elegir_fotogramas, es_video, juntar_fotogramas, sacar_fotogramas
+
+
+@pytest.mark.parametrize("ruta, video", [("a.mp4", True), ("a.MOV", True), ("x/a.webm", True), ("a.jpg", False), ("a.png", False)])
+def test_el_video_se_reconoce_por_la_extension(ruta, video):
+    assert es_video(ruta) is video
+
+
+def test_un_fotograma_por_segundo():
+    # 5 s a 30 fotogramas por segundo
+    assert elegir_fotogramas(150, 30) == [0, 30, 60, 90, 120]
+
+
+def test_un_video_largo_se_queda_en_el_maximo_repartido_de_principio_a_fin():
+    indices = elegir_fotogramas(60 * 30, 30)  # un minuto
+    assert len(indices) == MAX_FOTOGRAMAS
+    assert indices[0] == 0 and indices[-1] == 59 * 30
+    assert indices == sorted(set(indices))
+
+
+def test_sin_fps_se_supone_30_y_un_video_vacio_no_da_fotogramas():
+    assert elegir_fotogramas(90, 0) == [0, 30, 60]
+    assert elegir_fotogramas(0, 30) == []
+
+
+CERCA = [(41.8986, 12.4769, 0.010), (41.9009, 12.4833, 0.012), (41.8992, 12.4731, 0.008)]  # 3 puntos a menos de 1 km
+LEJOS = [(MADRID[0], MADRID[1], 0.009), (48.85, 2.35, 0.004)]
+
+
+def test_el_centro_es_el_que_tiene_mas_fotogramas_cerca():
+    centro, coinciden = juntar_fotogramas(LEJOS[:1] + CERCA + LEJOS[1:])
+    assert coinciden == 3
+    assert centro == 2  # de los tres cercanos, el de más probabilidad
+
+
+def test_video_que_coincide_no_duda():
+    dudo, centro, coinciden, lejos, motivo = duda_video(CERCA + LEJOS[:1])
+    assert not dudo
+    assert coinciden == 3
+    assert lejos == pytest.approx(distancia_km(CERCA[centro], MADRID))
+    assert motivo == "3 de 4 fotogramas caen a 25 km o menos del centro"
+
+
+def test_video_con_la_mitad_justa_duda():
+    dudo, _, coinciden, _, motivo = duda_video(CERCA[:2] + LEJOS)
+    assert dudo and coinciden == 2
+    assert motivo.endswith("no más de la mitad")
+
+
+def test_con_dos_fotogramas_tienen_que_coincidir_los_dos():
+    assert duda_video(CERCA[:2])[0] is False
+    assert duda_video([CERCA[0], LEJOS[0]])[0] is True
+
+
+def test_sacar_fotogramas_con_un_video_de_verdad(tmp_path):
+    cv2 = pytest.importorskip("cv2")
+    import numpy as np
+
+    video = str(tmp_path / "plaza.mp4")
+    grabador = cv2.VideoWriter(video, cv2.VideoWriter_fourcc(*"mp4v"), 10, (64, 48))
+    for i in range(35):  # 3,5 s a 10 fotogramas por segundo
+        grabador.write(np.full((48, 64, 3), i * 7, dtype=np.uint8))
+    grabador.release()
+    rutas = sacar_fotogramas(video, str(tmp_path / "fotogramas"))
+    assert [Path(r).name for r in rutas] == ["plaza_01.jpg", "plaza_02.jpg", "plaza_03.jpg", "plaza_04.jpg"]
+    assert all(Path(r).is_file() for r in rutas)
+
+
+def test_un_video_que_no_se_puede_leer_no_da_fotogramas(tmp_path):
+    pytest.importorskip("cv2")
+    roto = tmp_path / "roto.mp4"
+    roto.write_bytes(b"esto no es un video")
+    assert sacar_fotogramas(str(roto), str(tmp_path / "fotogramas")) == []

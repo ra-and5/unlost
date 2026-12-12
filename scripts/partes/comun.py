@@ -39,26 +39,35 @@ def instalacion(paquetes: list[str]) -> str:
 
 
 def subir_ejemplos(archivos: list[str]) -> str:
-    """La celda que pide los archivos de ejemplos/ que falten de este cuaderno y los guarda ahí."""
+    """La celda que pide, carpeta por carpeta, los archivos de ejemplos/ que falten de este cuaderno.
+    Cada archivo es «carpeta/nombre», y cada carpeta se sube entera, con Ctrl+A."""
     return f'''import os
 
 NECESARIOS = {sorted(set(archivos))!r}
 
-faltan = [n for n in NECESARIOS if not os.path.exists(os.path.join("ejemplos", n))]
-if faltan:
+
+def faltan_en(lista):
+    return [r for r in lista if not os.path.exists(os.path.join("ejemplos", r))]
+
+
+carpetas = sorted({{r.split("/")[0] for r in faltan_en(NECESARIOS)}})
+for carpeta in carpetas:
     from google.colab import files
 
-    print(f"Faltan {{len(faltan)}} archivos en ejemplos/: {{', '.join(faltan)}}")
-    print("Súbelos desde la carpeta ejemplos/ del repositorio (se pueden elegir todos a la vez).")
+    faltan = [r.split("/", 1)[1] for r in faltan_en(NECESARIOS) if r.startswith(carpeta + "/")]
+    print(f"Faltan {{len(faltan)}} archivos de ejemplos/{{carpeta}}/: {{', '.join(faltan)}}")
+    print(f"Sube todo lo de la carpeta ejemplos/{{carpeta}}/ del repositorio: entra en ella, Ctrl+A y Abrir.")
     subidos = files.upload()
-    os.makedirs("ejemplos", exist_ok=True)
+    os.makedirs(os.path.join("ejemplos", carpeta), exist_ok=True)
     for nombre, datos in subidos.items():
-        with open(os.path.join("ejemplos", nombre), "wb") as archivo:
+        with open(os.path.join("ejemplos", carpeta, nombre), "wb") as archivo:
             archivo.write(datos)
         # files.upload también deja una copia en la carpeta actual, que sobra
         if os.path.exists(nombre):
             os.remove(nombre)
-    siguen = [n for n in NECESARIOS if not os.path.exists(os.path.join("ejemplos", n))]
+
+if carpetas:
+    siguen = faltan_en(NECESARIOS)
     print(f"Siguen faltando: {{', '.join(siguen)}}" if siguen else "Ya están todos en ejemplos/")
 '''
 
@@ -71,13 +80,15 @@ if faltan:
 # distinto. Con el sitio real de una foto de dónde estoy, enseña la foto y a
 # cuántos km cae el punto más probable.
 VER_EJEMPLO = '''import json
-from IPython.display import Audio, Image, display
+from IPython.display import Audio, Image, Video, display
 
 
 def ver_ejemplo(audio, perfil, esperado, imagen=None, colores=None, real=None):
     print("Pregunta")
     display(Audio(audio))
-    if real:
+    if real and es_video(imagen):
+        display(Video(imagen, embed=True, width=400))
+    elif real:
         display(Image(filename=imagen, width=400))
     respuesta = atender(audio, PERFILES_DEMO[perfil], imagen=imagen)
     print(f"Oído: {respuesta.oido}")
@@ -115,8 +126,8 @@ def llamada_ver_ejemplo(audio: str, perfil: str, esperado: str, imagen: str | No
 
 
 def nombre_en_ejemplos(ruta: str) -> str:
-    """«ejemplos/c1.wav» pasa a «c1.wav», que es como se sube a Colab."""
-    return Path(ruta).name
+    """«ejemplos/3-donde/foto.jpg» pasa a «3-donde/foto.jpg», la ruta dentro de ejemplos/."""
+    return ruta.removeprefix("ejemplos/")
 
 
 def sin_imports_internos(codigo: str) -> str:

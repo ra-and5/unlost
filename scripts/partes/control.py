@@ -12,6 +12,8 @@ ANEXO = "D"
 PAQUETES = []
 GPU = True
 
+# Sus audios y fotos, en la carpeta de su cuaderno. El JSON se queda en ejemplos/.
+CARPETA = "4-control"
 CONTROL = Path("ejemplos") / "control.json"
 
 # Cada «después» se compara con el «antes» anterior, así que van por parejas.

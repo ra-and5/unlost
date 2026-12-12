@@ -112,7 +112,7 @@ unlost/
 ├── tests/                      un archivo de tests por archivo de unlost/
 ├── scripts/exportar_notebook.py  genera el cuaderno de entrega y los cuadernos por partes
 ├── scripts/partes/             una pieza por parte (base, carta, donde, control), lo común y lo general (portada, resumen y anexos E y F)
-├── ejemplos/                   los audios y las fotos de la demo, ejemplos.json (con su frase), libres.json (prueba a ciegas), carta.json y donde.json
+├── ejemplos/                   una carpeta por cuaderno (1-base, 2-carta, 3-donde, 4-control) con sus audios, fotos y vídeo, y los JSON: ejemplos.json (con su frase), libres.json (prueba a ciegas), carta.json, donde.json y control.json
 ├── entrega/unlost.ipynb        el notebook que se entrega (generado, sin salidas todavía)
 ├── cuadernos/                  1-base, 2-carta, 3-donde y 4-control para probar cada parte (generados, no se entregan), y comparar_modelos.ipynb (histórico, ya no se genera)
 ├── salidas/                    la respuesta hablada de cada petición, con el nombre de su audio (se genera, no se sube)
@@ -293,14 +293,14 @@ Si gTTS falla (por ejemplo, sin internet), Unlost devuelve igualmente la respues
 
 ### `scripts/exportar_notebook.py` y `scripts/partes/`, los cuadernos
 
-Cada parte de Unlost tiene su pieza en `scripts/partes/` (`base.py`, `carta.py`, `donde.py` y `control.py`), con la misma forma. Dice qué instala además de lo común (`PAQUETES`), qué archivos de `ejemplos/` necesita (`archivos`), su **parte principal** (pocos ejemplos, «Problemas y cómo los resolvimos» y un enlace a su anexo) y su **parte a fondo** (el anexo, con el resto de ejemplos, los modelos probados y los límites con sus números). `comun.py` tiene lo que comparten todos y `general.py`, la portada, el resumen y los anexos E (la T4) y F (cómo trabajamos).
+Cada parte de Unlost tiene su pieza en `scripts/partes/` (`base.py`, `carta.py`, `donde.py` y `control.py`), con la misma forma. Dice qué instala además de lo común (`PAQUETES`), en qué carpeta de `ejemplos/` están sus archivos (`CARPETA`, con el nombre de su cuaderno) y cuáles necesita (`archivos`), su **parte principal** (pocos ejemplos, «Problemas y cómo los resolvimos» y un enlace a su anexo) y su **parte a fondo** (el anexo, con el resto de ejemplos, los modelos probados y los límites con sus números). `comun.py` tiene lo que comparten todos y `general.py`, la portada, el resumen y los anexos E (la T4) y F (cómo trabajamos).
 
 Con esas piezas, el exportador genera dos cosas.
 
 - **`entrega/unlost.ipynb`, el que se entrega.** Portada con índice, preparación, el código, la parte principal de cada pieza, el resumen y los anexos A a F. Cada parte enlaza con su anexo y cada anexo vuelve a su parte.
 - **`cuadernos/1-base.ipynb` a `4-control.ipynb`, para trabajar.** Cada uno lleva todo el código (definirlo tarda segundos, porque los modelos se cargan al usarlos), pero instala y pide solo lo suyo, con su parte principal y su anexo. El de la base no pide GPU.
 
-Cada ejemplo es una celda que reproduce tu pregunta, enseña qué oyó y qué eligió («se esperaba carta»), reproduce la respuesta y debajo su línea de registro. La celda de los ejemplos comprueba los archivos que necesita ese cuaderno, dice cuáles faltan y pide solo esos.
+Cada ejemplo es una celda que reproduce tu pregunta, enseña qué oyó y qué eligió («se esperaba carta»), reproduce la respuesta y debajo su línea de registro. La celda de los ejemplos comprueba los archivos que necesita ese cuaderno y pide, carpeta por carpeta, las que tienen alguno que falte. Cada carpeta se sube entera, con Ctrl+A. Los 5 audios que usan dos cuadernos (`c10` y `c14` en la base y en ¿dónde estoy?, `c3` y `c7` en la base y en el control) están en las dos carpetas, y un test comprueba que son copias idénticas.
 
 La **prueba a ciegas** (anexo A) son cinco audios de `ejemplos/libres.json` que no tienen la frase escrita en ningún sitio. Solo se sabe qué perfil habla y qué debería elegir Unlost, así que se comprueba si acierta con frases que no se usaron al programarlo.
 
@@ -385,7 +385,7 @@ Es la Historia 3, con 7 criterios, y sustituye al álbum del viaje desde el 08/1
 
 **5. El registro** gana un bloque `donde` con los 3 puntos y su probabilidad, la distancia mayor, si dudó y por qué, la ciudad y la zona o por qué no hay nombre, y el mapa o por qué no lo hay (criterio 7).
 
-**En el notebook** (`ejemplos/donde.json`). Seis fotos, cada una con su autor y su licencia. El Panteón, Trevi y el Vicolo del Cedro (un callejón de Trastevere, el criterio 4) con Lucía, el tranvía 28 en Alfama con Tom, y dos fotos nuestras que no están en internet, una azotea de Callao en Madrid y la ladera de Tâmpa en Brașov. `ver_ejemplo` enseña la foto, el mapa y a cuántos km del sitio real cae el punto. Las coordenadas reales solo las usa el cuaderno, Unlost no las conoce.
+**En el notebook** (`ejemplos/donde.json`). Seis fotos, cada una con su autor y su licencia. El Panteón, Trevi y el Vicolo del Cedro (un callejón de Trastevere, el criterio 4) con Lucía, el tranvía 28 en Alfama con Tom, y dos fotos nuestras que no están en internet, una azotea de Callao en Madrid y la ladera de Tâmpa en Brașov. Desde el 12/12, también el castillo de San Fernando (Alicante) con una foto y con un giro en vídeo desde el mismo sitio, cortado en dos mitades (pinos y cielo, y la ciudad y el mar), para comparar. `ver_ejemplo` enseña la foto, el mapa y a cuántos km del sitio real cae el punto. Las coordenadas reales solo las usa el cuaderno, Unlost no las conoce.
 
 **Lo que no hace** (los límites del cuaderno, criterio 5). Acierta la zona y no la calle. Con un sitio genérico se pierde, y si los 3 puntos caen juntos en otro sitio lo dice sin dudar, porque la regla de los 25 km no puede cazar un error seguro. Las fotos famosas pueden estar en el entrenamiento de GeoCLIP, y acertarlas puede ser memoria, por eso están las dos nuestras.
 
@@ -606,7 +606,7 @@ Cada parte principal acaba con «Problemas y cómo los resolvimos» (tres puntos
 
 ### Cómo probar en Colab
 
-**Se prueba el cuaderno de tu parte, no el de entrega.** Se abre desde GitHub (Abrir cuaderno → GitHub → `ra-and5/unlost` → la rama que toque → `cuadernos/1-base.ipynb`, `2-carta`, `3-donde` o `4-control`), se pone la GPU T4 (la base va también con CPU), **Ejecutar todo** y, cuando lo pida, se suben los archivos que dice que faltan. Así solo se cargan los modelos de esa parte y se gasta poco cupo. El cuaderno de entrega se ejecuta entero solo el 15/12. Si algo falla, se arregla en el `.py`, con su test, y se vuelve a generar el notebook. **Nunca** se arregla en Colab. Ojo al cupo de GPU: una vuelta por rama, no más.
+**Se prueba el cuaderno de tu parte, no el de entrega.** Se abre desde GitHub (Abrir cuaderno → GitHub → `ra-and5/unlost` → la rama que toque → `cuadernos/1-base.ipynb`, `2-carta`, `3-donde` o `4-control`), se pone la GPU T4 (la base va también con CPU), **Ejecutar todo** y, cuando lo pida, se entra en la carpeta de `ejemplos/` que dice (la de su mismo nombre), Ctrl+A y Abrir. Así solo se cargan los modelos de esa parte y se gasta poco cupo. El cuaderno de entrega se ejecuta entero solo el 15/12. Si algo falla, se arregla en el `.py`, con su test, y se vuelve a generar el notebook. **Nunca** se arregla en Colab. Ojo al cupo de GPU: una vuelta por rama, no más.
 
 ### Cada funcionalidad, el mismo ciclo
 

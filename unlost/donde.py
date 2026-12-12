@@ -1,10 +1,12 @@
 """¿Dónde estoy? GeoCLIP da los 3 puntos más probables de la foto, el código
 decide si se fía por lo lejos que caen unos de otros y Nominatim
-(OpenStreetMap) pone nombre al punto."""
+(OpenStreetMap) pone nombre al punto. Con un vídeo, GeoCLIP mira un
+fotograma por segundo y el código junta sus puntos por votación."""
 
 import json
 import math
 import urllib.request
+from pathlib import Path
 
 from unlost.cambio import ESPERA  # los mismos 5 s que el cambio de moneda
 
@@ -27,6 +29,68 @@ def duda(puntos: list[tuple]) -> tuple[bool, float, str]:
     if lejos > UMBRAL_DUDA_KM:
         return True, lejos, f"un punto cae a {lejos:.0f} km del primero, más de {UMBRAL_DUDA_KM} km"
     return False, lejos, f"los 3 puntos caen a {lejos:.0f} km o menos del primero"
+
+
+# Con un vídeo, un fotograma por segundo y como mucho 10, repartidos por todo
+# el vídeo, para no gastar GPU con vídeos largos.
+EXTENSIONES_VIDEO = (".mp4", ".mov", ".webm", ".avi", ".mkv", ".m4v")
+CADA_S = 1.0
+MAX_FOTOGRAMAS = 10
+
+
+def es_video(ruta: str) -> bool:
+    return Path(ruta).suffix.lower() in EXTENSIONES_VIDEO
+
+
+def elegir_fotogramas(total: int, fps: float, cada_s: float = CADA_S, maximo: int = MAX_FOTOGRAMAS) -> list[int]:
+    """Qué fotogramas se miran: uno cada `cada_s` segundos y, si salen más de
+    `maximo`, `maximo` repartidos de principio a fin."""
+    paso = max(1, round((fps or 30) * cada_s))
+    indices = list(range(0, total, paso))
+    if len(indices) > maximo:
+        indices = [indices[round(i * (len(indices) - 1) / (maximo - 1))] for i in range(maximo)]
+    return indices
+
+
+def sacar_fotogramas(video: str, carpeta: str) -> list[str]:
+    """Guarda en `carpeta` los fotogramas que se miran y devuelve sus rutas.
+    Si no se puede leer el vídeo, la lista sale vacía."""
+    import cv2  # aquí dentro, para probar Unlost sin OpenCV
+
+    Path(carpeta).mkdir(parents=True, exist_ok=True)
+    captura = cv2.VideoCapture(video)
+    indices = elegir_fotogramas(int(captura.get(cv2.CAP_PROP_FRAME_COUNT)), captura.get(cv2.CAP_PROP_FPS))
+    rutas = []
+    for n, indice in enumerate(indices):
+        captura.set(cv2.CAP_PROP_POS_FRAMES, indice)
+        leido, fotograma = captura.read()
+        if leido:
+            ruta = str(Path(carpeta) / f"{Path(video).stem}_{n + 1:02d}.jpg")
+            cv2.imwrite(ruta, fotograma)
+            rutas.append(ruta)
+    captura.release()
+    return rutas
+
+
+def juntar_fotogramas(puntos: list[tuple]) -> tuple[int, int]:
+    """Con el punto más probable de cada fotograma, cuál es el centro y cuántos
+    caen a UMBRAL_DUDA_KM o menos de él, él incluido. El centro es el que tiene
+    más cerca, y con empate el de más probabilidad. No se hace la media, porque
+    de dos ciudades lejanas puede caer en el mar."""
+    cerca = [sum(distancia_km(p, q) <= UMBRAL_DUDA_KM for q in puntos) for p in puntos]
+    centro = max(range(len(puntos)), key=lambda i: (cerca[i], puntos[i][2]))
+    return centro, cerca[centro]
+
+
+def duda_video(puntos: list[tuple]) -> tuple[bool, int, int, float, str]:
+    """Si duda, el centro, cuántos coinciden, la distancia mayor al centro y el
+    motivo. Duda si no coinciden más de la mitad de los fotogramas."""
+    centro, coinciden = juntar_fotogramas(puntos)
+    lejos = max(distancia_km(puntos[centro], p) for p in puntos)
+    cuenta = f"{coinciden} de {len(puntos)} fotogramas caen a {UMBRAL_DUDA_KM} km o menos del centro"
+    if coinciden * 2 <= len(puntos):
+        return True, centro, coinciden, lejos, cuenta + ", no más de la mitad"
+    return False, centro, coinciden, lejos, cuenta
 
 
 URL_NOMBRE = ("https://nominatim.openstreetmap.org/reverse?lat={lat}&lon={lon}"
@@ -72,6 +136,7 @@ FRASES_DONDE = {
         "duda": "No estoy seguro de dónde estás. Hazle una foto a algo reconocible, "
                 "como un monumento o un cartel con el nombre de la calle.",
         "sin_foto": "Hazle una foto a lo que tienes delante y te digo dónde estás.",
+        "sin_video": "No he podido ver el vídeo. Hazle una foto a lo que tienes delante y te digo dónde estás.",
     },
     "en": {
         "zona": "You're in {ciudad}, near {zona}.",
@@ -80,6 +145,7 @@ FRASES_DONDE = {
         "duda": "I'm not sure where you are. Take a photo of something recognisable, "
                 "like a monument or a street sign.",
         "sin_foto": "Take a photo of what's in front of you and I'll tell you where you are.",
+        "sin_video": "I couldn't see the video. Take a photo of what's in front of you and I'll tell you where you are.",
     },
 }
 
@@ -111,12 +177,13 @@ def puntos_geoclip(foto: str) -> list[tuple]:
 
 
 def pintar_mapa(puntos: list[tuple], salida: str) -> str:
-    """Guarda un mapa de OpenStreetMap con los 3 puntos, el primero en rojo y
-    más grande. El encuadre lo elige staticmap para que quepan los 3."""
+    """Guarda un mapa de OpenStreetMap con los puntos (los 3 de una foto o uno
+    por fotograma), el primero en rojo y más grande. El encuadre lo elige
+    staticmap para que quepan todos."""
     from staticmap import CircleMarker, StaticMap
 
     mapa = StaticMap(640, 420, padding_x=40, padding_y=40, headers={"User-Agent": AGENTE})
-    for i in (2, 1, 0):  # el primero, el último, para que quede encima
+    for i in reversed(range(len(puntos))):  # el primero, el último, para que quede encima
         lat, lon, _ = puntos[i]
         mapa.add_marker(CircleMarker((lon, lat), "#d22828" if i == 0 else "#8c8c8c", 18 if i == 0 else 12))
     mapa.render().save(salida)

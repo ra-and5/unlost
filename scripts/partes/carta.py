@@ -11,6 +11,8 @@ ANEXO = "B"
 PAQUETES = ["diffusers"]
 GPU = True
 
+# Sus audios y fotos, en la carpeta de su cuaderno. El JSON se queda en ejemplos/.
+CARPETA = "2-carta"
 CARTA = Path("ejemplos") / "carta.json"
 
 # La carta real de la parte principal. Las demás van al anexo.

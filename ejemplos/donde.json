@@ -1,14 +1,20 @@
 [
-  {"criterio": 2, "perfil": "lucia", "audio": "ejemplos/c10_donde_estoy.wav", "imagen": "ejemplos/donde_panteon.jpg",
+  {"criterio": 2, "perfil": "lucia", "audio": "ejemplos/3-donde/c10_donde_estoy.wav", "imagen": "ejemplos/3-donde/donde_panteon.jpg",
    "sitio": "Panteón, Roma", "real": [41.8986, 12.4769], "credito": "Nicholas Hartmann, CC BY-SA 4.0, Wikimedia Commons"},
-  {"criterio": 2, "perfil": "lucia", "audio": "ejemplos/c10_donde_estoy.wav", "imagen": "ejemplos/donde_trevi.jpg",
+  {"criterio": 2, "perfil": "lucia", "audio": "ejemplos/3-donde/c10_donde_estoy.wav", "imagen": "ejemplos/3-donde/donde_trevi.jpg",
    "sitio": "Fontana de Trevi, Roma", "real": [41.9009, 12.4833], "credito": "Tomascastelazo, CC BY-SA 4.0, Wikimedia Commons"},
-  {"criterio": 3, "perfil": "tom", "audio": "ejemplos/c14_where_am_i.wav", "imagen": "ejemplos/donde_alfama_lisboa.jpg",
+  {"criterio": 3, "perfil": "tom", "audio": "ejemplos/3-donde/c14_where_am_i.wav", "imagen": "ejemplos/3-donde/donde_alfama_lisboa.jpg",
    "sitio": "Tranvía 28 en Alfama, Lisboa", "real": [38.7115, -9.13], "credito": "Bunks, CC BY 3.0, Wikimedia Commons"},
-  {"criterio": 3, "perfil": "lucia", "audio": "ejemplos/c10_donde_estoy.wav", "imagen": "ejemplos/donde_mia_2.jpg",
+  {"criterio": 3, "perfil": "lucia", "audio": "ejemplos/3-donde/c10_donde_estoy.wav", "imagen": "ejemplos/3-donde/donde_mia_2.jpg",
    "sitio": "Azotea de Callao, Madrid", "real": [40.4199, -3.7058], "credito": null},
-  {"criterio": 6, "perfil": "lucia", "audio": "ejemplos/c10_donde_estoy.wav", "imagen": "ejemplos/donde_mia_1.jpg",
+  {"criterio": 6, "perfil": "lucia", "audio": "ejemplos/3-donde/c10_donde_estoy.wav", "imagen": "ejemplos/3-donde/donde_mia_1.jpg",
    "sitio": "Ladera de Tâmpa, Brașov (Rumanía)", "real": [45.6341, 25.5952], "credito": null},
-  {"criterio": 4, "perfil": "lucia", "audio": "ejemplos/c10_donde_estoy.wav", "imagen": "ejemplos/donde_vicolo_cedro.jpg",
-   "sitio": "Vicolo del Cedro, Trastevere, Roma", "real": [41.89, 12.468], "credito": "trolvag, CC BY-SA 3.0, de Panoramio en Wikimedia Commons"}
+  {"criterio": 4, "perfil": "lucia", "audio": "ejemplos/3-donde/c10_donde_estoy.wav", "imagen": "ejemplos/3-donde/donde_vicolo_cedro.jpg",
+   "sitio": "Vicolo del Cedro, Trastevere, Roma", "real": [41.89, 12.468], "credito": "trolvag, CC BY-SA 3.0, de Panoramio en Wikimedia Commons"},
+  {"criterio": 2, "perfil": "lucia", "audio": "ejemplos/3-donde/c10_donde_estoy.wav", "imagen": "ejemplos/3-donde/donde_castillo.jpg",
+   "sitio": "Castillo de San Fernando, Alicante (foto)", "real": [38.3515, -0.4909], "credito": null},
+  {"criterio": 2, "perfil": "lucia", "audio": "ejemplos/3-donde/c10_donde_estoy.wav", "imagen": "ejemplos/3-donde/donde_castillo_1.mp4",
+   "sitio": "Castillo de San Fernando, Alicante (vídeo, 1.ª mitad del giro: pinos y cielo)", "real": [38.3515, -0.4909], "credito": null},
+  {"criterio": 2, "perfil": "lucia", "audio": "ejemplos/3-donde/c10_donde_estoy.wav", "imagen": "ejemplos/3-donde/donde_castillo_2.mp4",
+   "sitio": "Castillo de San Fernando, Alicante (vídeo, 2.ª mitad del giro: la ciudad y el mar)", "real": [38.3515, -0.4909], "credito": null}
 ]

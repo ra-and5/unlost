@@ -37,8 +37,26 @@ def test_los_archivos_de_cada_pieza_existen(pieza):
 
 def test_todos_los_ejemplos_salen_en_alguna_pieza():
     usados = set().union(*(p.archivos(RAIZ) for p in PIEZAS))
-    en_la_carpeta = {r.name for r in (RAIZ / "ejemplos").iterdir() if r.suffix in (".wav", ".jpg", ".png", ".mp4")}
+    en_la_carpeta = {r.relative_to(RAIZ / "ejemplos").as_posix() for r in (RAIZ / "ejemplos").rglob("*")
+                     if r.suffix in (".wav", ".jpg", ".png", ".mp4")}
     assert en_la_carpeta == usados
+
+
+@pytest.mark.parametrize("numero,pieza", list(enumerate(PIEZAS, start=1)))
+def test_cada_pieza_usa_solo_la_carpeta_de_su_cuaderno(numero, pieza):
+    # Así en Colab se sube una sola carpeta, con Ctrl+A.
+    assert pieza.CARPETA == f"{numero}-{pieza.ANCLA}"
+    assert all(nombre.startswith(pieza.CARPETA + "/") for nombre in pieza.archivos(RAIZ))
+
+
+def test_los_audios_que_usan_dos_cuadernos_son_copias_identicas():
+    por_nombre = {}
+    for ruta in (RAIZ / "ejemplos").rglob("*.*"):
+        if ruta.parent != RAIZ / "ejemplos":
+            por_nombre.setdefault(ruta.name, []).append(ruta.read_bytes())
+    repetidos = {n: copias for n, copias in por_nombre.items() if len(copias) > 1}
+    assert len(repetidos) == 5
+    assert all(len(set(copias)) == 1 for copias in repetidos.values())
 
 
 def test_la_base_no_lleva_fotos_ni_geoclip_ni_gpu():
@@ -108,7 +126,7 @@ def test_la_historia_de_la_carta_va_en_el_anexo():
         assert texto in anexo and texto not in principal
 
 
-def test_donde_enseña_las_dos_fotos_nuestras_y_las_demas_al_anexo():
+def test_donde_enseña_lo_nuestro_y_las_demas_al_anexo():
     principal = ejemplos_de(donde.principal(RAIZ))
     anexo = ejemplos_de(donde.a_fondo(RAIZ))
     assert [re.search(r"imagen='([^']+)'", p).group(1) for p in principal] == donde.PRINCIPALES

@@ -421,7 +421,7 @@ def test_la_misma_pregunta_con_dos_cartas_no_se_pisa(tmp_path, foto_carta):
 # y un LLM que no responde. Los colores salen solo de lo que decide el código.
 
 RAIZ = Path(__file__).resolve().parent.parent
-PREPARADA = str(RAIZ / "ejemplos" / "carta_preparada.png")
+PREPARADA = str(RAIZ / "ejemplos" / "2-carta" / "carta_preparada.png")
 
 
 def modelos_de_la_carta_preparada():
@@ -664,6 +664,77 @@ def test_control_criterio_11_el_registro_lleva_cada_objeto_con_su_estado(tmp_pat
     assert despues["control"]["de_mas"] == []
     assert despues["control"]["umbrales"] == {"esta": 0.45, "falta": 0.35}
     assert despues["carta"] is None and despues["donde"] is None
+
+
+# ¿Dónde estoy? con vídeo
+
+# El punto más probable de cada fotograma: tres en Roma y uno en Madrid.
+FOTOGRAMAS = {"f1.jpg": (41.8986, 12.4769, 0.010), "f2.jpg": (41.9009, 12.4833, 0.012),
+              "f3.jpg": (40.4168, -3.7038, 0.009), "f4.jpg": (41.8992, 12.4731, 0.008)}
+
+
+def modelos_video(fotogramas=tuple(FOTOGRAMAS), puntos=FOTOGRAMAS, pedir_nombre=nominatim_de_roma):
+    pintados = []
+
+    def pintar(puntos_, salida):
+        pintados.append(puntos_)
+        Path(salida).write_bytes(b"png")
+        return salida
+
+    modelos = ModelosDonde(lambda foto: [puntos[foto]] + PANTEON[1:], pedir_nombre, pintar,
+                           lambda video, carpeta: list(fotogramas))
+    return modelos, pintados
+
+
+def test_video_que_coincide_dice_el_sitio_del_centro(tmp_path):
+    modelos, pintados = modelos_video()
+    respuesta, voz = pedir_donde(LUCIA, tmp_path, modelos, imagen="ejemplos/plaza.mp4")
+    assert respuesta.texto == "Estás en Roma, cerca de Pigna."
+    assert respuesta.imagen_respuesta == str(tmp_path / "salidas" / "c10_donde_estoy_plaza.png")
+    # un punto por fotograma en el mapa, el centro primero
+    (puntos,) = pintados
+    assert puntos[0] == FOTOGRAMAS["f2.jpg"] and len(puntos) == 4
+
+
+def test_video_que_no_coincide_duda(tmp_path):
+    lejos = dict(FOTOGRAMAS, **{"f1.jpg": (48.85, 2.35, 0.004), "f4.jpg": (50.94, 6.96, 0.004)})
+    modelos, _ = modelos_video(puntos=lejos, pedir_nombre=lambda *a: pytest.fail("no se pide nombre si duda"))
+    respuesta, _ = pedir_donde(LUCIA, tmp_path, modelos, imagen="ejemplos/plaza.mp4")
+    assert respuesta.texto.startswith("No estoy seguro de dónde estás.")
+
+
+def test_video_de_un_fotograma_se_lee_como_una_foto(tmp_path):
+    modelos, pintados = modelos_video(fotogramas=["f1.jpg"])
+    respuesta, _ = pedir_donde(LUCIA, tmp_path, modelos, imagen="ejemplos/plaza.mp4")
+    assert respuesta.texto == "Estás en Roma, cerca de Pigna."
+    assert len(pintados[0]) == 3  # los 3 puntos de la foto
+    (linea,) = lineas_del_registro(tmp_path)
+    assert "3 puntos" in linea["donde"]["motivo"]
+
+
+def test_video_que_no_se_puede_leer_pide_una_foto(tmp_path):
+    modelos, pintados = modelos_video(fotogramas=[])
+    respuesta, voz = pedir_donde(TOM, tmp_path, modelos, imagen="ejemplos/plaza.mp4", frase="Where am I?")
+    assert voz.dicho[0].startswith("I couldn't see the video.")
+    assert respuesta.imagen_respuesta is None and pintados == []
+    (linea,) = lineas_del_registro(tmp_path)
+    assert linea["donde"]["video"] == {"fotogramas": [], "coinciden": None}
+
+
+def test_el_registro_del_video_guarda_fotogramas_centro_y_cuantos_coinciden(tmp_path):
+    modelos, _ = modelos_video()
+    pedir_donde(LUCIA, tmp_path, modelos, imagen="ejemplos/plaza.mp4")
+    (linea,) = lineas_del_registro(tmp_path)
+    bloque = linea["donde"]
+    assert bloque["video"] == {"fotogramas": list(FOTOGRAMAS), "coinciden": 3, "centro": "f2.jpg"}
+    assert len(bloque["puntos"]) == 4
+    assert bloque["motivo"] == "3 de 4 fotogramas caen a 25 km o menos del centro"
+
+
+def test_con_foto_el_registro_no_tiene_video(tmp_path):
+    pedir_donde(LUCIA, tmp_path)
+    (linea,) = lineas_del_registro(tmp_path)
+    assert linea["donde"]["video"] is None
 
 
 # La imagen del plato. Primero se lee la carta romana, que deja la pregunta
