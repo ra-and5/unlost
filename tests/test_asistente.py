@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from unlost.asistente import ModelosCarta, ModelosControl, ModelosDonde, atender
+from unlost.asistente import ModelosCarta, ModelosControl, ModelosDonde, ModelosPlato, atender
 from unlost.control import Objeto
 from unlost.carta import FRASES
 from unlost.perfil import PERFILES_DEMO
@@ -664,3 +664,107 @@ def test_control_criterio_11_el_registro_lleva_cada_objeto_con_su_estado(tmp_pat
     assert despues["control"]["de_mas"] == []
     assert despues["control"]["umbrales"] == {"esta": 0.45, "falta": 0.35}
     assert despues["carta"] is None and despues["donde"] is None
+
+
+# La imagen del plato. Primero se lee la carta romana, que deja la pregunta
+# pendiente, y después el viajero dice un número.
+
+class Dibujante:
+    """SD 3.5 Medium de mentira: apunta la frase y devuelve una imagen en blanco."""
+
+    def __init__(self, fallar=False):
+        self.frases = []
+        self.fallar = fallar
+
+    def dibujar(self, frase):
+        from PIL import Image
+
+        if self.fallar:
+            raise RuntimeError("CUDA out of memory")
+        self.frases.append(frase)
+        return Image.new("RGB", (512, 512), "white"), {"carga_s": 58.6, "dibujo_s": 15.1}
+
+
+def pedir_plato(frase, perfil, tmp_path, dibujante, caso="ninguna", imagen=None):
+    voz = Modelos(frase, SEGURIDADES[caso])
+    respuesta = atender(
+        "ejemplos/c14_el_dos.wav", perfil, imagen=imagen,
+        transcribir=voz.transcribir, puntuar=voz.puntuar, hablar=voz.hablar,
+        ruta_registro=str(tmp_path / "registro.jsonl"), carpeta_salidas=str(tmp_path / "salidas"),
+        modelos_donde=modelos_donde(), modelos_plato=ModelosPlato(dibujante.dibujar),
+    )
+    return respuesta, lineas_del_registro(tmp_path)[-1]
+
+
+def test_plato_criterio_2_dibuja_el_que_digo(tmp_path, foto_carta):
+    pedir_carta(TOM, tmp_path, foto_carta)
+    dibujante = Dibujante()
+    respuesta, entrada = pedir_plato("El 2.", LUCIA, tmp_path, dibujante)
+    assert respuesta.eleccion == "carta"
+    assert dibujante.frases == ["Carbonara, guanciale, uovo, pecorino. "
+                                "Food photography of the dish served on a plate in a restaurant."]
+    assert respuesta.texto == ("Así suele ser Carbonara. Es una imagen orientativa: lo que lleva lo dice la carta. "
+                               "Si quieres ver otro, dime su número.")
+    assert respuesta.imagen_respuesta == str(tmp_path / "salidas" / "c14_el_dos_plato_2.png")
+    assert Path(respuesta.imagen_respuesta).is_file()
+    # La pregunta sigue pendiente para poder ver otro.
+    assert leer_pendiente(str(tmp_path / "salidas")) is not None
+
+
+def test_plato_criterio_3_un_numero_que_no_esta(tmp_path, foto_carta):
+    pedir_carta(TOM, tmp_path, foto_carta)
+    dibujante = Dibujante()
+    respuesta, entrada = pedir_plato("El 9.", LUCIA, tmp_path, dibujante)
+    assert respuesta.texto == "No hay ningún plato con el número 9. Dime uno del 1 al 2."
+    assert dibujante.frases == []
+    assert entrada["plato"]["error"] == "no hay ningún plato verde con ese número"
+
+
+def test_plato_criterio_4_un_numero_sin_carta_antes(tmp_path):
+    dibujante = Dibujante()
+    respuesta, entrada = pedir_plato("El 2.", LUCIA, tmp_path, dibujante)
+    assert respuesta.eleccion == "ninguna"
+    assert dibujante.frases == []
+    assert entrada["plato"] is None
+
+
+def test_plato_criterio_6_otra_peticion_borra_la_pregunta(tmp_path, foto_carta):
+    pedir_carta(LUCIA, tmp_path, foto_carta)
+    respuesta, _ = pedir_plato("¿Dónde estoy?", LUCIA, tmp_path, Dibujante(), caso="donde", imagen="ejemplos/panteon.jpg")
+    assert respuesta.eleccion == "donde"
+    assert leer_pendiente(str(tmp_path / "salidas")) is None
+
+
+def test_plato_un_numero_con_el_control_va_al_control(tmp_path, foto_carta):
+    pedir_carta(LUCIA, tmp_path, foto_carta)
+    dibujante = Dibujante()
+    respuesta, _ = pedir_plato("Tengo 2 móviles en la bandeja", LUCIA, tmp_path, dibujante, caso="control")
+    assert respuesta.eleccion == "control"
+    assert dibujante.frases == []
+
+
+def test_plato_criterio_7_tom_en_ingles(tmp_path, foto_carta):
+    pedir_carta(TOM, tmp_path, foto_carta)
+    respuesta, _ = pedir_plato("The second one.", TOM, tmp_path, Dibujante())
+    assert respuesta.texto == ("This is what Carbonara usually looks like. It's only an illustration: "
+                               "the menu says what's in it. If you want to see another one, tell me its number.")
+
+
+def test_plato_criterio_9_si_falla_lo_dice_y_lo_apunta(tmp_path, foto_carta):
+    pedir_carta(TOM, tmp_path, foto_carta)
+    respuesta, entrada = pedir_plato("El 1.", LUCIA, tmp_path, Dibujante(fallar=True))
+    assert respuesta.texto == "No he podido dibujar el plato. Pregúntale al camarero cómo es."
+    assert respuesta.imagen_respuesta is None
+    assert entrada["plato"]["error"] == "RuntimeError: CUDA out of memory"
+
+
+def test_plato_criterio_10_registro(tmp_path, foto_carta):
+    pedir_carta(TOM, tmp_path, foto_carta)
+    _, entrada = pedir_plato("El 1.", LUCIA, tmp_path, Dibujante())
+    assert entrada["motivo"] == "el viajero pidió ver el plato 1 de la carta anterior"
+    assert entrada["plato"] == {
+        "numero": 1, "modelo": "stabilityai/stable-diffusion-3.5-medium", "nombre": "Cacio e pepe",
+        "frase": "Cacio e pepe, pecorino, pepe nero. Food photography of the dish served on a plate in a restaurant.",
+        "tiempos": {"carga_s": 58.6, "dibujo_s": 15.1},
+        "imagen": str(tmp_path / "salidas" / "c14_el_dos_plato_1.png"), "error": None,
+    }
