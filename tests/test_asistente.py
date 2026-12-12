@@ -14,12 +14,11 @@ LUCIA = PERFILES_DEMO["lucia"]  # español
 TOM = PERFILES_DEMO["tom"]      # inglés
 
 SEGURIDADES = {
-    "carta": {"carta": 0.90, "cinta": 0.03, "control": 0.03, "donde": 0.02, "ninguna": 0.02},
-    "cinta": {"carta": 0.02, "cinta": 0.85, "control": 0.08, "donde": 0.02, "ninguna": 0.03},
-    "control": {"carta": 0.02, "cinta": 0.03, "control": 0.90, "donde": 0.02, "ninguna": 0.03},
-    "donde": {"carta": 0.02, "cinta": 0.02, "control": 0.02, "donde": 0.89, "ninguna": 0.05},
-    "ninguna": {"carta": 0.04, "cinta": 0.04, "control": 0.04, "donde": 0.03, "ninguna": 0.85},
-    "duda": {"carta": 0.02, "cinta": 0.48, "control": 0.45, "donde": 0.02, "ninguna": 0.03},
+    "carta": {"carta": 0.92, "control": 0.03, "donde": 0.03, "ninguna": 0.02},
+    "control": {"carta": 0.03, "control": 0.92, "donde": 0.02, "ninguna": 0.03},
+    "donde": {"carta": 0.03, "control": 0.03, "donde": 0.89, "ninguna": 0.05},
+    "ninguna": {"carta": 0.05, "control": 0.05, "donde": 0.05, "ninguna": 0.85},
+    "duda": {"carta": 0.03, "control": 0.48, "donde": 0.45, "ninguna": 0.04},
 }
 
 
@@ -70,10 +69,10 @@ def test_criterio_1_carta(tmp_path):
     assert respuesta.eleccion == "carta"
 
 
-def test_criterio_2_cinta(tmp_path):
-    respuesta, _ = pedir("¿ya sale mi maleta?", "cinta", LUCIA, tmp_path)
-    assert respuesta.eleccion == "cinta"
-    assert respuesta.texto == "Vale, miro la cinta hasta que salga tu maleta."
+def test_criterio_2_la_cinta_no_la_hace(tmp_path):
+    respuesta, _ = pedir("¿ya sale mi maleta?", "ninguna", LUCIA, tmp_path)
+    assert respuesta.eleccion == "ninguna"
+    assert respuesta.texto.startswith("Eso no lo sé hacer.")
 
 
 @pytest.mark.parametrize("frase", ["mira la bandeja", "¿está todo en la bandeja?"])
@@ -93,16 +92,23 @@ def test_criterio_5_ninguna(tmp_path):
     respuesta, _ = pedir("¿qué tiempo hace mañana?", "ninguna", LUCIA, tmp_path)
     assert respuesta.eleccion == "ninguna"
     assert respuesta.texto.startswith("Eso no lo sé hacer.")
-    for cosa in ("carta", "cinta", "maleta", "bandeja", "dónde estás"):
+    for cosa in ("carta", "bandeja", "dónde estás"):
         assert cosa in respuesta.texto
+    assert "cinta" not in respuesta.texto
 
 
-def test_criterio_6_duda(tmp_path):
-    respuesta, _ = pedir("mira mi maleta", "duda", LUCIA, tmp_path)
+def test_criterio_6_mira_mi_maleta_no_la_hace(tmp_path):
+    respuesta, _ = pedir("mira mi maleta", "ninguna", LUCIA, tmp_path)
+    assert respuesta.eleccion == "ninguna"
+    assert respuesta.texto.startswith("Eso no lo sé hacer.")
+
+
+def test_duda_entre_dos_funcionalidades(tmp_path):
+    respuesta, _ = pedir("mira esto", "duda", LUCIA, tmp_path)
     assert respuesta.eleccion == "duda"
     assert respuesta.texto == (
         "No estoy seguro de lo que me pides. "
-        "¿Quieres que mire si ya sale tu maleta o que mire si está todo en tu bandeja?"
+        "¿Quieres que mire si está todo en tu bandeja o que te diga dónde estás?"
     )
 
 
@@ -136,8 +142,8 @@ def test_criterio_8_registro(tmp_path):
 
 
 def test_la_imagen_llega_al_registro(tmp_path):
-    pedir("¿ya sale mi maleta?", "cinta", LUCIA, tmp_path, imagen="ejemplos/cinta.mp4")
-    assert lineas_del_registro(tmp_path)[0]["imagen"] == "ejemplos/cinta.mp4"
+    pedir("¿dónde estoy?", "ninguna", LUCIA, tmp_path, imagen="ejemplos/paseo.mp4")
+    assert lineas_del_registro(tmp_path)[0]["imagen"] == "ejemplos/paseo.mp4"
 
 
 def test_criterio_9_contesta_en_voz_alta_en_espanol(tmp_path):
@@ -366,8 +372,8 @@ def test_carta_sin_simbolo_de_moneda_lo_dice(tmp_path, foto_carta):
     assert entrada["carta"]["moneda_carta"] is None
 
 
-def test_otra_funcionalidad_no_lee_la_carta(tmp_path, foto_carta):
-    m = Modelos("¿ya sale mi maleta?", SEGURIDADES["cinta"])
+def test_si_no_pide_la_carta_no_la_lee(tmp_path, foto_carta):
+    m = Modelos("¿qué tiempo hace mañana?", SEGURIDADES["ninguna"])
     respuesta = atender("ejemplos/c2.wav", LUCIA, imagen=foto_carta, transcribir=m.transcribir,
                         puntuar=m.puntuar, hablar=m.hablar, ruta_registro=str(tmp_path / "registro.jsonl"),
                         carpeta_salidas=str(tmp_path / "salidas"),

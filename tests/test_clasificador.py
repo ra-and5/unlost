@@ -24,8 +24,8 @@ def seguras(**valores):
     return {o: valores.get(o, 0.0) for o in OPCIONES}
 
 
-def test_las_opciones_son_las_cuatro_funcionalidades_y_ninguna():
-    assert FUNCIONALIDADES == ("carta", "cinta", "control", "donde")
+def test_las_opciones_son_las_tres_funcionalidades_y_ninguna():
+    assert FUNCIONALIDADES == ("carta", "control", "donde")
     assert OPCIONES == FUNCIONALIDADES + ("ninguna",)
 
 
@@ -34,62 +34,62 @@ def test_la_pregunta_al_llm_describe_cada_opcion():
         assert f"- {opcion}:" in PREGUNTA
 
 
-def test_la_pregunta_separa_cinta_y_control_por_la_situacion():
-    # Las dos hablan de maletas, así que se distinguen por lo que quiere hacer.
-    assert "aeropuerto" in PREGUNTA
+def test_la_pregunta_ya_no_habla_de_la_cinta():
+    # La cinta salió tras la S3 (10/12).
+    assert "cinta" not in PREGUNTA
     assert "bandeja" in PREGUNTA
 
 
 @pytest.mark.parametrize(
     "seguridades, esperada",
     [
-        (seguras(carta=0.90, cinta=0.04, control=0.03, donde=0.01, ninguna=0.02), "carta"),
-        (seguras(carta=0.02, cinta=0.85, control=0.10, donde=0.01, ninguna=0.02), "cinta"),
-        (seguras(carta=0.02, cinta=0.03, control=0.92, donde=0.01, ninguna=0.02), "control"),
-        (seguras(carta=0.02, cinta=0.02, control=0.03, donde=0.88, ninguna=0.05), "donde"),
-        (seguras(carta=0.05, cinta=0.03, control=0.04, donde=0.03, ninguna=0.85), "ninguna"),
+        (seguras(carta=0.94, control=0.03, donde=0.01, ninguna=0.02), "carta"),
+        (seguras(carta=0.03, control=0.94, donde=0.01, ninguna=0.02), "control"),
+        (seguras(carta=0.03, control=0.04, donde=0.88, ninguna=0.05), "donde"),
+        (seguras(carta=0.05, control=0.07, donde=0.03, ninguna=0.85), "ninguna"),
     ],
 )
 def test_elige_la_opcion_clara(seguridades, esperada):
-    # Criterios 1, 2, 3, 10 y 5
+    # Criterios 1, 3, 10 y 5 (el 2, «¿ya sale mi maleta?», es ninguna desde el 10/12)
     decision = decidir(seguridades)
     assert decision.eleccion == esperada
     assert esperada in decision.motivo
 
 
 def test_duda_si_ninguna_llega_al_umbral():
-    decision = decidir(seguras(carta=0.35, cinta=0.25, control=0.20, donde=0.10, ninguna=0.10))
+    decision = decidir(seguras(carta=0.40, control=0.30, donde=0.20, ninguna=0.10))
     assert decision.eleccion == "duda"
     assert "umbral" in decision.motivo
-    assert decision.candidatas == ("carta", "cinta")
+    assert decision.candidatas == ("carta", "control")
 
 
-# Criterio 6, «mira mi maleta». Vale para la cinta y para el control.
-MIRA_MI_MALETA = seguras(cinta=0.48, control=0.45, carta=0.02, donde=0.02, ninguna=0.03)
+# Una frase que vale para dos funcionalidades (el criterio 6 de antes era
+# «mira mi maleta» entre la cinta y el control; desde el 10/12 es ninguna).
+DOS_FUNCIONALIDADES = seguras(control=0.48, donde=0.45, carta=0.03, ninguna=0.04)
 
 
-def test_criterio_6_duda_entre_cinta_y_control():
-    decision = decidir(MIRA_MI_MALETA)
+def test_duda_entre_dos_funcionalidades():
+    decision = decidir(DOS_FUNCIONALIDADES)
     assert decision.eleccion == "duda"
     assert "umbral" in decision.motivo
-    assert decision.candidatas == ("cinta", "control")
+    assert decision.candidatas == ("control", "donde")
 
 
 def test_charla_que_no_es_para_unlost_no_pasa_el_umbral():
     # En Colab, «¿Eres del Barça o del Madrid?» dio 0,504 a la opción más
     # segura. Con umbral 0,5 se colaba.
-    decision = decidir(seguras(carta=0.504, control=0.24, ninguna=0.24, cinta=0.016))
+    decision = decidir(seguras(carta=0.504, control=0.24, ninguna=0.256))
     assert decision.eleccion == "duda"
 
 
 def test_el_acierto_mas_flojo_de_colab_pasa_el_umbral():
     # El acierto más flojo de la base en Colab dio 0,81.
-    decision = decidir(seguras(control=0.81, ninguna=0.17, carta=0.01, cinta=0.01))
+    decision = decidir(seguras(control=0.81, ninguna=0.17, carta=0.02))
     assert decision.eleccion == "control"
 
 
 def test_justo_en_el_umbral_se_fia():
-    decision = decidir(seguras(carta=0.70, cinta=0.10, control=0.10, ninguna=0.10))
+    decision = decidir(seguras(carta=0.70, control=0.15, ninguna=0.15))
     assert decision.eleccion == "carta"
 
 
@@ -104,7 +104,7 @@ def test_duda_con_ninguna_entre_las_dos_primeras_pregunta_solo_por_la_otra():
 
 
 def test_duda_con_ninguna_segunda_pregunta_solo_por_la_primera():
-    decision = decidir(seguras(carta=0.50, ninguna=0.45, cinta=0.04, control=0.01))
+    decision = decidir(seguras(carta=0.50, ninguna=0.45, control=0.05))
     assert decision.candidatas == ("carta",)
 
 
@@ -122,15 +122,13 @@ def test_hay_mensajes_para_cada_idioma_del_perfil():
     "idioma, esperado",
     [
         ("es", "Eso no lo sé hacer. Puedo decirte qué puedes comer de una carta, "
-               "avisarte cuando salga tu maleta en la cinta, "
                "mirar que no te dejes nada en la bandeja del control y decirte dónde estás."),
         ("en", "I can't do that. I can tell you what you can eat from a menu, "
-               "let you know when your suitcase comes out on the belt, "
                "make sure you don't leave anything in the security tray and tell you where you are."),
     ],
 )
-def test_mensaje_de_ninguna_recuerda_las_cuatro_cosas(idioma, esperado):
-    # Criterio 5
+def test_mensaje_de_ninguna_recuerda_las_tres_cosas(idioma, esperado):
+    # Criterios 2, 5 y 6
     assert mensaje(Decision("ninguna", ""), idioma) == esperado
 
 
@@ -138,13 +136,13 @@ def test_mensaje_de_ninguna_recuerda_las_cuatro_cosas(idioma, esperado):
     "idioma, esperado",
     [
         ("es", "No estoy seguro de lo que me pides. "
-               "¿Quieres que mire si ya sale tu maleta o que mire si está todo en tu bandeja?"),
-        ("en", "I'm not sure what you're asking. Do you want me to check whether your "
-               "suitcase is out yet or to check that everything is in your tray?"),
+               "¿Quieres que mire si está todo en tu bandeja o que te diga dónde estás?"),
+        ("en", "I'm not sure what you're asking. Do you want me to check that everything "
+               "is in your tray or to tell you where you are?"),
     ],
 )
-def test_criterio_6_mensaje_pregunta_entre_cinta_y_control(idioma, esperado):
-    assert mensaje(decidir(MIRA_MI_MALETA), idioma) == esperado
+def test_mensaje_de_duda_pregunta_por_las_dos(idioma, esperado):
+    assert mensaje(decidir(DOS_FUNCIONALIDADES), idioma) == esperado
 
 
 @pytest.mark.parametrize(
@@ -170,11 +168,9 @@ def test_cada_funcionalidad_tiene_su_pregunta_de_una_sola_opcion(funcionalidad):
     "idioma, funcionalidad, esperado",
     [
         ("es", "carta", "Vale, miro la carta."),
-        ("es", "cinta", "Vale, miro la cinta hasta que salga tu maleta."),
         ("es", "control", "Vale, miro tu bandeja."),
         ("es", "donde", "Vale, miro dónde estás."),
         ("en", "carta", "OK, let me check the menu."),
-        ("en", "cinta", "OK, let me watch the belt until your suitcase comes out."),
         ("en", "control", "OK, let me check your tray."),
         ("en", "donde", "OK, let me check where you are."),
     ],
@@ -191,7 +187,7 @@ def test_cada_idioma_tiene_todas_las_funcionalidades():
 
 def llm_de_mentira(frase):
     # Log-probabilidades fijas, como las que daría el LLM a «¿qué puedo comer aquí?»
-    return {"carta": -0.1, "cinta": -2.5, "control": -4.0, "donde": -5.0, "ninguna": -3.0}
+    return {"carta": -0.1, "control": -4.0, "donde": -5.0, "ninguna": -3.0}
 
 
 def test_las_seguridades_suman_uno():
@@ -204,7 +200,7 @@ def test_las_seguridades_suman_uno():
 def test_las_seguridades_respetan_el_orden_del_llm():
     seguridades = puntuar_opciones("¿qué puedo comer aquí?", logprobs=llm_de_mentira)
     assert sorted(seguridades, key=seguridades.get, reverse=True) == [
-        "carta", "cinta", "ninguna", "control", "donde"
+        "carta", "ninguna", "control", "donde"
     ]
     assert decidir(seguridades).eleccion == "carta"
 
@@ -218,7 +214,6 @@ def test_log_probabilidades_muy_negativas_no_desbordan():
 # 06/12 (donde el 08/12). Tienen de uno a tres tokens y cada una empieza por uno distinto.
 TOKENS_QWEN = {
     "carta": [11452, 64],          # cart · a
-    "cinta": [66, 33469],          # c · inta
     "control": [2865],
     "donde": [15007, 450],         # don · de
     "ninguna": [1229, 8565],       # ning · una
@@ -238,31 +233,31 @@ def test_solo_cuenta_el_primer_token_de_cada_opcion():
     # Un vector de log-probabilidades con un valor distinto en cada token que
     # interesa, y muy bajo en los demás.
     logp = [-50.0] * 70000
-    for opcion, valor in zip(OPCIONES, (-1.0, -2.0, -3.0, -4.0, -5.0)):
+    for opcion, valor in zip(OPCIONES, (-1.0, -2.0, -3.0, -4.0)):
         logp[TOKENS_QWEN[opcion][0]] = valor
-    for resto in (64, 33469, 450, 8565):
+    for resto in (64, 450, 8565):
         logp[resto] = -0.5  # los tokens que siguen al primero no deben contar
 
     puntos = logprobs_primer_token(logp, TokenizadorDeMentira(TOKENS_QWEN))
-    assert puntos == {"carta": -1.0, "cinta": -2.0, "control": -3.0, "donde": -4.0, "ninguna": -5.0}
+    assert puntos == {"carta": -1.0, "control": -2.0, "donde": -3.0, "ninguna": -4.0}
 
 
-def test_cinta_gana_si_el_llm_la_empieza_con_mas_seguridad():
+def test_control_gana_si_el_llm_lo_empieza_con_mas_seguridad():
     logp = [-50.0] * 70000
-    logp[66] = -0.2
+    logp[2865] = -0.2
     logp[11452] = -1.8
     puntos = logprobs_primer_token(logp, TokenizadorDeMentira(TOKENS_QWEN))
-    seguridades = puntuar_opciones("¿ya sale mi maleta?", logprobs=lambda f: puntos)
-    assert decidir(seguridades).eleccion == "cinta"
+    seguridades = puntuar_opciones("mira la bandeja", logprobs=lambda f: puntos)
+    assert decidir(seguridades).eleccion == "control"
 
 
 def test_dos_opciones_con_el_mismo_primer_token_no_se_aceptan():
-    tokens = dict(TOKENS_QWEN, cinta=[11452, 999])  # empieza como carta
+    tokens = dict(TOKENS_QWEN, control=[11452, 999])  # empieza como carta
     with pytest.raises(ValueError, match="mismo token"):
         logprobs_primer_token([0.0] * 70000, TokenizadorDeMentira(tokens))
 
 
-def test_los_ejemplos_de_la_pregunta_cubren_las_cinco_opciones():
+def test_los_ejemplos_de_la_pregunta_cubren_las_cuatro_opciones():
     assert {opcion for _, opcion in EJEMPLOS_PREGUNTA} == set(OPCIONES)
 
 
@@ -275,12 +270,6 @@ def test_cada_ejemplo_esta_resuelto_en_la_pregunta():
 
 def frases_de(opcion):
     return [frase.lower() for frase, o in EJEMPLOS_PREGUNTA if o == opcion]
-
-
-def test_marcan_la_frontera_entre_cinta_y_control():
-    # Las dos hablan de la maleta y solo cambia la situación.
-    assert any("maleta" in f and "aeropuerto" in f for f in frases_de("cinta"))
-    assert any("bandeja" in f or "tray" in f for f in frases_de("control"))
 
 
 def test_marcan_la_frontera_entre_ninguna_y_carta():
