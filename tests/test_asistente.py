@@ -398,7 +398,7 @@ def test_la_misma_pregunta_con_dos_cartas_no_se_pisa(tmp_path, foto_carta):
 # y un LLM que no responde. Los colores salen solo de lo que decide el código.
 
 RAIZ = Path(__file__).resolve().parent.parent
-PREPARADA = str(RAIZ / "ejemplos" / "carta_preparada.png")
+PREPARADA = str(RAIZ / "ejemplos" / "2-carta" / "carta_preparada.png")
 
 
 def modelos_de_la_carta_preparada():

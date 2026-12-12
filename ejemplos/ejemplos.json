@@ -1,12 +1,12 @@
 [
-  {"criterio": 1, "perfil": "lucia", "audio": "ejemplos/c1_que_puedo_comer.wav", "frase": "¿Qué puedo comer aquí?", "esperado": "carta"},
-  {"criterio": 2, "perfil": "lucia", "audio": "ejemplos/c2_ya_sale_mi_maleta.wav", "frase": "¿Ya sale mi maleta?", "esperado": "ninguna"},
-  {"criterio": 3, "perfil": "lucia", "audio": "ejemplos/c3_mira_la_bandeja.wav", "frase": "Mira la bandeja", "esperado": "control"},
-  {"criterio": 3, "perfil": "lucia", "audio": "ejemplos/c3_esta_todo_en_la_bandeja.wav", "frase": "¿Está todo en la bandeja?", "esperado": "control"},
-  {"criterio": 4, "perfil": "tom", "audio": "ejemplos/c4_what_can_i_eat.wav", "frase": "What can I eat here?", "esperado": "carta"},
-  {"criterio": 5, "perfil": "lucia", "audio": "ejemplos/c5_que_tiempo_hace.wav", "frase": "¿Qué tiempo hace mañana?", "esperado": "ninguna"},
-  {"criterio": 6, "perfil": "lucia", "audio": "ejemplos/c6_mira_mi_maleta.wav", "frase": "Mira mi maleta", "esperado": "ninguna"},
-  {"criterio": 7, "perfil": "lucia", "audio": "ejemplos/c7_me_he_dejado_algo.wav", "frase": "¿Me he dejado algo en la bandeja?", "esperado": "control"},
-  {"criterio": 10, "perfil": "lucia", "audio": "ejemplos/c10_donde_estoy.wav", "frase": "¿Dónde estoy?", "esperado": "donde"},
-  {"criterio": 10, "perfil": "tom", "audio": "ejemplos/c14_where_am_i.wav", "frase": "Where am I?", "esperado": "donde"}
+  {"criterio": 1, "perfil": "lucia", "audio": "ejemplos/1-base/c1_que_puedo_comer.wav", "frase": "¿Qué puedo comer aquí?", "esperado": "carta"},
+  {"criterio": 2, "perfil": "lucia", "audio": "ejemplos/1-base/c2_ya_sale_mi_maleta.wav", "frase": "¿Ya sale mi maleta?", "esperado": "ninguna"},
+  {"criterio": 3, "perfil": "lucia", "audio": "ejemplos/1-base/c3_mira_la_bandeja.wav", "frase": "Mira la bandeja", "esperado": "control"},
+  {"criterio": 3, "perfil": "lucia", "audio": "ejemplos/1-base/c3_esta_todo_en_la_bandeja.wav", "frase": "¿Está todo en la bandeja?", "esperado": "control"},
+  {"criterio": 4, "perfil": "tom", "audio": "ejemplos/1-base/c4_what_can_i_eat.wav", "frase": "What can I eat here?", "esperado": "carta"},
+  {"criterio": 5, "perfil": "lucia", "audio": "ejemplos/1-base/c5_que_tiempo_hace.wav", "frase": "¿Qué tiempo hace mañana?", "esperado": "ninguna"},
+  {"criterio": 6, "perfil": "lucia", "audio": "ejemplos/1-base/c6_mira_mi_maleta.wav", "frase": "Mira mi maleta", "esperado": "ninguna"},
+  {"criterio": 7, "perfil": "lucia", "audio": "ejemplos/1-base/c7_me_he_dejado_algo.wav", "frase": "¿Me he dejado algo en la bandeja?", "esperado": "control"},
+  {"criterio": 10, "perfil": "lucia", "audio": "ejemplos/1-base/c10_donde_estoy.wav", "frase": "¿Dónde estoy?", "esperado": "donde"},
+  {"criterio": 10, "perfil": "tom", "audio": "ejemplos/1-base/c14_where_am_i.wav", "frase": "Where am I?", "esperado": "donde"}
 ]

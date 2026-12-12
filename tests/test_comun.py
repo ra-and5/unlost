@@ -81,17 +81,18 @@ def test_el_ancla_es_una_etiqueta_html():
     assert ancla("carta") == '<a id="carta"></a>\n\n'
 
 
-def test_nombre_en_ejemplos_quita_la_carpeta():
-    assert nombre_en_ejemplos("ejemplos/c1.wav") == "c1.wav"
-    assert nombre_en_ejemplos("libre_1.wav") == "libre_1.wav"
+def test_nombre_en_ejemplos_deja_la_ruta_dentro_de_ejemplos():
+    assert nombre_en_ejemplos("ejemplos/3-donde/donde_castillo.mp4") == "3-donde/donde_castillo.mp4"
+    assert nombre_en_ejemplos("1-base/libre_1.wav") == "1-base/libre_1.wav"
 
 
-def colab_de_mentira(monkeypatch, subidos):
+def colab_de_mentira(monkeypatch, *subidas):
     """Cambia google.colab.files por uno que «sube» los archivos dados, como Colab,
-    dejando una copia en la carpeta actual."""
+    dejando una copia en la carpeta actual. Cada llamada sube lo siguiente de subidas."""
     llamadas = []
 
     def upload():
+        subidos = subidas[len(llamadas)] if len(llamadas) < len(subidas) else {}
         llamadas.append(True)
         for nombre, datos in subidos.items():
             Path(nombre).write_bytes(datos)
@@ -104,43 +105,64 @@ def colab_de_mentira(monkeypatch, subidos):
     return llamadas
 
 
-def test_sin_los_ejemplos_dice_cuales_faltan_y_los_guarda(tmp_path, monkeypatch, capsys):
+def test_sin_los_ejemplos_pide_la_carpeta_entera_y_los_guarda_en_ella(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
-    llamadas = colab_de_mentira(monkeypatch, {"c1.wav": b"RIFF1", "libre_1.wav": b"RIFF2"})
+    llamadas = colab_de_mentira(monkeypatch, {"c10.wav": b"RIFF1", "castillo.mp4": b"MP4"})
 
-    exec(subir_ejemplos(["c1.wav", "libre_1.wav"]), {})
-
-    assert llamadas == [True]
-    assert "c1.wav, libre_1.wav" in capsys.readouterr().out
-    assert (tmp_path / "ejemplos" / "c1.wav").read_bytes() == b"RIFF1"
-    assert (tmp_path / "ejemplos" / "libre_1.wav").read_bytes() == b"RIFF2"
-    assert not (tmp_path / "c1.wav").exists()
-
-
-def test_con_la_carpeta_pero_sin_un_archivo_pide_solo_ese(tmp_path, monkeypatch, capsys):
-    # Antes solo miraba la carpeta, y con un archivo de menos salía «rate must be specified».
-    monkeypatch.chdir(tmp_path)
-    (tmp_path / "ejemplos").mkdir()
-    (tmp_path / "ejemplos" / "c1.wav").write_bytes(b"RIFF1")
-    llamadas = colab_de_mentira(monkeypatch, {})
-
-    exec(subir_ejemplos(["c1.wav", "c2.wav"]), {})
+    exec(subir_ejemplos(["3-donde/c10.wav", "3-donde/castillo.mp4"]), {})
 
     salida = capsys.readouterr().out
     assert llamadas == [True]
-    assert "Faltan 1 archivos en ejemplos/: c2.wav" in salida
-    assert "Siguen faltando: c2.wav" in salida
+    assert "Faltan 2 archivos de ejemplos/3-donde/: c10.wav, castillo.mp4" in salida
+    assert "Sube todo lo de la carpeta ejemplos/3-donde/" in salida
+    assert (tmp_path / "ejemplos" / "3-donde" / "c10.wav").read_bytes() == b"RIFF1"
+    assert (tmp_path / "ejemplos" / "3-donde" / "castillo.mp4").read_bytes() == b"MP4"
+    assert not (tmp_path / "c10.wav").exists()
+    assert "Ya están todos en ejemplos/" in salida
 
 
-def test_con_todos_los_ejemplos_no_pide_nada(tmp_path, monkeypatch):
+def test_el_cuaderno_de_entrega_pide_carpeta_por_carpeta(tmp_path, monkeypatch, capsys):
+    # El mismo audio en dos carpetas se guarda en cada una.
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "ejemplos").mkdir()
-    (tmp_path / "ejemplos" / "c1.wav").write_bytes(b"RIFF1")
+    llamadas = colab_de_mentira(monkeypatch, {"c10.wav": b"RIFF1", "libre_1.wav": b"RIFF2"}, {"c10.wav": b"RIFF1"})
+
+    exec(subir_ejemplos(["1-base/c10.wav", "1-base/libre_1.wav", "3-donde/c10.wav"]), {})
+
+    salida = capsys.readouterr().out
+    assert llamadas == [True, True]
+    assert salida.index("ejemplos/1-base/") < salida.index("ejemplos/3-donde/")
+    assert (tmp_path / "ejemplos" / "1-base" / "libre_1.wav").read_bytes() == b"RIFF2"
+    assert (tmp_path / "ejemplos" / "3-donde" / "c10.wav").read_bytes() == b"RIFF1"
+
+
+def test_con_la_carpeta_pero_sin_un_archivo_pide_solo_esa_carpeta(tmp_path, monkeypatch, capsys):
+    # Antes solo miraba la carpeta, y con un archivo de menos salía «rate must be specified».
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "ejemplos" / "1-base").mkdir(parents=True)
+    (tmp_path / "ejemplos" / "1-base" / "c1.wav").write_bytes(b"RIFF1")
+    (tmp_path / "ejemplos" / "4-control").mkdir()
+    (tmp_path / "ejemplos" / "4-control" / "antes.jpg").write_bytes(b"JPG")
+    llamadas = colab_de_mentira(monkeypatch, {})
+
+    exec(subir_ejemplos(["1-base/c1.wav", "1-base/c2.wav", "4-control/antes.jpg"]), {})
+
+    salida = capsys.readouterr().out
+    assert llamadas == [True]
+    assert "Faltan 1 archivos de ejemplos/1-base/: c2.wav" in salida
+    assert "4-control" not in salida
+    assert "Siguen faltando: 1-base/c2.wav" in salida
+
+
+def test_con_todos_los_ejemplos_no_pide_nada(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "ejemplos" / "1-base").mkdir(parents=True)
+    (tmp_path / "ejemplos" / "1-base" / "c1.wav").write_bytes(b"RIFF1")
     llamadas = colab_de_mentira(monkeypatch, {"c1.wav": b"RIFF1"})
 
-    exec(subir_ejemplos(["c1.wav"]), {})
+    exec(subir_ejemplos(["1-base/c1.wav"]), {})
 
     assert llamadas == []
+    assert capsys.readouterr().out == ""
 
 
 def test_la_celda_pasa_la_imagen_solo_si_el_ejemplo_la_tiene():

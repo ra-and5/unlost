@@ -11,12 +11,14 @@ ANEXO = "C"
 PAQUETES = ["geoclip==1.3.0", "staticmap==0.5.7"]
 GPU = True
 
+# Sus audios y fotos, en la carpeta de su cuaderno. El JSON se queda en ejemplos/.
+CARPETA = "3-donde"
 DONDE = Path("ejemplos") / "donde.json"
 
 # La parte principal, todo nuestro: una foto que acierta, otra que falla y el mismo sitio con foto y con vídeo,
 # para ver si el vídeo aporta algo. Las demás van al anexo.
-PRINCIPALES = ["ejemplos/donde_mia_2.jpg", "ejemplos/donde_mia_1.jpg",
-               "ejemplos/donde_castillo.jpg", "ejemplos/donde_castillo.mp4"]
+PRINCIPALES = ["ejemplos/3-donde/donde_mia_2.jpg", "ejemplos/3-donde/donde_mia_1.jpg",
+               "ejemplos/3-donde/donde_castillo.jpg", "ejemplos/3-donde/donde_castillo.mp4"]
 
 PROBLEMAS = (
     "#### Problemas y cómo los resolvimos\n\n"

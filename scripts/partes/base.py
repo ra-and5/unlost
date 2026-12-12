@@ -12,16 +12,18 @@ ANEXO = "A"
 PAQUETES = []
 GPU = False
 
+# Sus audios y fotos, en la carpeta de su cuaderno. El JSON se queda en ejemplos/.
+CARPETA = "1-base"
 EJEMPLOS = Path("ejemplos") / "ejemplos.json"
-LIBRES = Path("ejemplos") / "libres.json"  # sin frase, el audio va sin la carpeta delante
+LIBRES = Path("ejemplos") / "libres.json"  # sin frase, el audio va sin la carpeta delante y está en CARPETA
 
 # Los audios de la parte principal, uno por cosa que sabe hacer la base. Los demás van al anexo.
 PRINCIPALES = [
-    "ejemplos/c1_que_puedo_comer.wav",
-    "ejemplos/c4_what_can_i_eat.wav",
-    "ejemplos/c3_mira_la_bandeja.wav",
-    "ejemplos/c10_donde_estoy.wav",
-    "ejemplos/c5_que_tiempo_hace.wav",
+    "ejemplos/1-base/c1_que_puedo_comer.wav",
+    "ejemplos/1-base/c4_what_can_i_eat.wav",
+    "ejemplos/1-base/c3_mira_la_bandeja.wav",
+    "ejemplos/1-base/c10_donde_estoy.wav",
+    "ejemplos/1-base/c5_que_tiempo_hace.wav",
 ]
 
 COMO_FUNCIONA = (
@@ -75,7 +77,7 @@ def libres(raiz: Path) -> list[dict]:
 
 
 def archivos(raiz: Path) -> list[str]:
-    return [nombre_en_ejemplos(e["audio"]) for e in ejemplos(raiz)] + [l["audio"] for l in libres(raiz)]
+    return [nombre_en_ejemplos(e["audio"]) for e in ejemplos(raiz)] + [f"{CARPETA}/{l['audio']}" for l in libres(raiz)]
 
 
 def celdas_del_criterio(ejemplo: dict) -> list[dict]:
@@ -111,7 +113,7 @@ def a_fondo(raiz: Path) -> list[dict]:
         "Audios grabados sin frase escrita en ningún sitio. Lo que dice cada uno solo lo sabe Whisper, así "
         "que aquí se ve si Unlost acierta con frases que no se usaron al programarlo.\n\n" + LIMITE_CLASIFICADOR_CIEGAS))
     for numero, libre in enumerate(libres(raiz), start=1):
-        audio = (LIBRES.parent / libre["audio"]).as_posix()
+        audio = (LIBRES.parent / CARPETA / libre["audio"]).as_posix()
         celdas.append(celda_markdown(f"#### Libre {numero} · {NOMBRES[libre['perfil']]}"))
         celdas.append(celda_codigo(llamada_ver_ejemplo(audio, libre["perfil"], libre["esperado"])))
     return celdas

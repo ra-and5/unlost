@@ -1,10 +1,10 @@
 [
-  {"criterio": 1, "perfil": "lucia", "audio": "ejemplos/c3_mira_la_bandeja.wav", "imagen": "ejemplos/control_antes.jpg",
+  {"criterio": 1, "perfil": "lucia", "audio": "ejemplos/4-control/c3_mira_la_bandeja.wav", "imagen": "ejemplos/4-control/control_antes.jpg",
    "momento": "Antes del escáner", "se_espera": "Nombra los 7 objetos y guarda la bandeja"},
-  {"criterio": 4, "perfil": "lucia", "audio": "ejemplos/c7_me_he_dejado_algo.wav", "imagen": "ejemplos/control_despues_falta.jpg",
+  {"criterio": 4, "perfil": "lucia", "audio": "ejemplos/4-control/c7_me_he_dejado_algo.wav", "imagen": "ejemplos/4-control/control_despues_falta.jpg",
    "momento": "Al recoger, sin las llaves", "se_espera": "Te faltan las llaves y el mando del coche"},
-  {"criterio": 1, "perfil": "lucia", "audio": "ejemplos/c3_mira_la_bandeja.wav", "imagen": "ejemplos/control_antes.jpg",
+  {"criterio": 1, "perfil": "lucia", "audio": "ejemplos/4-control/c3_mira_la_bandeja.wav", "imagen": "ejemplos/4-control/control_antes.jpg",
    "momento": "Otra vez antes del escáner", "se_espera": "Nombra los 7 objetos y guarda la bandeja"},
-  {"criterio": 3, "perfil": "lucia", "audio": "ejemplos/c3_esta_todo_en_la_bandeja.wav", "imagen": "ejemplos/control_despues_todo.jpg",
+  {"criterio": 3, "perfil": "lucia", "audio": "ejemplos/4-control/c3_esta_todo_en_la_bandeja.wav", "imagen": "ejemplos/4-control/control_despues_todo.jpg",
    "momento": "Al recoger, con todo", "se_espera": "Lo tienes todo"}
 ]

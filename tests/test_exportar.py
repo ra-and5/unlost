@@ -159,9 +159,9 @@ def test_la_prueba_a_ciegas_cuenta_el_resultado_del_08_12():
 
 def test_como_funciona_con_la_carta_preparada_y_los_colores_decididos():
     lucia, tom = leer(carta.CARTA)["como_funciona"]
-    assert lucia["imagen"] == tom["imagen"] == "ejemplos/carta_preparada.png"
-    assert (lucia["perfil"], lucia["audio"]) == ("lucia", "ejemplos/c11_que_puedo_pedir.wav")
-    assert (tom["perfil"], tom["audio"]) == ("tom", "ejemplos/c12_what_can_i_order.wav")
+    assert lucia["imagen"] == tom["imagen"] == "ejemplos/2-carta/carta_preparada.png"
+    assert (lucia["perfil"], lucia["audio"]) == ("lucia", "ejemplos/2-carta/c11_que_puedo_pedir.wav")
+    assert (tom["perfil"], tom["audio"]) == ("tom", "ejemplos/2-carta/c12_what_can_i_order.wav")
     # Lo que decidió el autor, plato a plato. El 09/12 las tagliatelle, sin números de
     # alérgenos, pasan a gris también para Tom (carta-qwen-vl).
     assert [c for _, c in lucia["esperado"]] == ["verde", "verde", "gris", "rojo", "amarillo", "rojo", "rojo"]
@@ -171,14 +171,14 @@ def test_como_funciona_con_la_carta_preparada_y_los_colores_decididos():
 def test_las_cartas_reales_de_roma_y_el_cartel():
     c = leer(carta.CARTA)
     assert [(r["imagen"], r["perfil"]) for r in c["cartas_reales"]] == [
-        ("ejemplos/carta_rione_13.jpg", "lucia"), ("ejemplos/carta_rione_13.jpg", "tom"),
-        ("ejemplos/carta_da_enzo.jpg", "lucia"), ("ejemplos/carta_voglia_di_pizza.jpg", "lucia"),
-        ("ejemplos/carta_mama_eat.jpg", "lucia"),
+        ("ejemplos/2-carta/carta_rione_13.jpg", "lucia"), ("ejemplos/2-carta/carta_rione_13.jpg", "tom"),
+        ("ejemplos/2-carta/carta_da_enzo.jpg", "lucia"), ("ejemplos/2-carta/carta_voglia_di_pizza.jpg", "lucia"),
+        ("ejemplos/2-carta/carta_mama_eat.jpg", "lucia"),
     ]
-    assert c["cartas_reales"][1]["audio"] == "ejemplos/c12_what_can_i_order.wav"
+    assert c["cartas_reales"][1]["audio"] == "ejemplos/2-carta/c12_what_can_i_order.wav"
     assert c["cartel"]["criterio"] == 9
-    assert c["cartel"]["imagen"] == "ejemplos/cartel_metro_roma.jpg"
-    assert c["cartel"]["audio"] == "ejemplos/c13_que_puedo_pedir_cartel.wav"
+    assert c["cartel"]["imagen"] == "ejemplos/2-carta/cartel_metro_roma.jpg"
+    assert c["cartel"]["audio"] == "ejemplos/2-carta/c13_que_puedo_pedir_cartel.wav"
 
 
 def test_los_limites_de_la_carta_con_qwen3_vl():
@@ -219,7 +219,7 @@ def test_donde_cubre_los_criterios_2_3_4_y_6_y_alfama_es_de_tom():
     ejemplos = leer(donde.DONDE)
     assert {e["criterio"] for e in ejemplos} == {2, 3, 4, 6}
     assert [e["perfil"] for e in ejemplos if "Alfama" in e["sitio"]] == ["tom"]
-    assert {e["audio"] for e in ejemplos if e["perfil"] == "tom"} == {"ejemplos/c14_where_am_i.wav"}
+    assert {e["audio"] for e in ejemplos if e["perfil"] == "tom"} == {"ejemplos/3-donde/c14_where_am_i.wav"}
 
 
 def test_donde_lleva_el_credito_de_cada_foto_y_los_limites(tmp_path):
