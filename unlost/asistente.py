@@ -6,13 +6,14 @@ from datetime import datetime
 from pathlib import Path
 
 from unlost.cambio import cambio, importe, pedir_a_la_web, precio_convertido
-from unlost.carta import FRASES, GRIS, pintar, preguntas_camarero, recomendacion, tipicos_con_qwen
+from unlost.carta import FRASES, GRIS, pintar, preguntas_camarero, recomendacion, tipicos_con_qwen, tipicos_de, verdes_en_orden
 from unlost.clasificador import MODELO_LLM, decidir, mensaje, puntuar_opciones
 from unlost.control import FRASES_CONTROL, NOMBRES, UMBRAL_ESTA, UMBRAL_FALTA, borrar_bandeja, de_mas, emparejar, enderezar, estados, frase_antes, frase_despues, guardar_bandeja, leer_bandeja, objetos_de_la_foto
 from unlost.donde import FRASES_DONDE, MODELO_GEO, duda, frase_del_sitio, nombre_del_punto, pedir_nombre, pintar_mapa, puntos_geoclip
 from unlost.imagen import Marca, marcar
 from unlost.lectura_carta import MODELO_CARTA, leer_con_qwen_vl, platos_de_la_respuesta
 from unlost.perfil import Perfil
+from unlost.plato import FRASES_PLATO, borrar_pendiente, guardar_pendiente, numero_del_plato
 from unlost.registro import RUTA_REGISTRO, registrar
 from unlost.voz import MODELO_VOZ, MODELO_WHISPER, hablar, transcribir
 
@@ -70,20 +71,46 @@ def ver_carta(audio: str, imagen: str, perfil: Perfil, modelos: ModelosCarta, ca
     cambio_ = cambio(moneda, perfil.moneda, modelos.pedir_cambio) if moneda else None
     pintar(lectura.platos, perfil, cambio_)
 
+    # Cada verde lleva el número con el que lo dice la voz, para poder pedir verlo.
+    de_aqui = tipicos_de(lectura.platos, modelos.tipicos, lectura.idioma)
+    ordenados = verdes_en_orden(lectura.platos, de_aqui)
+
     marcas, registro_platos = [], []
     for plato, detalle in zip(lectura.platos, lectura.detalles):
         precio = ""
         if plato.precio is not None:
             precio = precio_convertido(plato.precio, moneda, cambio_, perfil.idioma) if moneda else importe(plato.precio, "", perfil.idioma).strip()
         preguntas = preguntas_camarero(plato, perfil, lectura.idioma or "") if plato.color == GRIS else []
+        rotulo = precio
+        if plato.color == GRIS:
+            rotulo = "? " + " / ".join(preguntas)
+        numero = None
+        for i in range(len(ordenados)):
+            if ordenados[i] is plato:
+                numero = i + 1
+        if numero is not None:
+            rotulo = f"{numero} · {precio}"
         if plato.caja:
-            marcas.append(Marca(plato.caja, plato.color, "? " + " / ".join(preguntas) if plato.color == GRIS else precio))
-        registro_platos.append({"nombre": plato.nombre, "precio": precio or None, "color": plato.color,
+            marcas.append(Marca(plato.caja, plato.color, rotulo))
+        registro_platos.append({"nombre": plato.nombre, "numero": numero, "precio": precio or None, "color": plato.color,
                                 "motivo": plato.motivo, "citas": plato.citas, "preguntas": preguntas, **detalle})
 
-    texto = recomendacion(lectura.platos, perfil, cambio_, moneda, modelos.tipicos, lectura.idioma)
+    texto = recomendacion(lectura.platos, perfil, cambio_, moneda, modelos.tipicos, lectura.idioma, de_aqui, numerar=True)
     if moneda is None and any(p.precio is not None for p in lectura.platos):
         texto += frases["sin_moneda"]
+    # La pregunta pendiente: los verdes se guardan hasta la petición siguiente.
+    # Va antes del camarero, porque la respuesta de la carta termina siempre con él.
+    pendientes = []
+    for registrado in registro_platos:
+        if registrado["numero"] is not None:
+            pendientes.append({"numero": registrado["numero"], "nombre": registrado["nombre"],
+                               "descripcion": registrado["descripcion"] or ""})
+    if pendientes:
+        pendientes.sort(key=numero_del_plato)
+        guardar_pendiente(pendientes, carpeta_salidas)
+        texto += " " + FRASES_PLATO[perfil.idioma]["pregunta"]
+    else:
+        borrar_pendiente(carpeta_salidas)
     texto += " " + frases["camarero"]
     registro.update(
         idioma_carta=lectura.idioma,

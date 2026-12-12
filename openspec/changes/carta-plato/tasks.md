@@ -12,8 +12,8 @@
 ## 2. La carta
 
 - [x] 2.1 `verdes_en_orden`, `tipicos_de` y `recomendacion` con `numerar` y `de_aqui` en `carta.py` (decisión 3). Hecho cuando los tests de antes siguen pasando y hay uno con los números.
-- [ ] 2.2 La descripción de cada plato llega al registro en `lectura_carta.py`.
-- [ ] 2.3 `ver_carta` numera los verdes en la voz y en la foto, pregunta y guarda la pregunta pendiente (criterios 1 y 5).
+- [x] 2.2 La descripción de cada plato llega al registro en `lectura_carta.py`.
+- [x] 2.3 `ver_carta` numera los verdes en la voz y en la foto, pregunta y guarda la pregunta pendiente (criterios 1 y 5).
 - [ ] 2.4 `ver_plato` y `atender` con la pregunta pendiente (criterios 2, 3, 4, 6, 7, 8, 9 y 10), con modelos de mentira en `tests/test_asistente.py`.
 
 ## 3. Cuaderno y ejemplos

@@ -124,6 +124,11 @@ def borrar_pendiente(carpeta: str) -> None:
         os.remove(ruta_pendiente(carpeta))
 
 
+def numero_del_plato(plato: dict) -> int:
+    """Para ordenar los platos pendientes por su número."""
+    return plato["numero"]
+
+
 def plato_con_numero(verdes: list[dict], numero: int):
     for plato in verdes:
         if plato["numero"] == numero:

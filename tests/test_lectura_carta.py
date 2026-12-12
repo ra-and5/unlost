@@ -169,7 +169,7 @@ def test_dos_platos_con_su_precio_su_caja_y_lo_que_dicen():
     assert (margherita.nombre, margherita.precio, margherita.caja) == ("Margherita", 9.0, (100, 200, 500, 250))
     assert margherita.dice == {"gluten": NO_APTO, "vegetariana": APTO}
     assert diavola.dice == {"gluten": NO_APTO, "vegetariana": NO_APTO}
-    assert lectura.detalles[1] == {"alergenos_escritos": "1, 7", "alergenos": [1, 7], "ignorados": [],
+    assert lectura.detalles[1] == {"descripcion": "salame piccante", "alergenos_escritos": "1, 7", "alergenos": [1, 7], "ignorados": [],
                                    "vegetariano": "no", "ingrediente": "salame", "ingrediente_en_el_plato": True,
                                    "caja": (100, 260, 500, 310)}
 

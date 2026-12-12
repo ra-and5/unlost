@@ -9,6 +9,7 @@ from unlost.asistente import ModelosCarta, ModelosControl, ModelosDonde, atender
 from unlost.control import Objeto
 from unlost.carta import FRASES
 from unlost.perfil import PERFILES_DEMO
+from unlost.plato import leer_pendiente
 
 LUCIA = PERFILES_DEMO["lucia"]  # español
 TOM = PERFILES_DEMO["tom"]      # inglés
@@ -265,8 +266,9 @@ def pedir_carta(perfil, tmp_path, foto, modelos=None, audio="ejemplos/c11_que_pu
 def test_carta_lucia_colores_recomendacion_y_foto_marcada(tmp_path, foto_carta):
     respuesta, entrada = pedir_carta(LUCIA, tmp_path, foto_carta)
     assert respuesta.texto == (
-        "Te recomiendo Cacio e pepe, típico de Italia: "
+        "Te recomiendo el 1, Cacio e pepe, típico de Italia: "
         "es vegetariano y no lleva gluten según la carta, y cuesta 12 €. "
+        "Si quieres ver cómo es alguno, dime su número. "
         "Confírmalo con el camarero antes de pedir."
     )
     assert respuesta.imagen_respuesta == str(tmp_path / "salidas" / "c11_que_puedo_pedir_carta_roma.jpg")
@@ -274,6 +276,26 @@ def test_carta_lucia_colores_recomendacion_y_foto_marcada(tmp_path, foto_carta):
     colores = {p["nombre"]: p["color"] for p in entrada["carta"]["platos"]}
     assert colores == {"Cacio e pepe": "verde", "Risotto ai funghi": "amarillo",
                        "Carbonara": "rojo", "Tagliatelle ai funghi": "gris"}
+
+
+
+def test_plato_criterio_1_los_verdes_numerados_quedan_como_pregunta_pendiente(tmp_path, foto_carta):
+    respuesta, entrada = pedir_carta(TOM, tmp_path, foto_carta)
+    assert "number 1, Cacio e pepe" in respuesta.texto and "number 2, Carbonara" in respuesta.texto
+    assert leer_pendiente(str(tmp_path / "salidas")) == [
+        {"numero": 1, "nombre": "Cacio e pepe", "descripcion": "pecorino, pepe nero"},
+        {"numero": 2, "nombre": "Carbonara", "descripcion": "guanciale, uovo, pecorino"},
+    ]
+    numeros = [p["numero"] for p in entrada["carta"]["platos"]]
+    assert numeros == [1, None, 2, None]
+
+
+def test_plato_criterio_5_sin_verdes_no_pregunta_ni_queda_nada_pendiente(tmp_path, foto_carta):
+    pedir_carta(TOM, tmp_path, foto_carta)
+    sin_verdes = con(p0={"alergenos": "1, 7"})
+    respuesta, _ = pedir_carta(LUCIA, tmp_path, foto_carta, modelos_carta(sin_verdes))
+    assert "dime su número" not in respuesta.texto
+    assert leer_pendiente(str(tmp_path / "salidas")) is None
 
 
 def test_criterio_10_cada_plato_en_el_registro_con_lo_que_leyo_el_modelo(tmp_path, foto_carta):
@@ -287,11 +309,11 @@ def test_criterio_10_cada_plato_en_el_registro_con_lo_que_leyo_el_modelo(tmp_pat
     assert carbonara["motivo"] == "rojo: la carta dice que lleva gluten"
     assert carbonara["citas"] == {"gluten": "1, 3, 7 · 1 gluten", "vegetariana": "guanciale"}
     assert tagliatelle == {
-        "nombre": "Tagliatelle ai funghi", "precio": "11 €", "color": "gris",
+        "nombre": "Tagliatelle ai funghi", "numero": None, "precio": "11 €", "color": "gris",
         "motivo": "gris: la carta no dice si lleva gluten",
         "citas": {"vegetariana": "vegetariano según Qwen3-VL"}, "preguntas": ["Questo piatto contiene glutine?"],
-        "alergenos_escritos": None, "alergenos": [], "ignorados": [], "vegetariano": "sí", "ingrediente": None,
-        "ingrediente_en_el_plato": None, "caja": [20, 168, 380, 202],
+        "descripcion": "funghi porcini", "alergenos_escritos": None, "alergenos": [], "ignorados": [],
+        "vegetariano": "sí", "ingrediente": None, "ingrediente_en_el_plato": None, "caja": [20, 168, 380, 202],
     }
 
 
@@ -316,7 +338,7 @@ def test_criterio_5_tom_ve_los_precios_en_libras_y_el_aviso_en_ingles(tmp_path, 
     assert precios["Cacio e pepe"] == "12 € ≈ 10.01 £"
     assert entrada["carta"]["cambio"] == {"origen": "web", "fecha": "2026-12-04", "tipo": 0.83413}
     # Tom va a Lisboa, pero la carta está en italiano, así que se pregunta por la cocina italiana.
-    assert respuesta.texto.startswith("I recommend Cacio e pepe, a typical Italian dish: it has no nuts according "
+    assert respuesta.texto.startswith("I recommend number 1, Cacio e pepe, a typical Italian dish: it has no nuts according "
                                       "to the menu, and it costs 12 € ≈ 10.01 £.")
     assert respuesta.texto.endswith(" Check with the waiter before you order.")
     assert [p["color"] for p in entrada["carta"]["platos"]] == ["verde", "amarillo", "verde", "gris"]
@@ -368,6 +390,7 @@ def test_carta_sin_simbolo_de_moneda_lo_dice(tmp_path, foto_carta):
     sin_moneda = dict(CARTA_ROMANA, moneda=None)
     respuesta, entrada = pedir_carta(LUCIA, tmp_path, foto_carta, modelos_carta(sin_moneda))
     assert respuesta.texto.endswith("No sé en qué moneda están los precios de la carta. "
+                                    "Si quieres ver cómo es alguno, dime su número. "
                                     "Confírmalo con el camarero antes de pedir.")
     assert entrada["carta"]["moneda_carta"] is None
 

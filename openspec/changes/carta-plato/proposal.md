@@ -8,7 +8,7 @@ En la S3 (10/12) el profesor dijo que la carta es un LLM con *prompting* y propu
 
 ## What Changes
 
-- Al leer la carta, cada plato verde lleva un número, el mismo en la voz y en la foto marcada. Si hay verdes, Unlost termina preguntando si quiere ver alguno.
+- Al leer la carta, cada plato verde lleva un número, el mismo en la voz y en la foto marcada. Si hay verdes, Unlost pregunta si quiere ver alguno, antes de pedir que lo confirme con el camarero.
 - Unlost guarda los verdes de esa carta (la pregunta pendiente) en `salidas/carta_pendiente.json`.
 - Si en la petición siguiente el viajero dice un número («El 2», «the second one»), el código lo saca de lo que oye Whisper, sin una opción nueva en el clasificador, y SD 3.5 Medium dibuja ese plato con su nombre y su descripción de la carta.
 - La imagen lleva escrito «Imagen orientativa» y la voz lo dice. Nunca cambia el color de un plato ni dice nada de alérgenos.

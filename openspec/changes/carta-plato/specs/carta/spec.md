@@ -1,12 +1,12 @@
 ## ADDED Requirements
 
 ### Requirement: Los platos verdes llevan número
-Al contestar a una petición de la carta, el sistema SHALL dar un número a cada plato verde, en el orden en que los dice la voz, y MUST usar el mismo número en la voz y en la foto marcada. Si hay algún verde, la respuesta SHALL terminar preguntando, en el idioma del perfil, si quiere ver cómo es alguno, y MUST guardar los verdes con su número, su nombre y su descripción como pregunta pendiente. Si no hay ninguno, no pregunta y no queda ninguna pregunta pendiente.
+Al contestar a una petición de la carta, el sistema SHALL dar un número a cada plato verde, en el orden en que los dice la voz, y MUST usar el mismo número en la voz y en la foto marcada. Si hay algún verde, la respuesta SHALL preguntar, en el idioma del perfil y justo antes de pedir que lo confirme con el camarero, si quiere ver cómo es alguno, y MUST guardar los verdes con su número, su nombre y su descripción como pregunta pendiente. Si no hay ninguno, no pregunta y no queda ninguna pregunta pendiente.
 
 #### Scenario: 1. Verdes numerados
 - **GIVEN** que soy Lucía y miro la carta preparada, con los platos 1 y 2 verdes
 - **WHEN** pregunto «¿Qué puedo pedir?»
-- **THEN** la voz dice «el 1, Carciofi alla giudia» y «el 2, Tonnarelli cacio e pepe», en la foto sus recuadros llevan «1 ·» y «2 ·» delante del precio, y la voz termina con «Si quieres ver cómo es alguno, dime su número.»
+- **THEN** la voz dice «el 1, Carciofi alla giudia» y «el 2, Tonnarelli cacio e pepe», en la foto sus recuadros llevan «1 ·» y «2 ·» delante del precio, y la voz termina con «Si quieres ver cómo es alguno, dime su número. Confírmalo con el camarero antes de pedir.»
 
 #### Scenario: 5. Sin verdes no pregunta
 - **GIVEN** que en la carta no hay ningún plato verde para mí
