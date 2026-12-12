@@ -131,7 +131,7 @@ def celdas_del_codigo(raiz: Path = RAIZ) -> list[dict]:
     llevan todo el código, porque asistente.py necesita los nombres de todas las
     piezas al definirse y los modelos solo se cargan al usarlos."""
     celdas = [celda_markdown(
-        "## El código\n\n"
+        ancla("codigo") + "## El código\n\n"
         "Cada archivo de `unlost/`, en el orden en que se usan. Definirlo todo tarda segundos, porque "
         "los modelos se cargan la primera vez que hacen falta."
     )]
