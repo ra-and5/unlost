@@ -83,8 +83,10 @@ def ver_carta(audio: str, imagen: str, perfil: Perfil, modelos: ModelosCarta, ca
             precio = precio_convertido(plato.precio, moneda, cambio_, perfil.idioma) if moneda else importe(plato.precio, "", perfil.idioma).strip()
         preguntas = preguntas_camarero(plato, perfil, lectura.idioma or "") if plato.color == GRIS else []
         rotulo = precio
+        # En la foto el gris lleva solo «?»: con la pregunta entera los rótulos se
+        # amontonaban. La pregunta para el camarero queda en el registro.
         if plato.color == GRIS:
-            rotulo = "? " + " / ".join(preguntas)
+            rotulo = "?"
         numero = None
         for i in range(len(ordenados)):
             if ordenados[i] is plato:

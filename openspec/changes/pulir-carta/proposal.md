@@ -11,6 +11,7 @@ Segundo cuaderno pulido antes de montar el final (repaso del 12/12). La carta re
 - El rótulo de un verde sin precio es solo su número.
 - El límite de la pregunta pendiente, escrito en la parte principal.
 - El anexo B empieza con una línea de tiempo (qué probamos, qué pasó y qué vino después), y los detalles siguen debajo.
+- Tras la prueba en Colab del 13/12: la primera celda de código pide el `HF_TOKEN`, para que el permiso salga al empezar; la voz dice como mucho 3 verdes y cuenta los demás; y en la foto el gris lleva solo «?», con la pregunta para el camarero en la tarjeta.
 
 ## Capabilities
 
@@ -29,4 +30,4 @@ Ninguna.
 
 ## Impact
 
-`unlost/asistente.py` (rótulo), `scripts/partes/carta.py`, sus tests y los cuadernos regenerados.
+`unlost/asistente.py` (rótulos), `unlost/carta.py` (la voz), `scripts/partes/carta.py`, `comun.py`, `scripts/exportar_notebook.py`, sus tests y los cuadernos regenerados.

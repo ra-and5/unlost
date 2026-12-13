@@ -34,6 +34,16 @@ def ancla(nombre: str) -> str:
     return f'<a id="{nombre}"></a>\n\n'
 
 
+# La primera celda de código de los cuadernos que dibujan el plato. Pide el
+# secreto nada más empezar: si el permiso sale a mitad, se agota el tiempo y
+# SD 3.5 no se descarga.
+COMPROBAR_TOKEN = """# Pide ya el permiso para leer el secreto HF_TOKEN (SD 3.5 Medium lo necesita), sin enseñarlo.
+from huggingface_hub import get_token
+
+print("Token de Hugging Face encontrado" if get_token() else "Falta el secreto HF_TOKEN con acceso desde el cuaderno: el plato no se dibujará")
+"""
+
+
 def instalacion(paquetes: list[str]) -> str:
     return "!pip install -q " + " ".join(PAQUETES + [p for p in paquetes if p not in PAQUETES])
 
@@ -75,7 +85,8 @@ if carpetas:
 # Función de los ejemplos. Reproduce la pregunta, llama a atender (con la foto
 # o el vídeo si el ejemplo lo tiene) y enseña una tarjeta: lo que oyó (con su
 # WER si se sabe la frase), la seguridad de cada opción, lo que eligió con ✓ o ✗,
-# la respuesta, que queda en salidas/, la foto marcada si la hay y cuánto tardó
+# la respuesta, que queda en salidas/, la foto marcada si la hay, las preguntas
+# para el camarero de los platos grises y cuánto tardó
 # cada paso. Con los colores esperados de una carta, los compara plato a plato,
 # en orden, porque el modelo puede escribir el nombre un poco distinto. Con el
 # sitio real de una foto de dónde estoy, enseña la foto y a cuántos km cae el
@@ -147,6 +158,12 @@ def ver_ejemplo(audio, perfil, esperado, imagen=None, colores=None, real=None, f
         display(Audio(respuesta.audio))
     if respuesta.imagen_respuesta:
         display(Image(filename=respuesta.imagen_respuesta))
+    # Los grises llevan solo «?» en la foto, y aquí la pregunta para el camarero.
+    grises = [p for p in (ultima.get("carta") or {}).get("platos") or [] if p.get("preguntas")]
+    if grises:
+        print("Al camarero")
+        for p in grises:
+            print(f"  ? {p['nombre']}: {' / '.join(p['preguntas'])}")
     if colores:
         platos = (ultima.get("carta") or {}).get("platos") or []
         print(f"Colores ({len(platos)} platos leídos, {len(colores)} esperados)")

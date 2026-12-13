@@ -246,6 +246,19 @@ def test_la_tarjeta_marca_el_error(tmp_path, monkeypatch, capsys):
     assert "Elige     control ✗  (se esperaba ninguna)" in capsys.readouterr().out
 
 
+def test_ver_ejemplo_enseña_la_pregunta_de_los_grises(tmp_path, monkeypatch, capsys):
+    ipython_de_mentira(monkeypatch)
+    linea = {"carta": {"platos": [{"nombre": "Ricotta", "color": "gris", "preguntas": ["Questo piatto contiene glutine?"]},
+                                  {"nombre": "Cacio e pepe", "color": "verde", "preguntas": []}]}}
+    espacio = espacio_con(tmp_path / "registro.jsonl", [("", "carta", linea)], imagen_respuesta="marcada.jpg",
+                          distancia_km=lambda a, b: 0.0, es_video=lambda ruta: False)
+    espacio["ver_ejemplo"]("a.wav", "lucia", "carta", imagen="c.png")
+
+    salida = capsys.readouterr().out
+    assert "Al camarero\n  ? Ricotta: Questo piatto contiene glutine?" in salida
+    assert "Cacio e pepe" not in salida
+
+
 def test_ver_ejemplo_compara_los_colores_y_dice_los_km(tmp_path, monkeypatch, capsys):
     ipython_de_mentira(monkeypatch)
     linea = {"carta": {"platos": [{"nombre": "Carciofi", "color": "gris"}]},

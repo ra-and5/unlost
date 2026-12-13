@@ -68,6 +68,8 @@ def test_el_codigo_es_el_del_repo_y_va_entero(tmp_path):
 
 def test_instala_y_pide_lo_de_todas_las_partes_antes_del_primer_ejemplo(tmp_path):
     codigo = codigos(leer_notebook(tmp_path))
+    # La primera pide el token de SD 3.5, que dibuja el plato de la carta.
+    assert codigo.pop(0) == comun.COMPROBAR_TOKEN
     assert codigo[0] == comun.instalacion(["diffusers", "geoclip==1.3.0", "staticmap==0.5.7"])
     assert codigo[1] == comun.subir_ejemplos([a for p in PIEZAS for a in p.archivos(RAIZ)])
     primer_ejemplo = next(i for i, c in enumerate(codigo) if c.startswith("ver_ejemplo("))

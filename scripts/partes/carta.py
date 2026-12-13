@@ -10,6 +10,7 @@ ANCLA = "carta"
 ANEXO = "B"
 PAQUETES = ["diffusers"]
 GPU = True
+HF_TOKEN = True  # SD 3.5 Medium lo pide para dibujar el plato
 
 # Sus audios y fotos, en la carpeta de su cuaderno. El JSON se queda en ejemplos/.
 CARPETA = "2-carta"

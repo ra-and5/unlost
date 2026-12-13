@@ -174,3 +174,15 @@ def test_cada_plato_va_justo_despues_de_la_carta_de_quien_lo_pide():
     assert "c15_el_uno.wav" in principal[1] and "'lucia'" in principal[1]
     assert "carta_preparada.png" in principal[2] and "'tom'" in principal[2]
     assert "c16_the_second_one.wav" in principal[3] and "'tom'" in principal[3]
+
+
+def primera_celda_de_codigo(pieza, numero: int) -> str:
+    import exportar_notebook
+
+    celdas = exportar_notebook.construir_cuaderno(pieza, numero, RAIZ)["cells"]
+    return next(t for c, t in zip(celdas, textos(celdas)) if c["cell_type"] == "code")
+
+
+def test_el_cuaderno_de_la_carta_pide_el_token_antes_que_nada():
+    assert primera_celda_de_codigo(carta, 2).startswith("# Pide ya el permiso para leer el secreto HF_TOKEN")
+    assert "HF_TOKEN" not in primera_celda_de_codigo(base, 1)
