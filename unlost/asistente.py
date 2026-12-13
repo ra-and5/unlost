@@ -4,6 +4,7 @@ registro de todo."""
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from time import perf_counter
 
 from unlost.cambio import cambio, importe, pedir_a_la_web, precio_convertido
 from unlost.carta import FRASES, GRIS, pintar, preguntas_camarero, recomendacion, tipicos_con_qwen, tipicos_de, verdes_en_orden
@@ -293,9 +294,17 @@ def atender(
     # funcionalidad decide cómo leerla.
     # Los modelos llegan como argumentos para que los tests puedan pasar unos
     # de mentira. Por defecto son los de verdad.
+    # Cuánto tarda cada paso, en segundos, para saber cuánto espera el viajero
+    # y dónde se va el tiempo. La primera vez incluye cargar el modelo.
+    tiempos = {}
+    inicio = perf_counter()
     oido = transcribir(audio, perfil.idioma)
+    tiempos["oir"] = perf_counter() - inicio
+    inicio = perf_counter()
     seguridades = puntuar(oido)
     decision = decidir(seguridades)
+    tiempos["entender"] = perf_counter() - inicio
+    inicio = perf_counter()
     eleccion = decision.eleccion
     motivo = decision.motivo
     foto, registro_carta, registro_donde, registro_control, registro_plato = None, None, None, None, None
@@ -333,12 +342,15 @@ def atender(
         borrar_pendiente(carpeta_salidas)
     # gTTS necesita internet. Si falla, Unlost devuelve el texto igualmente y
     # apunta por qué no hubo voz, en vez de perder la respuesta entera.
+    tiempos["hacer"] = perf_counter() - inicio
     error_voz = None
+    inicio = perf_counter()
     try:
         ruta_audio = hablar(texto, perfil.idioma, ruta_salida(audio, "mp3", carpeta_salidas, imagen))
     except Exception as error:
         ruta_audio = None
         error_voz = f"{type(error).__name__}: {error}"
+    tiempos["hablar"] = perf_counter() - inicio
 
     registrar(
         {
@@ -359,6 +371,7 @@ def atender(
             "audio_respuesta": ruta_audio,
             "imagen_respuesta": foto,
             "error_voz": error_voz,
+            "tiempos": {paso: round(segundos, 2) for paso, segundos in tiempos.items()},
             "carta": registro_carta,
             "donde": registro_donde,
             "control": registro_control,

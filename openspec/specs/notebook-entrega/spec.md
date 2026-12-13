@@ -32,15 +32,23 @@ Después de la demo, el notebook SHALL tener una sección «Prueba a ciegas» co
 - **THEN** se ve lo que oyó Unlost, lo que eligió junto a la elección esperada, se escucha la respuesta y debajo aparece su línea de registro.jsonl
 
 ### Requirement: Pedir los audios si faltan
-Antes del primer ejemplo, el notebook SHALL comprobar que están en `ejemplos/` todos los archivos que usa ese cuaderno. Si falta alguno, MUST decir cuáles faltan, pedir que se suban y guardarlos en `ejemplos/`. Si están todos, MUST NOT pedir nada.
+Los ejemplos SHALL estar en una carpeta por cuaderno dentro de `ejemplos/`, con el mismo nombre que su cuaderno (`1-base`, `2-carta`, `3-donde`, `4-control`), y cada carpeta MUST tener todo lo que usa su cuaderno. Antes del primer ejemplo, el notebook SHALL comprobar que están todos los archivos que usa. Si falta alguno, MUST decir de qué carpeta y cuáles, pedir que se suba esa carpeta entera y guardar cada archivo en ella, carpeta por carpeta. Si están todos, MUST NOT pedir nada.
 
 #### Scenario: Colab sin la carpeta de ejemplos
-- **WHEN** se ejecuta el notebook en un Colab donde faltan archivos de `ejemplos/`
-- **THEN** dice cuáles faltan, pide subirlos, los guarda en `ejemplos/` y los ejemplos los encuentran
+- **WHEN** se ejecuta `cuadernos/3-donde.ipynb` en un Colab sin ejemplos
+- **THEN** pide subir todo lo de `ejemplos/3-donde/`, lo guarda en esa carpeta y los ejemplos lo encuentran
+
+#### Scenario: Cuaderno de entrega
+- **WHEN** se ejecuta el cuaderno de entrega en un Colab sin ejemplos
+- **THEN** pide las cuatro carpetas, una detrás de otra
 
 #### Scenario: Colab con la carpeta de ejemplos
-- **WHEN** están en `ejemplos/` todos los archivos del cuaderno
+- **WHEN** están todos los archivos del cuaderno
 - **THEN** los ejemplos empiezan sin pedir ningún archivo
+
+#### Scenario: Audio que usan dos cuadernos
+- **WHEN** un audio lo usan dos cuadernos
+- **THEN** está en las dos carpetas y las dos copias son idénticas
 
 ### Requirement: Cuadernos por partes
 El script SHALL generar también un cuaderno por cada parte de Unlost (la base, la carta, ¿dónde estoy? y el control) en `cuadernos/`, para probarlas por separado. Cada uno MUST llevar todo el código de `unlost/`, instalar solo lo que usa su parte, pedir solo sus ejemplos y tener la parte principal y la parte a fondo de su pieza. Estos cuadernos MUST NOT entregarse ni editarse a mano.

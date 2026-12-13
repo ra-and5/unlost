@@ -8,4 +8,4 @@
 
 ## 2. Comprobación a mano (la marca el autor)
 
-- [ ] 2.1 En Colab, `cuadernos/3-donde.ipynb` pide `ejemplos/3-donde/` y con Ctrl+A los ejemplos encuentran sus archivos.
+- [x] 2.1 En Colab, `cuadernos/3-donde.ipynb` pide `ejemplos/3-donde/` y con Ctrl+A los ejemplos encuentran sus archivos.

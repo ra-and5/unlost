@@ -142,6 +142,13 @@ def test_criterio_8_registro(tmp_path):
     assert "fecha" in entrada
 
 
+def test_el_registro_guarda_cuanto_tarda_cada_paso(tmp_path):
+    pedir("¿qué tiempo hace mañana?", "ninguna", LUCIA, tmp_path)
+    tiempos = lineas_del_registro(tmp_path)[0]["tiempos"]
+    assert list(tiempos) == ["oir", "entender", "hacer", "hablar"]
+    assert all(isinstance(segundos, float) and segundos >= 0 for segundos in tiempos.values())
+
+
 def test_la_imagen_llega_al_registro(tmp_path):
     pedir("¿dónde estoy?", "ninguna", LUCIA, tmp_path, imagen="ejemplos/paseo.mp4")
     assert lineas_del_registro(tmp_path)[0]["imagen"] == "ejemplos/paseo.mp4"

@@ -102,6 +102,23 @@ def test_la_base_reparte_los_criterios_sin_repetir_y_la_prueba_a_ciegas_va_al_an
     assert all("libre_" in c for c in anexo[-len(leer(base.LIBRES)):])
 
 
+def test_la_base_enseña_la_asignatura_la_duda_y_las_medidas():
+    principal = textos(base.principal(RAIZ))
+    anexo = textos(base.a_fondo(RAIZ))
+    assert any(t.startswith("### Lo visto en la asignatura") for t in principal)
+    assert any("c14_where_am_i.wav" in t for t in ejemplos_de(base.principal(RAIZ)))
+    # La maleta va en los límites, después de los ejemplos y no antes
+    primer_ejemplo = next(i for i, t in enumerate(principal) if t.startswith("ver_ejemplo("))
+    maleta = next(i for i, t in enumerate(principal) if "La maleta sale control" in t)
+    assert maleta > primer_ejemplo
+    # Los criterios llevan su frase para el WER, y los audios a ciegas no
+    assert all("frase=" in t for t in ejemplos_de(base.principal(RAIZ)))
+    assert not any("frase=" in t for t in ejemplos_de(base.a_fondo(RAIZ)) if "libre_" in t)
+    assert anexo[-7:] == [base.MEDIDAS, "ver_wer('1-base')", base.TIEMPOS, "ver_tiempos('1-base')",
+                          base.MATRIZ, "ver_matriz('1-base')", base.CONCLUSION_MEDIDAS]
+    assert "ver_registro()" in anexo
+
+
 def test_la_base_enseña_cada_cosa_que_sabe_hacer():
     por_audio = {e["audio"]: e["esperado"] for e in leer(base.EJEMPLOS)}
     assert {por_audio[a] for a in base.PRINCIPALES} == {"carta", "control", "donde", "ninguna"}
