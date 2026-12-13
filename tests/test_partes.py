@@ -186,3 +186,11 @@ def primera_celda_de_codigo(pieza, numero: int) -> str:
 def test_el_cuaderno_de_la_carta_pide_el_token_antes_que_nada():
     assert primera_celda_de_codigo(carta, 2).startswith("# Pide ya el permiso para leer el secreto HF_TOKEN")
     assert "HF_TOKEN" not in primera_celda_de_codigo(base, 1)
+
+
+def test_donde_empieza_por_el_panteon_y_la_regla_del_video_va_al_anexo():
+    assert donde.PRINCIPALES[0].endswith("donde_panteon.jpg")
+    principal = "\n".join(textos(donde.principal(RAIZ)))
+    anexo = "\n".join(textos(donde.a_fondo(RAIZ)))
+    assert donde.REGLA_VIDEO in anexo and donde.REGLA_VIDEO not in principal
+    assert "#anexo-c" in donde.DONDE_INTRO
