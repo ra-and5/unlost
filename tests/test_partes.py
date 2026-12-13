@@ -124,16 +124,25 @@ def test_la_base_enseña_cada_cosa_que_sabe_hacer():
     assert {por_audio[a] for a in base.PRINCIPALES} == {"carta", "control", "donde", "ninguna"}
 
 
-def test_la_carta_lleva_la_preparada_y_rione_13_y_el_resto_al_anexo():
+def test_la_carta_lleva_la_preparada_y_da_enzo_y_el_resto_al_anexo():
     principal = ejemplos_de(carta.principal(RAIZ))
     anexo = ejemplos_de(carta.a_fondo(RAIZ))
     c = leer(carta.CARTA)
     assert len(principal) == len(c["como_funciona"]) + len(c["plato"]) + 1
     preparada = [p for p in principal if "carta_preparada.png" in p]
     assert len(preparada) == 2 and all("colores=" in p for p in preparada)
-    assert "carta_rione_13.jpg" in principal[-1] and "'lucia'" in principal[-1]
+    assert "carta_da_enzo.jpg" in principal[-1] and "'lucia'" in principal[-1]
     assert len(anexo) == len(c["cartas_reales"]) - 1 + 1
+    assert any("carta_rione_13.jpg" in e for e in anexo)
     assert "cartel_metro_roma.jpg" in anexo[-1]
+
+
+def test_la_carta_explica_el_contraste_y_el_limite_y_el_anexo_empieza_con_la_linea_de_tiempo():
+    principal = "\n".join(textos(carta.principal(RAIZ)))
+    assert carta.CONTRASTE in principal and "Bucatini" in carta.CONTRASTE
+    assert "La pregunta del plato dura" in principal
+    primera_del_anexo = textos(carta.a_fondo(RAIZ))[0]
+    assert carta.LINEA_DE_TIEMPO in primera_del_anexo
 
 
 def test_la_historia_de_la_carta_va_en_el_anexo():

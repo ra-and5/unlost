@@ -188,8 +188,9 @@ def test_los_limites_de_la_carta_con_qwen3_vl():
 
 
 def test_easyocr_solo_sale_en_la_historia(tmp_path):
-    historia = {carta.INTENTO_QWEN, carta.LECTURA_CON_QWEN_VL}
-    fuera = [t[:60] for t in textos(leer_notebook(tmp_path)) if "easyocr" in t.lower() and t not in historia]
+    historia = [carta.INTENTO_QWEN, carta.LECTURA_CON_QWEN_VL, carta.LINEA_DE_TIEMPO]
+    fuera = [t[:60] for t in textos(leer_notebook(tmp_path))
+             if "easyocr" in t.lower() and not any(h in t for h in historia)]
     assert all(t.startswith("#### Problemas") for t in fuera)
     assert "Qwen3-VL" in carta.LECTURA_CON_QWEN_VL and "1169/2011" in carta.LECTURA_CON_QWEN_VL
 

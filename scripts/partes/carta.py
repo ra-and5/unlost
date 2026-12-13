@@ -16,7 +16,7 @@ CARPETA = "2-carta"
 CARTA = Path("ejemplos") / "carta.json"
 
 # La carta real de la parte principal. Las demás van al anexo.
-REAL_PRINCIPAL = ("Rione 13", "lucia")
+REAL_PRINCIPAL = ("Da Enzo", "lucia")
 
 COMO_FUNCIONA = (
     "Lucía o Tom miran una carta y preguntan qué pueden pedir. Qwen3-VL-4B mira la foto entera y copia en "
@@ -28,6 +28,19 @@ COMO_FUNCIONA = (
     "Con la misma carta, a cada uno le tiene que salir esto."
 )
 
+CONTRASTE = (
+    "A cada uno le sale un color distinto porque los colores dependen de quién mira. Los Bucatini "
+    "all'amatriciana llevan gluten y guanciale, así que para Lucía, celíaca y vegetariana, son rojos. Para "
+    "Tom, que solo tiene que evitar los frutos secos, son verdes."
+)
+
+REAL = (
+    "### Con una carta real de Roma\n\n"
+    "Aquí no hay colores esperados. Da Enzo es una foto hecha en la mesa, como la verían las gafas, y su carta "
+    "no pone números de alérgeno. Lo que la carta no aclara sale gris, y Unlost da la pregunta para el "
+    "camarero en lugar de inventar la respuesta."
+)
+
 PROBLEMAS = (
     "#### Problemas y cómo los resolvimos\n\n"
     "1. **Un LLM de 1,5B no entendía las frases de alérgenos.** Encontraba «contiene glutine» pero no sabía "
@@ -37,8 +50,23 @@ PROBLEMAS = (
     "3. **Un modelo que ve la página entera.** Desde el 09/12 la lee Qwen3-VL-4B y el código decide con el "
     "reglamento. Se carga solo para la carta y se suelta al acabar, para que todo quepa en la T4.\n\n"
     "**Límites.** Un plato sin su número sale gris, y un número que el modelo no lee no se puede detectar. "
-    "Por eso Unlost pide siempre confirmarlo con el camarero."
+    "Por eso Unlost pide siempre confirmarlo con el camarero.\n\n"
+    "**Límite. La pregunta del plato dura hasta que el viajero pide otra cosa.** Después, decir un número ya "
+    "no dibuja nada y hay que volver a enseñarle la carta. Mientras dura, cualquier número que diga se toma "
+    "como un plato."
 )
+
+LINEA_DE_TIEMPO = """### Cómo llegamos a Qwen3-VL
+
+| Cuándo | Qué probamos | Qué pasó | Qué vino después |
+|---|---|---|---|
+| 07/12 | Qwen2.5-1.5B, el LLM de la base, sobre lo que leía EasyOCR | Encontraba la frase de alérgeno pero no sabía qué significaba. 1 de 7 platos bien con Lucía y 0 con Tom | Probar modelos mayores |
+| 07/12 | Qwen2.5-3B y Qwen2.5-7B en 4 bits | 3 y 2 de 7 con Lucía y 0 con Tom, y el de 7B tardaba 406 s en cargar | Que el código lea las frases con una tabla |
+| 07/12 y 08/12 | Una tabla de frases en seis idiomas sobre EasyOCR | Los 7 platos bien con la carta preparada, pero en las cartas reales se mezclaban las columnas y salían precios falsos | Un modelo que vea la página entera |
+| 09/12 | Qwen3-VL-4B copia la carta en JSON y el código decide con el reglamento | Rione 13 con sus 56 platos y todos los precios, y los alérgenos bien en 36 de 49 | Lo que hay ahora |
+| 12/12 | SD 3.5 Medium dibuja el plato verde que pide el viajero | Una imagen orientativa, que nunca cambia un color | |
+
+Debajo va cada paso con sus pruebas."""
 
 PLATO = (
     "Cada plato verde sale con su número en la voz y en la foto, y Unlost pregunta si quiere ver cómo es "
@@ -186,15 +214,14 @@ def celdas_del_plato(c: dict, perfil: str) -> list[dict]:
 def principal(raiz: Path) -> list[dict]:
     c = carta(raiz)
     celdas = [celda_markdown(
-        ancla(ANCLA) + f"## {TITULO}\n\n" + COMO_FUNCIONA + "\n\n" + tabla_de_colores(c["como_funciona"]))]
+        ancla(ANCLA) + f"## {TITULO}\n\n" + COMO_FUNCIONA + "\n\n" + tabla_de_colores(c["como_funciona"])
+        + "\n\n" + CONTRASTE)]
     for ejemplo in c["como_funciona"]:
         celdas.append(celda_markdown(f"#### {NOMBRES[ejemplo['perfil']]} dice «{ejemplo['frase']}»"))
         celdas.append(celda_codigo(llamada_ver_ejemplo(
             ejemplo["audio"], ejemplo["perfil"], "carta", ejemplo["imagen"], ejemplo["esperado"])))
         celdas += celdas_del_plato(c, ejemplo["perfil"])
-    celdas.append(celda_markdown(
-        "### Con una carta real de Roma\n\nAquí no hay colores esperados. Se ve qué hace Unlost con una carta "
-        "que no hemos preparado nosotros, con sus columnas y su lista de alérgenos."))
+    celdas.append(celda_markdown(REAL))
     for real in c["cartas_reales"]:
         if es_principal(real):
             celdas += celdas_de_la_real(real)
@@ -208,8 +235,7 @@ def a_fondo(raiz: Path) -> list[dict]:
     c = carta(raiz)
     celdas = [
         celda_markdown(
-            ancla(f"anexo-{ANEXO.lower()}") + f"## Anexo {ANEXO}. La carta a fondo\n\n[↩ volver a la carta](#{ANCLA})\n\n"
-            "### Cómo llegamos a Qwen3-VL"),
+            ancla(f"anexo-{ANEXO.lower()}") + f"## Anexo {ANEXO}. La carta a fondo\n\n[↩ volver a la carta](#{ANCLA})\n\n" + LINEA_DE_TIEMPO),
         celda_markdown(INTENTO_QWEN),
         celda_markdown(COMPARACION_EN_LA_ENTREGA),
         celda_markdown(LECTURA_CON_QWEN_VL),

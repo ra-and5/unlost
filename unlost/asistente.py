@@ -90,7 +90,7 @@ def ver_carta(audio: str, imagen: str, perfil: Perfil, modelos: ModelosCarta, ca
             if ordenados[i] is plato:
                 numero = i + 1
         if numero is not None:
-            rotulo = f"{numero} · {precio}"
+            rotulo = f"{numero} · {precio}" if precio else str(numero)
         if plato.caja:
             marcas.append(Marca(plato.caja, plato.color, rotulo))
         registro_platos.append({"nombre": plato.nombre, "numero": numero, "precio": precio or None, "color": plato.color,
