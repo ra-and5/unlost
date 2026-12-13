@@ -6,6 +6,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from partes.comun import (
+    COMPROBAR_TOKEN,
     ORDEN,
     RAIZ,
     VER_EJEMPLO,
@@ -364,3 +365,11 @@ def test_los_nombres_de_la_celda_de_ejemplos_no_chocan_con_los_de_unlost():
             t.id for n in arbol.body if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Name)}
     de_unlost = set().union(*(nombres(f.read_text(encoding="utf-8")) for f in (RAIZ / "unlost").glob("*.py")))
     assert nombres(VER_EJEMPLO) & de_unlost == set()
+
+
+def test_la_celda_del_token_no_carga_huggingface_hub():
+    # Va antes del pip: si cargase huggingface_hub, el pip lo actualizaría
+    # por debajo y transformers fallaría al importar.
+    assert "import huggingface_hub" not in COMPROBAR_TOKEN
+    assert "from huggingface_hub" not in COMPROBAR_TOKEN
+    assert 'userdata.get("HF_TOKEN")' in COMPROBAR_TOKEN

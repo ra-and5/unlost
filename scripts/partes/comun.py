@@ -38,9 +38,15 @@ def ancla(nombre: str) -> str:
 # secreto nada más empezar: si el permiso sale a mitad, se agota el tiempo y
 # SD 3.5 no se descarga.
 COMPROBAR_TOKEN = """# Pide ya el permiso para leer el secreto HF_TOKEN (SD 3.5 Medium lo necesita), sin enseñarlo.
-from huggingface_hub import get_token
+# Va antes del pip, así que no carga huggingface_hub: el pip lo actualiza después
+# y la versión vieja, ya cargada, rompería transformers.
+from google.colab import userdata
 
-print("Token de Hugging Face encontrado" if get_token() else "Falta el secreto HF_TOKEN con acceso desde el cuaderno: el plato no se dibujará")
+try:
+    userdata.get("HF_TOKEN")
+    print("Token de Hugging Face encontrado")
+except Exception:
+    print("Falta el secreto HF_TOKEN con acceso desde el cuaderno: el plato no se dibujará")
 """
 
 
