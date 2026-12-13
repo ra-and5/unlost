@@ -161,11 +161,15 @@ def test_donde_enseña_lo_nuestro_y_las_demas_al_anexo():
     assert donde.DONDE_LIMITES in "\n".join(textos(donde.a_fondo(RAIZ)))
 
 
-def test_el_control_va_por_parejas_y_cada_una_empieza_borrando_la_bandeja():
-    for celdas, momentos in ((control.principal(RAIZ), ("antes", "falta")), (control.a_fondo(RAIZ), ("antes", "todo"))):
-        codigos = [t for c, t in zip(celdas, textos(celdas)) if c["cell_type"] == "code"]
-        assert codigos[0] == "borrar_bandeja(CARPETA_SALIDAS)"
-        assert [m in c for m, c in zip(momentos, codigos[1:])] == [True, True]
+def test_el_control_lleva_las_dos_parejas_en_la_principal_y_la_foto_de_antes_borra_la_bandeja():
+    celdas = control.principal(RAIZ)
+    codigos = [t for c, t in zip(celdas, textos(celdas)) if c["cell_type"] == "code"]
+    assert len(codigos) == 4 and not any(c.startswith("borrar_bandeja") for c in codigos)
+    assert [("bandeja_nueva=True" in c) for c in codigos] == [True, False, True, False]
+    assert ["falta" in codigos[1], "todo" in codigos[3]] == [True, True]
+    anexo = control.a_fondo(RAIZ)
+    assert all(c["cell_type"] == "markdown" for c in anexo)
+    assert control.CONTROL_LIMITES in textos(anexo)[0]
 
 
 def test_cada_plato_va_justo_despues_de_la_carta_de_quien_lo_pide():
