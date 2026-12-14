@@ -43,5 +43,5 @@ Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `sc
 
 ## Workflow follow-up
 
-- Abrir el PR de `f1-carta` a `main` para que lo revise Nikolas.
+- Abrir el PR de `f1-carta` a `main` y revisarlo.
 - Archivar el cambio cuando 6.2 esté marcada y el PR unido.

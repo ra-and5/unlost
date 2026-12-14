@@ -59,7 +59,7 @@ Lo que el autor probó en local el 08/12 con GeoCLIP 1.3.0 (Python 3.12). `GeoCL
 
 ## Migration Plan
 
-Se hace en la rama `f2-donde`, desde `main` con la carta ya unida, con los tests en verde en cada commit, y se une con un PR que revisa Nikolas. Los audios de `album` (`c10_diario_del_viaje.wav`) se borran cuando estén los nuevos.
+Se hace en la rama `f2-donde`, desde `main` con la carta ya unida, con los tests en verde en cada commit, y se une con un PR revisado. Los audios de `album` (`c10_diario_del_viaje.wav`) se borran cuando estén los nuevos.
 
 ## Supuestos (aceptados por el autor el 08/12)
 

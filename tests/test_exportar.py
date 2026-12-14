@@ -18,7 +18,11 @@ def textos(notebook):
 
 
 def codigos(notebook):
-    return ["".join(c["source"]) for c in notebook["cells"] if c["cell_type"] == "code"]
+    return [comun.sin_titulo("".join(c["source"])) for c in notebook["cells"] if c["cell_type"] == "code"]
+
+
+def ids(notebook):
+    return [c["metadata"]["id"] for c in notebook["cells"] if "id" in c["metadata"]]
 
 
 def leer(ruta):
@@ -36,27 +40,58 @@ def test_es_un_notebook_valido_con_gpu(tmp_path):
         assert isinstance(celda["source"], list)
 
 
-def test_las_partes_van_en_orden(tmp_path):
-    texto = textos(leer_notebook(tmp_path))
-    primeras = [next(i for i, t in enumerate(texto) if marca in t) for marca in (
-        "# Unlost\n", "## Preparación", "## El código", '<a id="base">', '<a id="carta">', '<a id="donde">',
-        '<a id="control">', "## En resumen", "# Anexos", "## Anexo A.", "## Anexo B.", "## Anexo C.",
-        "## Anexo D.", "## Anexo E.", "## Anexo F.")]
-    assert primeras == sorted(primeras)
+def test_las_partes_van_en_orden_y_sin_anexos(tmp_path):
+    notebook = leer_notebook(tmp_path)
+    assert ids(notebook) == ["portada", "historia", "indice", "preparacion", "codigo", "base", "carta", "donde",
+                             "control", "resumen", "profundizar"]
+    assert not any("Anexo" in t for t in textos(notebook))
 
 
-def test_cada_enlace_apunta_a_un_ancla_que_existe(tmp_path):
-    texto = "\n".join(textos(leer_notebook(tmp_path)))
-    destinos = set(re.findall(r"\]\(#([\w-]+)\)", texto))
-    anclas = set(re.findall(r'<a id="([\w-]+)"></a>', texto))
-    assert destinos <= anclas
-    assert {"indice", "preparacion", "codigo", "resumen", "anexo-e", "anexo-f"} <= destinos
-    assert {p.ANCLA for p in PIEZAS} | {f"anexo-{p.ANEXO.lower()}" for p in PIEZAS} <= destinos
+def test_la_portada_lleva_el_diagrama_dentro(tmp_path):
+    portada = leer_notebook(tmp_path)["cells"][0]
+    assert "(attachment:diagrama.jpg)" in "".join(portada["source"])
+    assert set(portada["attachments"]["diagrama.jpg"]) == {"image/jpeg"}
 
 
-def test_ningun_ancla_se_repite(tmp_path):
-    anclas = re.findall(r'<a id="([\w-]+)"></a>', "\n".join(textos(leer_notebook(tmp_path))))
-    assert len(anclas) == len(set(anclas))
+def test_la_historia_cuenta_lo_que_descartamos():
+    for idea in ("¿por dónde voy?", "¿me están timando?", "haz la maleta", "el álbum del viaje", "Fuera la cinta"):
+        assert idea in general.HISTORIA
+
+
+def test_cada_enlace_salta_a_una_celda_que_existe(tmp_path):
+    notebook = leer_notebook(tmp_path)
+    destinos = set(re.findall(r"\]\(#scrollTo=([\w-]+)\)", "\n".join(textos(notebook))))
+    assert destinos and destinos <= set(ids(notebook))
+    assert {"historia", "preparacion", "codigo", "resumen", "profundizar"} | {p.ANCLA for p in PIEZAS} <= destinos
+    assert "<a id=" not in "\n".join(textos(notebook))
+
+
+def test_ningun_id_se_repite(tmp_path):
+    todos = ids(leer_notebook(tmp_path))
+    assert len(todos) == len(set(todos))
+
+
+def test_el_codigo_va_plegado(tmp_path):
+    for celda in leer_notebook(tmp_path)["cells"]:
+        texto = "".join(celda["source"])
+        if celda["cell_type"] == "code" and not texto.startswith("ver_"):
+            assert texto.startswith("#@title ") and celda["metadata"]["cellView"] == "form", texto[:60]
+
+
+def test_para_profundizar_enlaza_las_evidencias():
+    texto = general.para_profundizar()
+    for nombre in ("1-base", "2-carta", "3-donde", "4-control"):
+        assert f"github.com/ra-and5/unlost/blob/main/evidencias/{nombre}.ipynb" in texto
+        assert f"colab.research.google.com/github/ra-and5/unlost/blob/main/evidencias/{nombre}.ipynb" in texto
+    assert "### La T4, memoria y tiempos" in texto and "### Cómo trabajamos" in texto
+
+
+def test_exportar_no_toca_las_evidencias(tmp_path):
+    evidencias = RAIZ / "evidencias"
+    antes = {r: r.read_bytes() for r in evidencias.rglob("*")} if evidencias.exists() else {}
+    exportar(tmp_path / "unlost.ipynb")
+    despues = {r: r.read_bytes() for r in evidencias.rglob("*")} if evidencias.exists() else {}
+    assert antes == despues
 
 
 def test_el_codigo_es_el_del_repo_y_va_entero(tmp_path):
@@ -77,14 +112,15 @@ def test_instala_y_pide_lo_de_todas_las_partes_antes_del_primer_ejemplo(tmp_path
     assert "easyocr" not in codigo[0]
 
 
-def test_cada_ejemplo_sale_una_vez(tmp_path):
-    ejemplos = [c for c in codigos(leer_notebook(tmp_path)) if c.startswith("ver_ejemplo(")]
-    de_las_piezas = [c for p in PIEZAS for c in codigos({"cells": p.principal(RAIZ) + p.a_fondo(RAIZ)})
-                     if c.startswith("ver_ejemplo(")]
-    assert sorted(ejemplos) == sorted(de_las_piezas)
+def test_lleva_todos_los_ejemplos_menos_rione_13_con_lucia(tmp_path):
+    codigo = codigos(leer_notebook(tmp_path))
+    tarjetas = [c for c in codigo if c.startswith("ver_ejemplo(")]
+    (medir,) = [c for c in codigo if c.startswith("medir_base(")]
+    sin_tarjeta = [l for l in medir.splitlines() if l.startswith("    (")]
     total = (len(leer(base.EJEMPLOS)) + len(leer(base.LIBRES)) + len(leer(donde.DONDE)) + len(leer(control.CONTROL))
              + sum(len(v) if isinstance(v, list) else 1 for v in leer(carta.CARTA).values()))
-    assert len(ejemplos) == total
+    assert len(tarjetas) + len(sin_tarjeta) == total - 1
+    assert sum("carta_rione_13.jpg" in t for t in tarjetas) == 1
 
 
 def test_la_comparacion_de_modelos_no_se_ejecuta_en_la_entrega(tmp_path):
@@ -190,7 +226,7 @@ def test_los_limites_de_la_carta_con_qwen3_vl():
 
 
 def test_easyocr_solo_sale_en_la_historia(tmp_path):
-    historia = [carta.INTENTO_QWEN, carta.LECTURA_CON_QWEN_VL, carta.LINEA_DE_TIEMPO]
+    historia = [carta.INTENTO_QWEN, carta.LECTURA_CON_QWEN_VL, carta.LINEA_DE_TIEMPO, carta.COMO_LLEGAMOS]
     fuera = [t[:60] for t in textos(leer_notebook(tmp_path))
              if "easyocr" in t.lower() and not any(h in t for h in historia)]
     assert all(t.startswith("#### Problemas") for t in fuera)

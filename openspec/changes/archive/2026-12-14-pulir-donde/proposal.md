@@ -22,7 +22,7 @@ Ninguna.
 ## Fuera de alcance
 
 - La tarjeta con la foto o el vídeo, el mapa y los km, que ya salen desde `pulir-base`.
-- Un vídeo nuevo de una plaza de Alicante, que depende de que lo grabe Rares.
+- Un vídeo nuevo de una plaza de Alicante, que depende de que lo grabemos.
 
 ## Impact
 

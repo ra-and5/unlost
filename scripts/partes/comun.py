@@ -2,6 +2,7 @@
 ejemplos que falten, ver un ejemplo y el código de unlost/."""
 
 import ast
+import base64
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent.parent
@@ -15,23 +16,43 @@ PAQUETES = ["openai-whisper", "gTTS", '"transformers>=4.57"', "torchvision"]
 NOMBRES = {"lucia": "Lucía", "tom": "Tom"}
 
 
-def celda_markdown(texto: str) -> dict:
-    return {"cell_type": "markdown", "metadata": {}, "source": texto.splitlines(keepends=True)}
+def celda_markdown(texto: str, id: str | None = None, adjuntos: list[Path] | None = None) -> dict:
+    """Una celda de texto. Con id, los enlaces #scrollTo=<id> saltan a ella en Colab. Cada
+    adjunto es una imagen que va dentro del cuaderno y se enseña con ![…](attachment:<nombre>)."""
+    celda = {"cell_type": "markdown", "metadata": {"id": id} if id else {}, "source": texto.splitlines(keepends=True)}
+    if adjuntos:
+        celda["attachments"] = dict(adjunto(ruta) for ruta in adjuntos)
+    return celda
 
 
-def celda_codigo(codigo: str) -> dict:
+def celda_codigo(codigo: str, titulo: str | None = None) -> dict:
+    """Una celda de código. Con título va plegada: Colab enseña el título y el código se abre con un clic."""
+    metadata = {}
+    if titulo:
+        codigo = f"#@title {titulo}\n" + codigo
+        metadata["cellView"] = "form"
     return {
         "cell_type": "code",
         "execution_count": None,
-        "metadata": {},
+        "metadata": metadata,
         "outputs": [],
         "source": codigo.splitlines(keepends=True),
     }
 
 
-def ancla(nombre: str) -> str:
-    """Una etiqueta a la que se puede saltar con [texto](#nombre), en Colab y en Jupyter."""
-    return f'<a id="{nombre}"></a>\n\n'
+def sin_titulo(codigo: str) -> str:
+    """El código de una celda sin su línea #@title."""
+    return codigo.split("\n", 1)[1] if codigo.startswith("#@title ") else codigo
+
+
+def enlace(texto: str, destino: str) -> str:
+    """Un enlace a la celda con ese id. Colab sigue #scrollTo=<id> dentro del cuaderno (las anclas <a id> no)."""
+    return f"[{texto}](#scrollTo={destino})"
+
+
+def adjunto(ruta: Path) -> tuple[str, dict]:
+    tipo = "image/jpeg" if ruta.suffix in (".jpg", ".jpeg") else "image/png"
+    return ruta.name, {tipo: base64.b64encode(ruta.read_bytes()).decode()}
 
 
 # La primera celda de código de los cuadernos que dibujan el plato. Pide el
@@ -149,7 +170,33 @@ def lado_a_lado(fotos):
     return '<div style="display:flex;gap:12px">' + "".join(figuras) + "</div>"
 
 
-def ver_ejemplo(audio, perfil, esperado, imagen=None, colores=None, real=None, frase=None, bandeja_nueva=False):
+def pedir_a_unlost(audio, perfil, imagen=None):
+    # Una petición a Unlost y la línea que deja en el registro.
+    respuesta = atender(audio, PERFILES_DEMO[perfil], imagen=imagen)
+    with open(RUTA_REGISTRO, encoding="utf-8") as archivo:
+        return respuesta, json.loads(archivo.readlines()[-1])
+
+
+def guardar_resultado(audio, imagen, perfil, frase, esperado, respuesta, ultima, **extra):
+    # Lo que dio cada ejemplo, para las medidas de su parte. Devuelve el WER si se sabe la frase.
+    wer = None
+    if frase:
+        errores, total = errores_de_palabra(frase, respuesta.oido)
+        wer = errores / total
+    RESULTADOS[(audio, imagen)] = {"audio": audio, "imagen": imagen, "perfil": perfil, "frase": frase,
+                                   "oido": respuesta.oido, "wer": wer, "esperado": esperado,
+                                   "eleccion": respuesta.eleccion, "texto": respuesta.texto,
+                                   "tiempos": ultima.get("tiempos") or {}, "registro": ultima, **extra}
+    return wer
+
+
+def nombre_del_objeto(nombre):
+    # «a car key fob» es la frase que se le da a OWLv2. En la tabla va su nombre en español.
+    return globals().get("NOMBRES", {}).get(nombre, {}).get("es", nombre)
+
+
+def ver_ejemplo(audio, perfil, esperado, imagen=None, colores=None, real=None, frase=None, bandeja_nueva=False,
+                sitio=None, faltan=None):
     # bandeja_nueva: la foto de antes del escáner empieza otro control, así que se
     # borra la bandeja que quedara de una ejecución anterior.
     if bandeja_nueva:
@@ -160,13 +207,10 @@ def ver_ejemplo(audio, perfil, esperado, imagen=None, colores=None, real=None, f
         display(Video(imagen, embed=True, width=400))
     elif real:
         display(Image(filename=imagen, width=400))
-    respuesta = atender(audio, PERFILES_DEMO[perfil], imagen=imagen)
-    with open(RUTA_REGISTRO, encoding="utf-8") as archivo:
-        ultima = json.loads(archivo.readlines()[-1])
-    wer = None
+    respuesta, ultima = pedir_a_unlost(audio, perfil, imagen)
+    wer = guardar_resultado(audio, imagen, perfil, frase, esperado, respuesta, ultima,
+                            colores=colores, real=real, sitio=sitio, faltan=faltan)
     if frase:
-        errores, total = errores_de_palabra(frase, respuesta.oido)
-        wer = errores / total
         print(f"Oye       «{respuesta.oido}»  (se dijo «{frase}», WER {coma(100 * wer, 0)} %)")
     else:
         print(f"Oye       «{respuesta.oido}»")
@@ -174,8 +218,7 @@ def ver_ejemplo(audio, perfil, esperado, imagen=None, colores=None, real=None, f
     for opcion in sorted(seguridades, key=seguridades.get, reverse=True):
         print(f"          {opcion:<8} {barra(seguridades[opcion])} {coma(seguridades[opcion])}")
     # Dudar no es acertar, pero tampoco equivocarse: Unlost pregunta en vez de actuar.
-    marca = "✓" if respuesta.eleccion == esperado else ("↺ pregunta" if respuesta.eleccion == "duda" else "✗")
-    print(f"Elige     {respuesta.eleccion} {marca}  (se esperaba {esperado})")
+    print(f"Elige     {respuesta.eleccion} {marca_de(respuesta.eleccion, esperado)}  (se esperaba {esperado})")
     print(f"Contesta  «{respuesta.texto}»")
     if respuesta.audio:
         display(Audio(respuesta.audio))
@@ -188,7 +231,7 @@ def ver_ejemplo(audio, perfil, esperado, imagen=None, colores=None, real=None, f
         filas = ["| Objeto | Parecido | Color |", "|---|---|---|"]
         for objeto in control.get("objetos") or []:
             parecido = "-" if objeto["parecido"] is None else coma(objeto["parecido"])
-            filas.append(f"| {objeto['nombre']} | {parecido} | {objeto['estado']} |")
+            filas.append(f"| {nombre_del_objeto(objeto['nombre'])} | {parecido} | {objeto['estado']} |")
         display(Markdown("\\n".join(filas)))
     elif respuesta.imagen_respuesta:
         display(Image(filename=respuesta.imagen_respuesta))
@@ -212,8 +255,26 @@ def ver_ejemplo(audio, perfil, esperado, imagen=None, colores=None, real=None, f
     tiempos = ultima.get("tiempos") or {}
     if tiempos:
         print("Tarda     " + " · ".join(f"{PASOS_TARJETA[p]} {coma(s, 1)} s" for p, s in tiempos.items()))
-    RESULTADOS[(audio, imagen)] = {"audio": audio, "frase": frase, "oido": respuesta.oido, "wer": wer,
-                                   "esperado": esperado, "eleccion": respuesta.eleccion, "tiempos": tiempos}
+
+
+def marca_de(eleccion, esperado):
+    return "✓" if eleccion == esperado else ("↺ pregunta" if eleccion == "duda" else "✗")
+
+
+def medir_base(ejemplos):
+    # Los audios de la base sin tarjeta: una fila por audio, y cada uno cuenta en las medidas.
+    # Cada ejemplo es (audio, perfil, lo que se esperaba, la frase dicha o None si es a ciegas).
+    filas = ["| Audio | Oyó Whisper | Se esperaba | Eligió | La opción más segura |", "|---|---|---|---|---|"]
+    for audio, perfil, esperado, frase in ejemplos:
+        respuesta, ultima = pedir_a_unlost(audio, perfil)
+        guardar_resultado(audio, None, perfil, frase, esperado, respuesta, ultima)
+        seguridades = ultima.get("seguridades") or {}
+        mejor = max(seguridades, key=seguridades.get) if seguridades else None
+        segura = f"{mejor} {coma(seguridades[mejor])}" if mejor else "-"
+        nombre = os.path.splitext(os.path.basename(audio))[0]
+        filas.append(f"| {nombre} | {respuesta.oido} | {esperado} | {respuesta.eleccion} "
+                     f"{marca_de(respuesta.eleccion, esperado)} | {segura} |")
+    display(Markdown("\\n".join(filas)))
 
 
 def de_la_carpeta(carpeta):
@@ -260,6 +321,78 @@ def ver_matriz(carpeta):
     display(Markdown("\\n".join(filas) + f"\\n\\n**{aciertos} de {len(resultados)}** en la diagonal."))
 
 
+QUIEN = {"lucia": "Lucía", "tom": "Tom"}
+EMOJIS = {"verde": "🟢", "amarillo": "🟡", "rojo": "🔴", "gris": "⚪", None: "-"}
+
+
+def ver_colores(carpeta):
+    # La carta: cuántos colores salen como se esperaban en la carta preparada, y por carta,
+    # cuántos platos lee, de qué color y cuánto tarda en leerla Qwen3-VL.
+    cartas = [r for r in de_la_carpeta(carpeta) if r["imagen"]]
+    bien = total = 0
+    for r in cartas:
+        platos = (r["registro"].get("carta") or {}).get("platos") or []
+        for i, (_, color) in enumerate(r.get("colores") or []):
+            total += 1
+            bien += i < len(platos) and platos[i]["color"] == color
+    filas = ["| Carta | Quién | Platos | 🟢 | 🟡 | 🔴 | ⚪ | Leerla |", "|---|---|---|---|---|---|---|---|"]
+    for r in cartas:
+        carta = r["registro"].get("carta") or {}
+        platos = carta.get("platos") or []
+        cuentas = [str(sum(1 for p in platos if p["color"] == c)) for c in ("verde", "amarillo", "rojo", "gris")]
+        lectura = (carta.get("tiempos") or {}).get("lectura_s")
+        leer = f"{coma(lectura, 0)} s" if lectura is not None else "-"
+        leidos = str(len(platos)) if platos else "no es una carta"
+        filas.append(f"| {r['sitio']} | {QUIEN[r['perfil']]} | {leidos} | " + " | ".join(cuentas) + f" | {leer} |")
+    texto = f"**Carta preparada: {bien} de {total} colores como se esperaban.**\\n\\n" if total else ""
+    display(Markdown(texto + "\\n".join(filas)))
+
+
+def ver_distancias(carpeta):
+    # ¿Dónde estoy?: a cuántos km del sitio real cae el punto más probable y si acierta
+    # (a 25 km o menos, la misma distancia de la regla de la duda), duda o falla.
+    filas = ["| Sitio | Quién | Unlost dice | Error | |", "|---|---|---|---|---|"]
+    casos = {"acierta": 0, "duda": 0, "falla": 0}
+    for r in de_la_carpeta(carpeta):
+        if not r.get("real"):
+            continue
+        donde = r["registro"].get("donde")
+        error, km = "-", None
+        if donde and donde.get("puntos"):
+            punto = donde["puntos"][0]
+            km = distancia_km((punto["lat"], punto["lon"]), r["real"])
+            error = f"{coma(km, 1)} km"
+        if not donde or donde.get("duda"):
+            caso = "duda"
+        else:
+            caso = "acierta" if km is not None and km <= 25 else "falla"
+        casos[caso] += 1
+        marca = {"acierta": "✓ acierta", "duda": "↺ duda", "falla": "✗ falla"}[caso]
+        filas.append(f"| {r['sitio']} | {QUIEN[r['perfil']]} | {r['texto']} | {error} | {marca} |")
+    resumen = " · ".join(f"**{n}** {caso}" for caso, n in casos.items())
+    display(Markdown("\\n".join(filas) + f"\\n\\n{resumen}"))
+
+
+def ver_bandejas(carpeta):
+    # El control: en cada foto de después, cada objeto de antes con el color que se esperaba
+    # (rojo si es de los que faltan, verde si no) y el que sale.
+    filas = ["| Bandeja | Objeto | Se esperaba | Parecido | Sale |", "|---|---|---|---|---|"]
+    bien = total = 0
+    for r in de_la_carpeta(carpeta):
+        control = r["registro"].get("control") or {}
+        if control.get("momento") != "despues":
+            continue
+        for objeto in control.get("objetos") or []:
+            esperado = "rojo" if objeto["nombre"] in (r.get("faltan") or []) else "verde"
+            total += 1
+            bien += objeto["estado"] == esperado
+            parecido = "-" if objeto["parecido"] is None else coma(objeto["parecido"])
+            marca = "✓" if objeto["estado"] == esperado else "✗"
+            filas.append(f"| {r['sitio']} | {nombre_del_objeto(objeto['nombre'])} | {EMOJIS[esperado]} {esperado} | "
+                         f"{parecido} | {EMOJIS[objeto['estado']]} {objeto['estado']} {marca} |")
+    display(Markdown("\\n".join(filas) + f"\\n\\n**{bien} de {total}** objetos con el color que se esperaba."))
+
+
 def ver_registro():
     # La última línea de registro.jsonl entera, para ver todo lo que guarda Unlost de una petición.
     with open(RUTA_REGISTRO, encoding="utf-8") as archivo:
@@ -269,15 +402,18 @@ def ver_registro():
 
 def llamada_ver_ejemplo(audio: str, perfil: str, esperado: str, imagen: str | None = None,
                         colores: list | None = None, real: list | None = None, frase: str | None = None,
-                        bandeja_nueva: bool = False) -> str:
-    """Código de la celda de un ejemplo. La imagen, los colores, el sitio real y la frase dicha
-    solo se pasan si el ejemplo los tiene."""
+                        bandeja_nueva: bool = False, sitio: str | None = None, faltan: list | None = None) -> str:
+    """Código de la celda de un ejemplo. La imagen, los colores, el sitio real, la frase dicha, el nombre
+    del sitio y lo que falta en la bandeja solo se pasan si el ejemplo los tiene."""
     con_imagen = f", imagen={imagen!r}" if imagen else ""
     con_colores = f", colores={[tuple(c) for c in colores]!r}" if colores else ""
     con_real = f", real={tuple(real)!r}" if real else ""
     con_frase = f", frase={frase!r}" if frase else ""
     con_bandeja = ", bandeja_nueva=True" if bandeja_nueva else ""
-    return f"ver_ejemplo({audio!r}, {perfil!r}, esperado={esperado!r}{con_imagen}{con_colores}{con_real}{con_frase}{con_bandeja})"
+    con_sitio = f", sitio={sitio!r}" if sitio else ""
+    con_faltan = f", faltan={list(faltan)!r}" if faltan else ""
+    return (f"ver_ejemplo({audio!r}, {perfil!r}, esperado={esperado!r}{con_imagen}{con_colores}{con_real}{con_frase}"
+            f"{con_bandeja}{con_sitio}{con_faltan})")
 
 
 def nombre_en_ejemplos(ruta: str) -> str:
@@ -293,17 +429,17 @@ def sin_imports_internos(codigo: str) -> str:
 
 
 def celdas_del_codigo(raiz: Path = RAIZ) -> list[dict]:
-    """Un título y una celda por archivo de unlost/, en orden. Todos los cuadernos
+    """Un título y una celda plegada por archivo de unlost/, en orden. Todos los cuadernos
     llevan todo el código, porque asistente.py necesita los nombres de todas las
     piezas al definirse y los modelos solo se cargan al usarlos."""
     celdas = [celda_markdown(
-        ancla("codigo") + "## El código\n\n"
-        "Cada archivo de `unlost/`, en el orden en que se usan. Definirlo todo tarda segundos, porque "
-        "los modelos se cargan la primera vez que hacen falta."
+        "## El código\n\n"
+        "Cada archivo de `unlost/`, en el orden en que se usan, plegado (se abre con un clic). Definirlo todo "
+        "tarda segundos, porque los modelos se cargan la primera vez que hacen falta.", id="codigo"
     )]
     for numero, nombre in enumerate(ORDEN, start=1):
         codigo = (raiz / "unlost" / f"{nombre}.py").read_text(encoding="utf-8")
         descripcion = ast.get_docstring(ast.parse(codigo)) or ""
         celdas.append(celda_markdown(f"### {numero}. `{nombre}.py`\n\n{descripcion}"))
-        celdas.append(celda_codigo(sin_imports_internos(codigo)))
+        celdas.append(celda_codigo(sin_imports_internos(codigo), titulo=f"unlost/{nombre}.py"))
     return celdas

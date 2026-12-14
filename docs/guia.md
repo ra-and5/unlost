@@ -1,6 +1,6 @@
 # Guía de Unlost
 
-Para Rares y Nikolas. Qué hay hecho, por qué está así, cómo estudiarlo y cómo seguir. Al día el 10/12/2026. En `main` están la base, la carta, ¿dónde estoy? y el control de seguridad, probados juntos en Colab. **Tras la S3 (10/12) la cinta sale**: Unlost se queda con tres funcionalidades, ¿dónde estoy? acepta vídeo y la carta dibuja el plato con un modelo generativo. El plan y el reparto están en la [sección 8](#8-cómo-seguir-hasta-la-entrega). El porqué de cada decisión y las pruebas que salieron mal están en [`decisiones.md`](decisiones.md).
+Para los dos. Qué hace Unlost, por qué está así, cómo estudiarlo y qué queda. Al día el 14/12/2026. Unlost tiene tres funcionalidades (la carta, ¿dónde estoy? y el control), cada una probada en Colab con su cuaderno. La carta dibuja el plato que elijas y ¿dónde estoy? acepta vídeo. Lo que queda hasta la entrega está en la [sección 8](#8-lo-que-queda-hasta-la-entrega). El porqué de cada decisión y las pruebas que salieron mal están en [`decisiones.md`](decisiones.md).
 
 ## Índice
 
@@ -9,9 +9,9 @@ Para Rares y Nikolas. Qué hay hecho, por qué está así, cómo estudiarlo y c�
 3. [Cómo trabajamos y por qué](#3-cómo-trabajamos-y-por-qué)
 4. [Qué hay en el repo](#4-qué-hay-en-el-repo)
 5. [Cómo funciona, pieza a pieza](#5-cómo-funciona-pieza-a-pieza)
-6. [Dónde estamos](#6-dónde-estamos-1012)
+6. [Dónde estamos](#6-dónde-estamos-1412)
 7. [Cómo estudiarlo (antes de la defensa)](#7-cómo-estudiarlo-antes-de-la-defensa)
-8. [Cómo seguir hasta la entrega](#8-cómo-seguir-hasta-la-entrega)
+8. [Lo que queda hasta la entrega](#8-lo-que-queda-hasta-la-entrega)
 9. [Glosario](#9-glosario)
 
 ---
@@ -20,15 +20,15 @@ Para Rares y Nikolas. Qué hay hecho, por qué está así, cómo estudiarlo y c�
 
 Unlost es un asistente de viaje para gafas de realidad aumentada. Las gafas le pasan **una imagen** (lo que ves) y **un audio** (lo que pides), y Unlost contesta **por voz** y con **la imagen marcada**. Conoce tu **perfil** (idioma, moneda, alergias, dieta, presupuesto, viaje) y adapta cada respuesta a ti.
 
-Tiene **tres funcionalidades**. Rares hizo la carta y ¿dónde estoy?, y Nikolas el control. La cuarta, la cinta, salió tras la S3 (10/12) porque el profesor prefiere tres muy distintas y bien hechas.
+Tiene **tres funcionalidades**. La cuarta, la cinta, salió tras la S3 (10/12) porque el profesor prefiere tres muy distintas y bien hechas.
 
 | Funcionalidad | Ejemplo | Modelo principal |
 |---|---|---|
-| **La carta sin sustos** | Miras una carta en otro idioma y te marca cada plato en verde, amarillo o rojo según tus alergias, tu dieta y tu presupuesto | Qwen3-VL lee la foto + reglas en código. **En marcha:** un modelo de difusión dibuja el plato recomendado |
+| **La carta sin sustos** | Miras una carta en otro idioma y te marca cada plato en verde, amarillo o rojo según tus alergias, tu dieta y tu presupuesto | Qwen3-VL lee la foto + reglas en código. SD 3.5 Medium dibuja el plato verde que elijas por su número |
 | **El control de seguridad** | Miras la bandeja al dejarla en el escáner y al recogerla, y te dice si falta algo | OWLv2 (dónde hay objetos), CLIP (qué es cada uno) y DINOv2 (si es el mismo antes y después) |
-| **¿Dónde estoy?** | Haces una foto de lo que tienes delante y te dice la ciudad y el barrio en un mapa, sin GPS. Sustituye al álbum del viaje desde el 08/12 | GeoCLIP. **En marcha:** también con un vídeo corto, fotograma a fotograma |
+| **¿Dónde estoy?** | Haces una foto de lo que tienes delante y te dice la ciudad y el barrio en un mapa, sin GPS. Sustituye al álbum del viaje desde el 08/12 | GeoCLIP, con una foto o con un vídeo corto, fotograma a fotograma |
 
-**Las tres están en `main`**, probadas en Colab. Lo que está en marcha va en sus ramas (sección 8). Debajo de todas está **la base**, que oye, decide qué pides, contesta y lo apunta todo.
+**Las tres están en `main`**, probadas en Colab. Debajo de todas está **la base**, que oye, decide qué pides, contesta y lo apunta todo.
 
 ---
 
@@ -51,7 +51,7 @@ Tiene **tres funcionalidades**. Rares hizo la carta y ¿dónde estoy?, y Nikolas
 
 ### Dos sitios
 
-- **La bóveda de Rares (Obsidian)** es donde se piensa. Enunciado, lo que dijo el profesor, el diario con cada decisión y la idea.
+- **La bóveda (Obsidian)** es donde se piensa. Enunciado, lo que dijo el profesor, el diario con cada decisión y la idea.
 - **Este repo** es donde está el código. De aquí sale el notebook que se entrega.
 
 ### El código va en archivos `.py` y el notebook se genera
@@ -83,7 +83,7 @@ Archivar el cambio (las specs pasan a openspec/specs/, "lo que Unlost ya hace")
 
 ### Cada decisión, en `docs/decisiones.md`
 
-El detalle de cada decisión (alternativas, riesgos y supuestos) está en el `design.md` de su cambio. Para la presentación y la defensa hay un archivo común, `docs/decisiones.md`, con una fila por decisión: fecha, qué se decidió, por qué, lo que aprendimos y el enlace a su `design.md`. Las pruebas que salieron mal también entran. **Al unir cada rama a `main`, quien la ha hecho resume ahí sus decisiones.** Cada uno, en la sección de su rama.
+El detalle de cada decisión (alternativas, riesgos y supuestos) está en el `design.md` de su cambio. Para la presentación y la defensa hay un archivo común, `docs/decisiones.md`, con una fila por decisión: fecha, qué se decidió, por qué, lo que aprendimos y el enlace a su `design.md`. Las pruebas que salieron mal también entran. **Al unir cada rama a `main`, se resumen ahí sus decisiones**, en la sección de su cambio.
 
 ### Los tests usan modelos de mentira
 
@@ -103,6 +103,7 @@ unlost/
 │   ├── cambio.py               el cambio de moneda, con Frankfurter y una tabla de reserva
 │   ├── carta.py                decide: el color, la pregunta al camarero y la voz (con Qwen, solo para lo típico)
 │   ├── lectura_carta.py        lee la foto con Qwen3-VL y decide lo que dice cada plato (números del reglamento, dieta, cajas)
+│   ├── plato.py                el plato verde que elige el viajero por su número, dibujado con SD 3.5 Medium
 │   ├── imagen.py               pintar los recuadros de la foto de salida
 │   ├── donde.py                ¿dónde estoy?: GeoCLIP, la duda por distancia, Nominatim y el mapa
 │   ├── owl.py                  OWLv2, dónde hay objetos en la foto (lo usa el control)
@@ -111,10 +112,10 @@ unlost/
 │   └── asistente.py            junta todo en una sola función, atender()
 ├── tests/                      un archivo de tests por archivo de unlost/
 ├── scripts/exportar_notebook.py  genera el cuaderno de entrega y los cuadernos por partes
-├── scripts/partes/             una pieza por parte (base, carta, donde, control), lo común y lo general (portada, resumen y anexos E y F)
+├── scripts/partes/             una pieza por parte (base, carta, donde, control), lo común y lo general (portada con el diagrama y la historia, resumen y «Para profundizar»)
 ├── ejemplos/                   una carpeta por cuaderno (1-base, 2-carta, 3-donde, 4-control) con sus audios, fotos y vídeo, y los JSON: ejemplos.json (con su frase), libres.json (prueba a ciegas), carta.json, donde.json y control.json
-├── entrega/unlost.ipynb        el notebook que se entrega (generado, sin salidas todavía)
-├── cuadernos/                  1-base, 2-carta, 3-donde y 4-control para probar cada parte (generados, no se entregan), y comparar_modelos.ipynb (histórico, ya no se genera)
+├── entrega/unlost.ipynb        el notebook que se entrega (generado; las salidas se ponen en la ejecución definitiva)
+├── cuadernos/                  1-base, 2-carta, 3-donde y 4-control para probar cada parte (generados), y comparar_modelos.ipynb y comparar_plato.ipynb (las comparaciones de modelos, ya hechas)
 ├── salidas/                    la respuesta hablada de cada petición, con el nombre de su audio (se genera, no se sube)
 ├── openspec/
 │   ├── config.yaml             contexto y reglas del proyecto
@@ -122,6 +123,8 @@ unlost/
 │   └── changes/                lo que se está construyendo, y en archive/ lo ya terminado
 ├── docs/guia.md                esta guía
 ├── docs/decisiones.md          una fila por decisión, para la presentación
+├── docs/diagrama.html y .png   el diagrama del proyecto, el de la portada del cuaderno
+├── docs/cuadricula.png         los 7 platos dibujados por los tres modelos de difusión (resultados.json, sus tiempos)
 ├── requirements-dev.txt        lo que hace falta en el portátil (solo pytest)
 └── pytest.ini                  configuración de los tests
 ```
@@ -195,7 +198,7 @@ flowchart LR
 | Pedir confirmación cuando la confianza es baja, como Alexa (U6) | El umbral de 0,7: si no llega, Unlost pregunta en vez de actuar |
 | La softmax reparte entre las opciones que le das y nunca dice «ninguna» (U6) | Por eso la lista del clasificador incluye `ninguna` |
 | AR: información digital superpuesta a lo real, sin sustituirlo (U7) | Los recuadros, el mapa y la voz son una capa sobre lo que ve el viajero. No es MR, porque esa capa no interactúa con el mundo |
-| HoloYolo (U7): vídeo egocéntrico → objeto → visualización | Es el mismo pipeline: lo que ven las gafas → OWLv2, GeoCLIP o Qwen3-VL → recuadros y voz. ¿Dónde estoy? con vídeo lo hará fotograma a fotograma, como HoloYolo |
+| HoloYolo (U7): vídeo egocéntrico → objeto → visualización | Es el mismo pipeline: lo que ven las gafas → OWLv2, GeoCLIP o Qwen3-VL → recuadros y voz. ¿Dónde estoy? con vídeo lo hace fotograma a fotograma, como HoloYolo |
 | La IA da a la AR ojos (visión) y oídos (voz) (U7) | Ojos: Qwen3-VL, GeoCLIP, OWLv2, CLIP y DINOv2. Oídos: Whisper |
 | Bioseñales (U8) | Unlost no las usa: medir el pulso o la emoción del viajero sin que lo pida sería intrusivo para un asistente de viaje |
 
@@ -233,7 +236,7 @@ Esto es **la lógica del medio** de la base. Va en dos pasos, y la idea clave es
 
 **Paso 1, el LLM puntúa.** A un LLM pequeño (**Qwen2.5-1.5B-Instruct**) se le hace una pregunta cerrada, «¿qué pide el viajero? carta, control, donde o ninguna», con la frase del viajero. **No le dejamos escribir la respuesta.** Miramos cuánto espera el modelo el primer trozo (*token*) de cada una de las cuatro palabras como respuesta (eso es la *log-probabilidad*) y lo convertimos en porcentajes que suman 100 % (eso es el *softmax*).
 
-**Por qué solo el primer token.** Al principio sumábamos los de toda la palabra. Para Qwen, `album`, otra opción de entonces, es un token y `preparar` eran tres (`pre`, `par`, `ar`), y tras la primera prueba en Colab del 06/12 pensamos que la suma castigaba a las palabras largas. La segunda vuelta lo desmintió. Sumando y con el primer token salieron las mismas seguridades, así que la suma no castigaba a las largas y el fallo venía de otro sitio. Nos quedamos con el primer token porque es más simple. Basta con una sola pasada del modelo en vez de una por opción. Las cinco opciones empiezan por tokens distintos (`cart`, `c`, `control`, `don`, `ning`), así que el primero basta para distinguirlas, y el código avisa si un día dos empiezan igual.
+**Por qué solo el primer token.** Al principio sumábamos los de toda la palabra. Para Qwen, `album`, otra opción de entonces, es un token y `preparar` eran tres (`pre`, `par`, `ar`), y tras la primera prueba en Colab del 06/12 pensamos que la suma castigaba a las palabras largas. La segunda vuelta lo desmintió. Sumando y con el primer token salieron las mismas seguridades, así que la suma no castigaba a las largas y el fallo venía de otro sitio. Nos quedamos con el primer token porque es más simple. Basta con una sola pasada del modelo en vez de una por opción. Las cuatro opciones empiezan por tokens distintos (`cart`, `control`, `don`, `ning`), así que el primero basta para distinguirlas, y el código avisa si un día dos empiezan igual.
 
 **Ejemplos resueltos (few-shot).** La pregunta lleva ocho frases ya resueltas, dos por opción (una en español y otra en inglés), que están en `EJEMPLOS_PREGUNTA`. Enseñan al modelo la frontera que más fallaba. «¿Dónde puedo cenar cerca del hotel?» es ninguna y «¿Cuál de estos platos no lleva lactosa?» es carta, aunque las dos hablen de comer. Ninguna es una frase de la demo ni de la prueba a ciegas, y un test lo comprueba, porque si no le estaríamos dando al modelo la respuesta de lo que evaluamos.
 
@@ -293,20 +296,20 @@ Si gTTS falla (por ejemplo, sin internet), Unlost devuelve igualmente la respues
 
 ### `scripts/exportar_notebook.py` y `scripts/partes/`, los cuadernos
 
-Cada parte de Unlost tiene su pieza en `scripts/partes/` (`base.py`, `carta.py`, `donde.py` y `control.py`), con la misma forma. Dice qué instala además de lo común (`PAQUETES`), en qué carpeta de `ejemplos/` están sus archivos (`CARPETA`, con el nombre de su cuaderno) y cuáles necesita (`archivos`), su **parte principal** (pocos ejemplos, «Problemas y cómo los resolvimos» y un enlace a su anexo) y su **parte a fondo** (el anexo, con el resto de ejemplos, los modelos probados y los límites con sus números). `comun.py` tiene lo que comparten todos y `general.py`, la portada, el resumen y los anexos E (la T4) y F (cómo trabajamos).
+Cada parte de Unlost tiene su pieza en `scripts/partes/` (`base.py`, `carta.py`, `donde.py` y `control.py`), con la misma forma. Dice qué instala además de lo común (`PAQUETES`), en qué carpeta de `ejemplos/` están sus archivos (`CARPETA`, con el nombre de su cuaderno) y cuáles necesita (`archivos`), y su parte del cuaderno (`entrega(raiz)`), que cuenta una sola historia: los modelos y cómo funciona → cómo llegamos aquí (lo que probamos antes, con capturas) → los ejemplos, cada uno con una línea de lo que encontramos → las medidas → los límites. `comun.py` tiene lo que comparten todos y `general.py`, la portada (con el diagrama y la historia del proyecto), el resumen y «Para profundizar» (la T4 y sus tiempos, cómo trabajamos y los cuadernos ejecutados de `evidencias/`).
 
 Con esas piezas, el exportador genera dos cosas.
 
-- **`entrega/unlost.ipynb`, el que se entrega.** Portada con índice, preparación, el código, la parte principal de cada pieza, el resumen y los anexos A a F. Cada parte enlaza con su anexo y cada anexo vuelve a su parte.
-- **`cuadernos/1-base.ipynb` a `4-control.ipynb`, para trabajar.** Cada uno lleva todo el código (definirlo tarda segundos, porque los modelos se cargan al usarlos), pero instala y pide solo lo suyo, con su parte principal y su anexo. El de la base no pide GPU.
+- **`entrega/unlost.ipynb`, el que se entrega.** Portada con índice, preparación, el código (plegado), las cuatro partes, el resumen y «Para profundizar». Sin anexos: es lo único que se corrige, así que lleva todo menos lo repetido. Los enlaces usan `#scrollTo=<id>`, que sí salta dentro de Colab.
+- **`cuadernos/1-base.ipynb` a `4-control.ipynb`, para trabajar.** Cada uno lleva todo el código (definirlo tarda segundos, porque los modelos se cargan al usarlos), pero instala y pide solo lo suyo, con su parte. El de la base no pide GPU.
 
 Cada ejemplo es una celda que reproduce tu pregunta, enseña qué oyó y qué eligió («se esperaba carta»), reproduce la respuesta y debajo su línea de registro. La celda de los ejemplos comprueba los archivos que necesita ese cuaderno y pide, carpeta por carpeta, las que tienen alguno que falte. Cada carpeta se sube entera, con Ctrl+A. Los 5 audios que usan dos cuadernos (`c10` y `c14` en la base y en ¿dónde estoy?, `c3` y `c7` en la base y en el control) están en las dos carpetas, y un test comprueba que son copias idénticas.
 
-La **prueba a ciegas** (anexo A) son cinco audios de `ejemplos/libres.json` que no tienen la frase escrita en ningún sitio. Solo se sabe qué perfil habla y qué debería elegir Unlost, así que se comprueba si acierta con frases que no se usaron al programarlo.
+La **prueba a ciegas** (en la parte de la base) son cinco audios de `ejemplos/libres.json` que no tienen la frase escrita en ningún sitio. Solo se sabe qué perfil habla y qué debería elegir Unlost, así que se comprueba si acierta con frases que no se usaron al programarlo.
 
 ### Los tests
 
-Hay 316 (10/12), uno o varios por cada escenario de las specs. En `tests/test_asistente.py` hay un test por cada criterio de la historia (del 1 al 10), con Lucía y Tom, más uno de que dos peticiones no se pisan en `salidas/` y otro de que la imagen llega al registro. Los de la carta están en `test_cambio.py`, `test_carta.py`, `test_lectura_carta.py`, `test_imagen.py` y al final de `test_asistente.py`, con Qwen3-VL, LLM y cambio de mentira. `tests/carta_preparada_qwen.json` es lo que tiene que devolver Qwen3-VL con la carta preparada. Los de ¿dónde estoy? están en `test_donde.py` y los del control en `test_owl.py`, `test_vectores.py` y `test_control.py`.
+Hay 470 (14/12), uno o varios por cada escenario de las specs. En `tests/test_asistente.py` hay un test por cada criterio de la historia (del 1 al 10), con Lucía y Tom, más uno de que dos peticiones no se pisan en `salidas/` y otro de que la imagen llega al registro. Los de la carta están en `test_cambio.py`, `test_carta.py`, `test_lectura_carta.py`, `test_imagen.py` y al final de `test_asistente.py`, con Qwen3-VL, LLM y cambio de mentira. `tests/carta_preparada_qwen.json` es lo que tiene que devolver Qwen3-VL con la carta preparada. Los del plato, en `test_plato.py`. Los de ¿dónde estoy? están en `test_donde.py` y los del control en `test_owl.py`, `test_vectores.py` y `test_control.py`. Los de los cuadernos, en `test_partes.py`, `test_exportar.py` y `test_cuadernos.py`.
 
 ### La carta sin sustos, pieza a pieza
 
@@ -350,15 +353,17 @@ La pregunta al camarero sale de frases fijas en seis idiomas (y en inglés para 
 
 **6. El precio en tu moneda** (`cambio.py`). Se pide el cambio del día a **Frankfurter** (tipos del Banco Central Europeo, gratis y sin clave, comprobado el 07/12). Si no responde, se usa una tabla fija con su fecha y Unlost sigue funcionando. El registro apunta si el cambio salió de la web o de la tabla. Se ve como «12 € ≈ 10,01 £». Tom tiene 12 £ por plato, unos 14,40 €, así que con la misma carta que Lucía le salen platos amarillos.
 
-**7. La recomendación por voz** (`carta.py`). La voz dice **todos los verdes**. Qwen solo responde cuáles son típicos de la cocina del país del idioma de la carta (it → italiana), y esos van primero, con «típico de Italia» o «a typical Italian dish». No se pregunta por el destino del perfil, porque a Tom, que va a Lisboa, le salió la amatriciana «typical of Lisboa» con una carta romana. Los demás van del más barato al más caro. Los tres primeros llevan su porqué (vegetariano, sin gluten según la carta, el precio) y los demás se nombran («También puedes pedir…»). Todo lo que se dice lo escribe el código, así que la voz nunca nombra un ingrediente (criterio 8). **Por qué así.** Al principio Qwen escribía una línea por plato y el código la filtraba (ingredientes, alérgenos, idioma, nombre repetido). Salieron «tonnarellis italianos con queso y pimienta» y «un plato típico de tonnarella», y en Colab casi todas acababan descartadas y la voz se callaba verdes. Con el recorte del código del 07/12, la frase pasó a escribirla el código.
+**7. La recomendación por voz** (`carta.py`). Los verdes salen numerados en la foto y en la voz. La voz dice **como mucho 3** y cuenta los demás («Hay 41 más en verde en la foto»), porque leer 44 platos por voz no lo escucha nadie (Tom con Rione 13, 13/12). Qwen solo responde cuáles son típicos de la cocina del país del idioma de la carta (it → italiana), y esos van primero, con «típico de Italia» o «a typical Italian dish». No se pregunta por el destino del perfil, porque a Tom, que va a Lisboa, le salió la amatriciana «typical of Lisboa» con una carta romana. Los demás van del más barato al más caro. Los tres llevan su porqué (vegetariano, sin gluten según la carta, el precio). Todo lo que se dice lo escribe el código, así que la voz nunca nombra un ingrediente (criterio 8). **Por qué así.** Al principio Qwen escribía una línea por plato y el código la filtraba (ingredientes, alérgenos, idioma, nombre repetido). Salieron «tonnarellis italianos con queso y pimienta» y «un plato típico de tonnarella», y en Colab casi todas acababan descartadas y la voz se callaba verdes. Con el recorte del código del 07/12, la frase pasó a escribirla el código.
 
 > «Te recomiendo Cacio e pepe, típico de Italia: es vegetariano y no lleva gluten según la carta, y cuesta 12 €. Confírmalo con el camarero antes de pedir.»
 
-**8. La foto marcada** (`imagen.py`). Un recuadro del color de cada plato, en la caja que da Qwen3-VL, con su precio, o con el «?» y la pregunta, en `salidas/<nombre del audio>_<nombre de la foto>.jpg`, para que la misma pregunta con varias cartas no se pise. Un plato sin caja válida sale en la voz y en el registro, pero no se pinta. `imagen.py` no sabe nada de cartas, así que lo pueden usar las demás funcionalidades.
+**8. La foto marcada** (`imagen.py`). Un recuadro del color de cada plato, en la caja que da Qwen3-VL, con su número y su precio, o solo con «?» si es gris (la pregunta para el camarero va en la tarjeta de la respuesta, porque en la foto los rótulos largos se amontonaban), en `salidas/<nombre del audio>_<nombre de la foto>.jpg`, para que la misma pregunta con varias cartas no se pise. Un plato sin caja válida sale en la voz y en el registro, pero no se pinta. `imagen.py` no sabe nada de cartas, así que lo pueden usar las demás funcionalidades.
 
-**En el notebook, en dos partes** (`ejemplos/carta.json`). En «Cómo funciona», `carta_preparada.png`, una carta de prueba que hicimos nosotros para que salgan los cuatro colores, con Lucía y con Tom. Lleva la lista de números de cada plato y la leyenda al pie, y se dibuja con `scripts/hacer_carta_preparada.py`. Debajo de cada ejemplo, `ver_ejemplo` compara plato a plato el color que sale con el esperado (✓ o ✗), en orden, porque el modelo puede escribir el nombre un poco distinto. Antes de los ejemplos se cuenta lo que probamos antes, Qwen 1.5B y la tabla de frases. En «Pruebas con cartas reales de Roma», cuatro cartas de verdad (Rione 13, Da Enzo, Voglia di Pizza y Mama Eat) sin colores esperados, para ver qué hace con cartas que no hemos preparado. Al final, el cartel del metro del criterio 9.
+**9. El plato que eliges** (`plato.py`, cambio `carta-plato`). Al acabar, Unlost pregunta si quieres ver alguno y guarda los verdes con su número (la pregunta pendiente). Si dices «el uno» o «the second one», el código saca el número de lo que oyó Whisper, sin pasar por el clasificador, y **SD 3.5 Medium** dibuja ese plato con su nombre y su descripción, sin los números de alérgenos, y con la franja «Imagen orientativa». La imagen nunca cambia un color ni dice nada de alérgenos. **Por qué SD 3.5.** Se compararon SD-Turbo, SDXL-Turbo y SD 3.5 Medium con los 7 platos de la carta preparada (`cuadernos/comparar_plato.ipynb`, `docs/cuadricula.png`). Es el único que reconoció los 7 y no pintó nada que la carta no dice. Tarda 15 s por imagen frente a menos de 1 s de los Turbo, pero solo se dibuja el plato que eliges. Va sin el codificador T5, que no cabe en la RAM de Colab gratis. **Por qué no una opción más en el clasificador.** «El 3» no significa nada sin la pregunta de antes, y una quinta opción en el modelo de 1,5B lo empeoraría.
 
-**Lo que no hace.** No sabe si un plato lleva un alérgeno cuando la carta no lo dice. No ve que a un plato le falta un número (en Rione 13 a La gialla le faltó el 8, y a Tom le saldría verde). No lee los alérgenos escritos con palabras («contiene glutine»), solo los números, ni una carta que cambie el orden del reglamento. No comprueba el «sí» vegetariano del modelo. No lee la carta en voz alta sin foto y no elige restaurante.
+**En el notebook** (`ejemplos/carta.json`). La carta preparada (`carta_preparada.png`, hecha por nosotros para que salgan los cuatro colores) con Lucía y con Tom, y debajo `ver_ejemplo` compara plato a plato el color que sale con el esperado (✓ o ✗). Después, el plato que eligen («El uno» y «The second one»). Antes de los ejemplos, «Cómo llegamos aquí»: EasyOCR, Qwen 1.5B, 3B y 7B, y el paso a Qwen3-VL, con capturas, y la cuadrícula de los platos. Luego las cartas reales de Roma (Rione 13 con Tom, Da Enzo, Voglia di Pizza y Mama Eat), sin colores esperados, y el cartel del metro del criterio 9. Las medidas: el acierto de colores en la carta preparada (6 de 7) y una tabla por carta con sus platos, colores y tiempo.
+
+**Lo que no hace.** No sabe si un plato lleva un alérgeno cuando la carta no lo dice. No ve que a un plato le falta un número (en Rione 13 a La gialla le faltó el 8, y a Tom le saldría verde). No lee los alérgenos escritos con palabras («contiene glutine»), solo los números, ni una carta que cambie el orden del reglamento. No comprueba el «sí» vegetariano del modelo. A veces coloca la caja de un plato una fila más arriba. No lee la carta en voz alta sin foto y no elige restaurante.
 
 ### ¿Dónde estoy?, pieza a pieza
 
@@ -383,11 +388,13 @@ Es la Historia 3, con 7 criterios, y sustituye al álbum del viaje desde el 08/1
 
 **4. La frase y el mapa.** La frase es una plantilla del idioma, no de cada sitio («Estás en {ciudad}, cerca de {zona}.»), y un test comprueba que `donde.py` no nombra ninguna ciudad ni monumento (criterio 6). El mapa lo pinta `staticmap` con el fondo de OpenStreetMap y los 3 puntos, el primero en rojo y encima. Sale también cuando duda, para que se vea por qué. Si no se puede pintar, la voz sale igual.
 
-**5. El registro** gana un bloque `donde` con los 3 puntos y su probabilidad, la distancia mayor, si dudó y por qué, la ciudad y la zona o por qué no hay nombre, y el mapa o por qué no lo hay (criterio 7).
+**5. Con vídeo** (cambio `donde-video`). Se saca un fotograma por segundo, como mucho 10, y GeoCLIP da el punto más probable de cada uno. El centro es el fotograma que tiene más puntos a 25 km o menos. Si coinciden **más de la mitad**, Unlost habla de ese centro. Si no, duda. No se hace la media de los puntos, porque entre dos ciudades lejanas caería en el mar.
 
-**En el notebook** (`ejemplos/donde.json`). Seis fotos, cada una con su autor y su licencia. El Panteón, Trevi y el Vicolo del Cedro (un callejón de Trastevere, el criterio 4) con Lucía, el tranvía 28 en Alfama con Tom, y dos fotos nuestras que no están en internet, una azotea de Callao en Madrid y la ladera de Tâmpa en Brașov. Desde el 12/12, también el castillo de San Fernando (Alicante) con una foto y con un giro en vídeo desde el mismo sitio, cortado en dos mitades (pinos y cielo, y la ciudad y el mar), para comparar. `ver_ejemplo` enseña la foto, el mapa y a cuántos km del sitio real cae el punto. Las coordenadas reales solo las usa el cuaderno, Unlost no las conoce.
+**6. El registro** gana un bloque `donde` con los 3 puntos y su probabilidad, la distancia mayor, si dudó y por qué, la ciudad y la zona o por qué no hay nombre, y el mapa o por qué no lo hay (criterio 7).
 
-**Lo que no hace** (los límites del cuaderno, criterio 5). Acierta la zona y no la calle. Con un sitio genérico se pierde, y si los 3 puntos caen juntos en otro sitio lo dice sin dudar, porque la regla de los 25 km no puede cazar un error seguro. Las fotos famosas pueden estar en el entrenamiento de GeoCLIP, y acertarlas puede ser memoria, por eso están las dos nuestras.
+**En el notebook** (`ejemplos/donde.json`). Siete fotos y dos vídeos, cada uno con su autor y su licencia. El Panteón, Trevi y el Vicolo del Cedro (un callejón de Trastevere, el criterio 4) con Lucía, el tranvía 28 en Alfama con Tom, y tres sitios nuestros que no están en internet: una azotea de Callao en Madrid, la ladera de Tâmpa en Brașov y el castillo de San Fernando (Alicante), con una foto y con un giro en vídeo desde el mismo sitio cortado en dos mitades (pinos y cielo, y la ciudad y el mar). `ver_ejemplo` enseña la foto, el mapa y a cuántos km del sitio real cae el punto. Las coordenadas reales solo las usa el cuaderno, Unlost no las conoce. Las medidas: el error en km de cada foto y cuántas aciertan, dudan o fallan (Panteón 0,6 km, Callao 0,2, castillo 1,0, Vicolo 0,3, Trevi 2,2; Brașov cae en Lecco sin dudar).
+
+**Lo que no hace** (los límites del cuaderno, criterio 5). Acierta la zona y no la calle. Con un sitio genérico se pierde, y si los 3 puntos caen juntos en otro sitio lo dice sin dudar, porque la regla de los 25 km no puede cazar un error seguro. Las fotos famosas pueden estar en el entrenamiento de GeoCLIP, y acertarlas puede ser memoria, por eso están las nuestras. Los vídeos dudan: con fotogramas pequeños y movidos, GeoCLIP salta de una costa del Mediterráneo a otra, y tres vídeos más del centro de Alicante también dudaron (14/12). Dudar es el fallo seguro.
 
 ### El control de seguridad, pieza a pieza
 
@@ -412,22 +419,22 @@ Los criterios están en `openspec/specs/control/`. Las piezas son `owl.py` y `ve
 
 **5. Lo que dice.** Frases fijas de `FRASES_CONTROL` en español y en inglés, cada objeto nombrado una vez con su peor estado, y el aviso de los líquidos si hay una botella. La foto se endereza (las del móvil salían tumbadas) y se marca en `salidas/`.
 
-**En el notebook** (`ejemplos/control.json`). Tres fotos de una bandeja nuestra. Antes nombra los 7 objetos, sin las llaves dice «Te faltan las llaves y el mando del coche» y con todo, «Lo tienes todo».
+**En el notebook** (`ejemplos/control.json`). Dos parejas de fotos de una bandeja nuestra, lado a lado y con la tabla de parecidos (lo esperado frente a lo que sale en cada objeto). Pareja 1: antes nombra los 7 objetos y después dice «Te faltan las llaves y el mando del coche». Pareja 2: «Lo tienes todo», con las llaves y el mando justos (0,53 y 0,51).
 
 **Lo que no hace.** Los umbrales salen de una sola bandeja. No sabe cuál de dos objetos iguales ha vuelto. Solo reconoce los objetos de su lista.
 
 ---
 
-## 6. Dónde estamos (10/12)
+## 6. Dónde estamos (14/12)
 
 | | Estado |
 |---|---|
-| Base (perfil, decisión, mensajes, registro, notebook) | ✅ Hecha, con tests y probada en Colab |
-| El clasificador | ✅ Sin la cinta desde `quitar-cinta`, probado en Colab el 12/12 con `cuadernos/1-base.ipynb`. 7 de 10 criterios y 1 de 5 a ciegas. Con la cinta (08/12) había dado 8 de 9 y 1 de 5 |
-| **La carta sin sustos** | ✅ Con Qwen3-VL, probada en Colab el 09/12. 6 de 7 en la carta preparada, con los Carciofi alla giudia en gris como límite |
-| **¿Dónde estoy?** | ✅ Probada en Colab el 08/12. Acierta la zona en cinco de seis fotos. Brașov cae en Italia sin dudar, como límite |
-| **El control de seguridad** | ✅ Probado en Colab el 09/12. Los cuatro casos (tres fotos) dieron lo esperado. Los umbrales salen de una sola bandeja, como límite |
-| ~~La cinta~~ | ❌ Fuera desde la S3 (10/12). Su rama solo tenía la propuesta de OpenSpec |
+| La base y el clasificador | ✅ Sin la cinta, probada en Colab el 12/12 (7 de 10 criterios y 1 de 5 a ciegas) y en un portátil con GPU con WER, tiempos y matriz (WER 0 %, así que los fallos están en entender y no en oír) |
+| **La carta sin sustos** | ✅ Con Qwen3-VL y el plato con SD 3.5, probada en Colab el 14/12. 6 de 7 en la carta preparada (los Carciofi alla giudia en gris, como límite) y los dos platos elegidos dibujados |
+| **¿Dónde estoy?** | ✅ Probada en Colab el 14/12. Acierta la zona en cinco fotos, de 0,2 a 2,2 km. Brașov cae en Italia sin dudar y los vídeos dudan, como límites |
+| **El control de seguridad** | ✅ Probado en Colab el 14/12. Las dos parejas dan lo esperado. Los umbrales salen de una sola bandeja, como límite |
+| El cuaderno de entrega | ✅ Programado (`cuaderno-final`, 14/12). Falta `evidencias/` y la ejecución definitiva (sección 8) |
+| OpenSpec | Sin cambios abiertos, salvo `cuaderno-final` |
 
 **Límite de la maleta (12/12).** Sin la cinta, el modelo junta la maleta con el control. «¿Ya sale mi maleta?» (c2) sale control con 0,96, «Mira mi maleta» (c6) con 0,77 y libre_3 («Do I have everything in my suitcase?») con 0,99. Sin foto, Unlost solo pide mirar la bandeja. Se queda como límite y la pregunta no se toca, como se decidió al quitar la cinta. «Where am I?» sale duda (donde 0,63), que es el fallo seguro.
 
@@ -467,14 +474,14 @@ Unas dos horas. El objetivo es poder explicar con tus palabras qué hace cada pi
 
 ### Paso 1 · Prepara el entorno (10 min)
 
-Nikolas, primero acepta la invitación al repo en GitHub. Después, los dos igual.
+Primero, acepta la invitación al repo en GitHub si aún no la tienes.
 
 ```bash
-git clone https://github.com/ra-and5/unlost.git   # Rares ya lo tiene en ~/Proyectos/unlost
+git clone https://github.com/ra-and5/unlost.git
 cd unlost
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest -v        # tienen que salir 316 passed (10/12)
+.venv/bin/python -m pytest -v        # tienen que salir 470 passed (14/12)
 git log --oneline                     # la historia del proyecto, una tarea por commit
 ```
 
@@ -493,11 +500,11 @@ Con la sección 5 al lado, en este orden. De cada archivo, contesta tres pregunt
 3. `unlost/voz.py`
 4. `unlost/clasificador.py`, empieza por `decidir` (abajo del todo) y deja `logprobs_llm` para el final
 5. `unlost/asistente.py`, solo `atender`
-6. La carta: `unlost/lectura_carta.py`, `unlost/carta.py`, `unlost/cambio.py` e `unlost/imagen.py`
+6. La carta: `unlost/lectura_carta.py`, `unlost/carta.py`, `unlost/cambio.py`, `unlost/imagen.py` y `unlost/plato.py`
 7. ¿Dónde estoy?: `unlost/donde.py` y `ver_donde` en `asistente.py`
 8. El control: `unlost/owl.py`, `unlost/vectores.py`, `unlost/control.py` y `ver_bandeja` en `asistente.py`
 
-De las funcionalidades, lo que más preguntan es **qué decide el modelo y qué decide el código**. En las tres, el modelo mira (lee la carta, da 3 puntos en el mapa o dice dónde hay objetos) y el código decide (el color, la duda y el estado) con reglas y umbrales. Lo que Unlost dice son frases fijas (`MENSAJES`, `FRASES`, `PREGUNTAS_CAMARERO`, `FRASES_DONDE`, `FRASES_CONTROL`). La única línea que viene del modelo es «típico de…» en la carta.
+De las funcionalidades, lo que más preguntan es **qué decide el modelo y qué decide el código**. En las tres, el modelo mira (lee la carta, da 3 puntos en el mapa o dice dónde hay objetos) y el código decide (el color, la duda y el estado) con reglas y umbrales. Lo que Unlost dice son frases fijas (`MENSAJES`, `FRASES`, `PREGUNTAS_CAMARERO`, `FRASES_DONDE`, `FRASES_CONTROL`, `FRASES_PLATO`). La única línea que viene del modelo es «típico de…» en la carta.
 
 Después, abre `tests/test_asistente.py` y busca el test de cada criterio.
 
@@ -535,8 +542,8 @@ Preguntas que puede hacer el profesor, y la idea de la respuesta.
 
 Es la única lista de preguntas para el profesor. Lo que conteste se apunta el mismo día y se tacha aquí.
 
-1. ~~¿**Cuántos ejemplos** de entrada y salida quiere por funcionalidad, y cuánto código en el notebook final?~~ Una parte principal con unos cuantos ejemplos y, al final, anexos con todo lo probado (S3, 10/12).
-2. ~~¿La «**memoria**» del enunciado es el notebook o un documento aparte?~~ El notebook, con sus anexos (S3, 10/12).
+1. ~~¿**Cuántos ejemplos** de entrada y salida quiere por funcionalidad, y cuánto código en el notebook final?~~ Una parte principal con unos cuantos ejemplos y, al final, anexos con todo lo probado (S3, 10/12). Lo probado va al final, pero dentro de cada parte («Cómo llegamos aquí»), sin anexos (14/12).
+2. ~~¿La «**memoria**» del enunciado es el notebook o un documento aparte?~~ El notebook (S3, 10/12).
 3. ¿Qué espera del **vídeo** para el extra, fotograma a fotograma o seguimiento de objetos? Sin contestar. El vídeo va en ¿dónde estoy?, fotograma a fotograma.
 4. ¿La defensa es el **jueves 17/12**? Moodle fija la entrega el 16/12 a las 23:59. Sin contestar.
 5. ~~¿Le parece mejor usar **Qwen3-VL-4B también para elegir la funcionalidad**?~~ No será exigente con la memoria: que lo probemos si queremos (S3, 10/12). Sin contestar: ¿cómo ve que la seguridad de los alérgenos sea «el código traduce los números con la tabla europea y Unlost pide confirmarlo con el camarero»?
@@ -547,66 +554,59 @@ Lo que diga se apunta en el diario el mismo día.
 
 ---
 
-## 8. Cómo seguir hasta la entrega
+## 8. Lo que queda hasta la entrega
 
 ### Lo que dijo el profesor y cómo lo aplicamos
 
-| Lo que dijo (S3, 10/12) | Qué hacemos | Quién | Dónde |
-|---|---|---|---|
-| Tres funcionalidades muy distintas y bien hechas, mejor que cuatro regulares | **Fuera la cinta.** El clasificador elige entre carta, control, donde o ninguna | Rares | Rama `quitar-cinta` |
-| Casi todo es visión. La carta es un LLM con *prompting*: un modelo pequeño extra, por ejemplo generar la imagen del plato | **La carta dibuja el plato recomendado** con un modelo de difusión pequeño, marcado como «imagen orientativa». Nunca decide nada de alérgenos | Nikolas | Rama `carta-plato` |
-| (Javier, S2) Las notas más altas, para quien tenga vídeo | **¿Dónde estoy? con vídeo:** GeoCLIP a 1 fotograma por segundo y se juntan los puntos. Si los fotogramas no coinciden, duda | Rares | Rama `donde-video` |
-| El notebook: una parte principal y anexos organizados con lo probado y por qué | **Notebook en dos partes.** Arriba, cada funcionalidad (qué hace → ejemplos → límites). Abajo, los anexos (modelos probados, comparaciones y pruebas que salieron mal), con un enlace de ida y vuelta a la celda de cada funcionalidad | Rares | Rama `cuadernos` (hecha el 12/12) |
-| Valora que probemos y decidamos con criterio | Cada rama apunta en `docs/decisiones.md` lo que probó, lo que descartó y por qué. Eso alimenta los anexos | Los dos | Su sección de `decisiones.md` |
-| Defensa: primero la aplicación, después límites y lo probado. Los dos lo saben todo | Cada uno revisa el PR del otro hasta poder explicarlo | Los dos | Sección 7 |
+| Lo que dijo (S3, 10/12) | Qué hicimos | Dónde |
+|---|---|---|
+| Tres funcionalidades muy distintas y bien hechas, mejor que cuatro regulares | **Fuera la cinta.** El clasificador elige entre carta, control, donde o ninguna | ✅ `quitar-cinta` (12/12) |
+| La carta es un LLM con *prompting*: un modelo pequeño extra, por ejemplo generar la imagen del plato | **SD 3.5 Medium dibuja el plato verde que elige el viajero**, como «imagen orientativa». Nunca decide nada de alérgenos | ✅ `carta-plato` (12/12) |
+| (Javier, S2) Las notas más altas, para quien tenga vídeo | **¿Dónde estoy? con vídeo**, fotograma a fotograma. Si no coinciden más de la mitad, duda | ✅ `donde-video` (12/12) |
+| El notebook: una parte principal y anexos organizados con lo probado y por qué | **Una historia por parte**: cómo funciona, cómo llegamos (lo probado y lo descartado, con capturas), ejemplos, medidas y límites. Lo de los anexos va dentro de cada parte, para no saltar de un sitio a otro | ✅ `cuaderno-final` (14/12) |
+| Valora que probemos y decidamos con criterio | Cada decisión, con lo probado y lo descartado, en `docs/decisiones.md` y en «Cómo llegamos aquí» | |
+| Defensa: primero la aplicación, después límites y lo probado. Los dos lo saben todo | Sección 7 | |
 
-### El reparto y el orden
+### El orden
 
-| # | Qué | Quién | Rama | Archivos que toca | Hecho cuando |
-|---|---|---|---|---|---|
-| 0 | Cerrar el PR #4 y borrar la rama `f3-cinta` | Nikolas | — | — | Hoy |
-| 1 | Quitar la cinta del clasificador, de sus ejemplos y de sus mensajes | Rares | `quitar-cinta` | `clasificador.py`, `tests/test_clasificador.py`, `tests/test_asistente.py`, `ejemplos/ejemplos.json`, los textos del clasificador en `exportar_notebook.py`, y lo que cuenta el clasificador en esta guía (§5, §6 y §7) y en el README | c2 y c6 pasan a esperar `ninguna` y salen los dos ejemplos de la cinta de la pregunta. Tests en verde, Colab del clasificador y unida a `main` **antes que las otras dos** |
-| 2a | ¿Dónde estoy? con vídeo | Rares | `donde-video` | `donde.py`, `ver_donde` en `asistente.py`, `scripts/partes/donde.py`, `tests/test_donde.py`, un vídeo en `ejemplos/` | Colab con el vídeo y unida |
-| 2b | La imagen del plato | Nikolas | `carta-plato` | **`plato.py` nuevo**, `tests/test_plato.py`, `ver_carta` en `asistente.py`, `scripts/partes/carta.py` (con lo que instala en `PAQUETES`) | Colab con la carta preparada y unida |
-| 1b | Cuadernos por partes y cuaderno de entrega con anexos | Rares | `cuadernos` (sale de `quitar-cinta`) | `scripts/partes/`, `exportar_notebook.py` y sus tests | Hecha el 12/12. Falta Colab de `1-base`, que sirve también para `quitar-cinta`, y unir las dos **antes que 2a y 2b** |
-| 3 | Repasar el cuaderno de entrega con lo de 2a y 2b, y arreglar los enlaces, que en Colab no saltan dentro del cuaderno | Rares | `cuaderno-final` | Los textos de `scripts/partes/` | Después de unir 2a y 2b |
-| 4 | Ejecución definitiva en Colab, seguimiento final y comprimido | Los dos | — | — | 15/12 |
-| 5 | Entregar en Moodle | Rares | — | — | **16/12 antes de las 23:59** |
-
-2a y 2b van **a la vez**, cada una en su pieza de `scripts/partes/`. Hasta que se una `cuadernos`, Nikolas puede elegir el modelo y escribir `plato.py` con sus tests, sin tocar el exportador. Antes de programar 2b, el primer paso es elegir el modelo de difusión: dos o tres candidatos, comprobando que existen, su licencia, cuánto ocupan y cuánto tardan en la T4. El elegido y los descartados van a `decisiones.md`.
+| # | Qué | Estado |
+|---|---|---|
+| 1 | El cuaderno final programado | ✅ 14/12 (`cuaderno-final`, 470 tests) |
+| 2 | Esta guía y el README al día | ✅ 14/12 |
+| 3 | Unir `cuaderno-final` a `main` | Pendiente |
+| 4 | `evidencias/`: los cuatro cuadernos por partes ejecutados en Colab desde `main`, enlazados en «Para profundizar» | Pendiente |
+| 5 | **Ejecución definitiva** de `entrega/unlost.ipynb` entera en Colab con GPU, desde `main`: el tiempo, los enlaces y que las salidas se vean bien | 15/12 |
+| 6 | Subir el seguimiento S3, que va atrasado | Pendiente |
+| 7 | Repo público, comprobando antes que no hay otra app que se llame Unlost | Antes de entregar |
+| 8 | **El comprimido** (el `.ipynb` ejecutado, los ejemplos de entrada y salida y el seguimiento final) y entregarlo en Moodle | **16/12 antes de las 23:59** |
+| 9 | La defensa | 17/12, por confirmar |
 
 ### Cómo es el cuaderno de entrega
 
-El profesor lo usará para ver qué hicimos y para corregir. La parte principal enseña que funciona y cómo resolvimos los problemas, sin todo el detalle. Los anexos son para profundizar en lo que quiera. Como en Colab el código tiene que ir arriba para que lo de abajo funcione, empieza con un índice con enlaces. Lo monta `scripts/exportar_notebook.py` con las piezas de `scripts/partes/` (decidido el 12/12: los anexos van dentro, y se entrega un solo cuaderno).
+El profesor lo usará para ver qué hicimos y para corregir. Como en Colab el código tiene que ir arriba para que lo de abajo funcione, empieza con un índice con enlaces. Lo monta `scripts/exportar_notebook.py` con las piezas de `scripts/partes/`. Nada sin dato: lo que no se midió no sale.
 
 | Parte | Qué lleva | Dónde se escribe |
 |---|---|---|
-| **Portada** | Qué es Unlost, Lucía y Tom, cómo leerlo y un **índice con enlaces** a cada parte y a cada anexo | `general.py` |
+| **Portada** | El diagrama del proyecto, qué es Unlost, Lucía y Tom, la historia (de la idea a la entrega) y el índice | `general.py` |
 | **Preparación** | Instalar, pedir los archivos que falten y la función que enseña cada ejemplo | `comun.py` |
-| **El código** | Los `.py`, uno por celda, con su docstring | `comun.py` |
-| **La base** | 5 audios: carta (Lucía y Tom), control, dónde y el tiempo de mañana, que es «ninguna». La maleta (c2 y c6), como límite en el anexo A | `base.py` |
-| **La carta** | La preparada con Lucía y con Tom y Rione 13 con Lucía. Falta la imagen del plato (2b) | `carta.py` |
-| **¿Dónde estoy?** | Callao y Brașov como límite, las dos fotos nuestras. Falta el vídeo (2a) | `donde.py` |
-| **El control** | Antes del escáner y sin las llaves | `control.py` |
+| **El código** | Los `.py`, uno por celda y plegados | `comun.py` |
+| **La base** | Los audios de los criterios y la prueba a ciegas. Medidas: WER, latencia y matriz de confusión de los 15 audios | `base.py` |
+| **La carta** | La preparada con Lucía y con Tom, el plato elegido, las cartas reales y el cartel. Medidas: acierto de colores y una tabla por carta | `carta.py` |
+| **¿Dónde estoy?** | Las siete fotos y las dos mitades del vídeo. Medidas: error en km y cuántas aciertan, dudan o fallan | `donde.py` |
+| **El control** | Las dos parejas, lado a lado. Medidas: lo esperado frente a lo que sale en cada objeto | `control.py` |
 | **En resumen** | Qué hace el modelo y qué decide el código en cada parte, y que lo que dice Unlost son frases nuestras | `general.py` |
-| **Anexos** | A. La base a fondo (los demás criterios y la prueba a ciegas) · B. La carta a fondo (Qwen 1.5B, la comparación con 3B y 7B, el paso a Qwen3-VL, las demás cartas reales y el cartel) · C. ¿Dónde estoy? a fondo (las demás fotos y los límites) · D. El control a fondo (la bandeja con todo y los límites) · E. La T4, memoria y tiempos · F. Cómo trabajamos. Cada anexo lleva **↩ volver** | La pieza de cada parte, y E y F en `general.py` |
+| **Para profundizar** | La T4, memoria y tiempos, cómo trabajamos y los cuadernos ejecutados de `evidencias/` | `general.py` |
 
-Cada parte principal acaba con «Problemas y cómo los resolvimos» (tres puntos), sus límites en una línea y **→ Anexo**. No se escribe nada sin dato: lo que no se midió (por ejemplo, Whisper base frente a small) no sale.
+### Cómo trabajamos con git
 
-### Cómo trabajar a la vez sin pisarnos
-
-1. **Cada cosa en su rama, nacida de `main` al día.** Antes de crearla, `git switch main && git pull`.
-2. **Solo tocas los archivos de tu fila** del reparto. Si necesitas cambiar otro, avisa antes en el chat.
-3. **`asistente.py` se toca solo en tu función** (`ver_donde` o `ver_carta`), sin reordenar ni reformatear nada más. **Lo del cuaderno, solo en tu pieza** (`scripts/partes/donde.py` o `scripts/partes/carta.py`). `exportar_notebook.py`, `comun.py` y `general.py` no se tocan en 2a ni en 2b. Así git une los dos cambios solo.
-4. **Lo nuevo va en un archivo nuevo** siempre que se pueda (`plato.py`), y `asistente.py` solo lo llama.
-5. **`decisiones.md`: cada uno escribe solo en la sección de su rama**, que ya está creada al final. Nadie añade filas al final del archivo.
-6. **Esta guía y el README los actualiza Rares.** Nikolas pone lo suyo en la descripción de su PR y Rares lo pasa aquí.
-7. **Antes de abrir el PR**, trae `main` (`git fetch && git merge origin/main`), pasa los tests y prueba en Colab. **Nada a `main` sin Colab**, y el PR lo revisa el otro.
-8. **Una tarea, un test, un commit**, con OpenSpec como hasta ahora (`openspec/changes/<rama>/`).
+1. **Una sola rama de trabajo a la vez** (13/12). Sale de `main` al día (`git switch main && git pull`), lleva su PR y se une antes de abrir otra. Las ramas unidas se borran, también en GitHub.
+2. **Antes de unir**, trae `main`, pasa los tests y prueba en Colab. **Nada a `main` sin Colab.**
+3. **Una tarea, un test, un commit**, con OpenSpec (`openspec/changes/<cambio>/`).
+4. **Esta guía y el README se ponen al día con cada PR.**
 
 ### Cómo probar en Colab
 
-**Se prueba el cuaderno de tu parte, no el de entrega.** Se abre desde GitHub (Abrir cuaderno → GitHub → `ra-and5/unlost` → la rama que toque → `cuadernos/1-base.ipynb`, `2-carta`, `3-donde` o `4-control`), se pone la GPU T4 (la base va también con CPU), **Ejecutar todo** y, cuando lo pida, se entra en la carpeta de `ejemplos/` que dice (la de su mismo nombre), Ctrl+A y Abrir. Así solo se cargan los modelos de esa parte y se gasta poco cupo. El cuaderno de entrega se ejecuta entero solo el 15/12. Si algo falla, se arregla en el `.py`, con su test, y se vuelve a generar el notebook. **Nunca** se arregla en Colab. Ojo al cupo de GPU: una vuelta por rama, no más.
+**Se prueba el cuaderno de la parte que cambia, no el de entrega.** Se abre desde GitHub (Abrir cuaderno → GitHub → `ra-and5/unlost` → `main` → `cuadernos/1-base.ipynb`, `2-carta`, `3-donde` o `4-control`), se pone la GPU T4 (la base va también con CPU), **Ejecutar todo** y, cuando lo pida, se entra en la carpeta de `ejemplos/` que dice (la de su mismo nombre), Ctrl+A y Abrir. La carta pide antes el acceso al secreto `HF_TOKEN` (para SD 3.5), y hay que darlo al principio. El cuaderno de entrega se ejecuta entero una sola vez, en la ejecución definitiva. Si algo falla, se arregla en el `.py`, con su test, y se vuelve a generar el notebook. **Nunca** se arregla en Colab.
 
 ### Cada funcionalidad, el mismo ciclo
 
@@ -615,16 +615,6 @@ Cada parte principal acaba con «Problemas y cómo los resolvimos» (tres puntos
 3. **Una tarea cada vez**, con su test y su commit.
 4. **Probar en Colab** con fotos, vídeos y audios de verdad.
 5. **Archivar** el cambio y resumir las decisiones en `decisiones.md`.
-
-### Lo que queda hasta la entrega
-
-| Días | Qué |
-|---|---|
-| 10/12 | Cerrar el PR #4 (Nikolas), `quitar-cinta` (Rares), elegir el modelo de difusión y subir el **seguimiento S3** |
-| 11/12 a 13/12 | `donde-video` (Rares) y `carta-plato` (Nikolas) a la vez, cada una unida tras su Colab |
-| 13/12 a 14/12 | `cuaderno-final`: repasar los textos del cuaderno de entrega con el vídeo y la imagen del plato |
-| 15/12 | Ejecución definitiva en Colab, **montar el comprimido** (notebook, ejemplos de entrada y salida y seguimiento final) y ensayar la defensa |
-| 16/12 | **Entregar** en Moodle antes de las 23:59 |
 
 ### Reglas que no se saltan
 

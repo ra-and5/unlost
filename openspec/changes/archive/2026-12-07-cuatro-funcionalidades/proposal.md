@@ -39,4 +39,4 @@ Ninguna.
 
 ## Impact
 
-`unlost/clasificador.py`, `unlost/asistente.py`, `unlost/voz.py`, `unlost/perfil.py` (comentarios), `scripts/exportar_notebook.py`, `ejemplos/ejemplos.json`, `ejemplos/libres.json`, sus tests, el README y la guía. Nikolas y Rares abren sus ramas desde `main` después de este cambio.
+`unlost/clasificador.py`, `unlost/asistente.py`, `unlost/voz.py`, `unlost/perfil.py` (comentarios), `scripts/exportar_notebook.py`, `ejemplos/ejemplos.json`, `ejemplos/libres.json`, sus tests, el README y la guía. Las ramas de cada funcionalidad salen de `main` después de este cambio.

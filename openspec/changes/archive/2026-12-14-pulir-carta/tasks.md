@@ -14,4 +14,4 @@
 
 ## 3. Comprobación a mano (la marca el autor)
 
-- [ ] 3.1 `cuadernos/2-carta.ipynb` entero en Colab con GPU, y lo que salga de Da Enzo apuntado en `docs/decisiones.md`.
+- [x] 3.1 `cuadernos/2-carta.ipynb` entero en Colab con GPU, y lo que salga de Da Enzo apuntado en `docs/decisiones.md`.

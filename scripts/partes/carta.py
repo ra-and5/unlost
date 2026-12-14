@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from partes.comun import NOMBRES, ancla, celda_codigo, celda_markdown, llamada_ver_ejemplo, nombre_en_ejemplos
+from partes.comun import NOMBRES, celda_codigo, celda_markdown, enlace, llamada_ver_ejemplo, nombre_en_ejemplos
 
 TITULO = "La carta sin sustos"
 ANCLA = "carta"
@@ -194,10 +194,10 @@ def es_principal(real: dict) -> bool:
     return (real["restaurante"], real["perfil"]) == REAL_PRINCIPAL
 
 
-def celdas_de_la_real(real: dict) -> list[dict]:
+def celdas_de_la_real(real: dict, linea: str = "") -> list[dict]:
     return [
-        celda_markdown(f"#### {real['restaurante']} · {NOMBRES[real['perfil']]}"),
-        celda_codigo(llamada_ver_ejemplo(real["audio"], real["perfil"], "carta", real["imagen"])),
+        celda_markdown(f"#### {real['restaurante']} · {NOMBRES[real['perfil']]}" + (f"\n\n{linea}" if linea else "")),
+        celda_codigo(llamada_ver_ejemplo(real["audio"], real["perfil"], "carta", real["imagen"], sitio=real["restaurante"])),
     ]
 
 
@@ -215,8 +215,7 @@ def celdas_del_plato(c: dict, perfil: str) -> list[dict]:
 def principal(raiz: Path) -> list[dict]:
     c = carta(raiz)
     celdas = [celda_markdown(
-        ancla(ANCLA) + f"## {TITULO}\n\n" + COMO_FUNCIONA + "\n\n" + tabla_de_colores(c["como_funciona"])
-        + "\n\n" + CONTRASTE)]
+        f"## {TITULO}\n\n" + COMO_FUNCIONA + "\n\n" + tabla_de_colores(c["como_funciona"]) + "\n\n" + CONTRASTE, id=ANCLA)]
     for ejemplo in c["como_funciona"]:
         celdas.append(celda_markdown(f"#### {NOMBRES[ejemplo['perfil']]} dice «{ejemplo['frase']}»"))
         celdas.append(celda_codigo(llamada_ver_ejemplo(
@@ -227,8 +226,8 @@ def principal(raiz: Path) -> list[dict]:
         if es_principal(real):
             celdas += celdas_de_la_real(real)
     celdas.append(celda_markdown(
-        PROBLEMAS + f"\n\n[→ Anexo {ANEXO}. La carta a fondo](#anexo-{ANEXO.lower()}), con los modelos que "
-        "probamos, las demás cartas reales, los tiempos y un cartel que no es una carta"))
+        PROBLEMAS + "\n\n" + enlace(f"→ Anexo {ANEXO}. La carta a fondo", f"anexo-{ANEXO.lower()}") + ", con los "
+        "modelos que probamos, las demás cartas reales, los tiempos y un cartel que no es una carta"))
     return celdas
 
 
@@ -236,7 +235,8 @@ def a_fondo(raiz: Path) -> list[dict]:
     c = carta(raiz)
     celdas = [
         celda_markdown(
-            ancla(f"anexo-{ANEXO.lower()}") + f"## Anexo {ANEXO}. La carta a fondo\n\n[↩ volver a la carta](#{ANCLA})\n\n" + LINEA_DE_TIEMPO),
+            f"## Anexo {ANEXO}. La carta a fondo\n\n" + enlace("↩ volver a la carta", ANCLA) + "\n\n" + LINEA_DE_TIEMPO,
+            id=f"anexo-{ANEXO.lower()}"),
         celda_markdown(INTENTO_QWEN),
         celda_markdown(COMPARACION_EN_LA_ENTREGA),
         celda_markdown(LECTURA_CON_QWEN_VL),
@@ -254,4 +254,137 @@ def a_fondo(raiz: Path) -> list[dict]:
         f"{NOMBRES[cartel['perfil']]} dice «{cartel['frase']}» mirando un cartel del metro de Roma. "
         "No es una carta, así que Unlost lo tiene que decir y pedir otra foto, sin inventarse platos."))
     celdas.append(celda_codigo(llamada_ver_ejemplo(cartel["audio"], cartel["perfil"], "carta", cartel["imagen"])))
+    return celdas
+
+
+# El cuaderno de entrega
+
+ENTREGA = Path("docs") / "entrega"
+
+MODELOS = (
+    "| Modelo | Qué entra | Qué sale | Por qué este |\n"
+    "|---|---|---|---|\n"
+    "| Qwen3-VL-4B-Instruct | La foto entera de la carta | Un JSON con cada plato: nombre, precio, números de "
+    "alérgeno, descripción, si es vegetariano y su caja en la foto | Ve la página entera, así que no mezcla columnas "
+    "como el OCR. Solo copia, no decide nada. Ocupa unos 9 GB, así que se carga para cada carta y se suelta al acabar |\n"
+    "| SD 3.5 Medium | El nombre y la descripción del plato verde que pide el viajero | Una imagen del plato, con la "
+    "franja de imagen orientativa | Es IA generativa, como la de la Unidad 7. En nuestra comparación fue el único que "
+    "reconoció los 7 platos sin pintar nada que la carta no dice |\n"
+    "| Qwen2.5-1.5B-Instruct | Los nombres de los platos verdes y la cocina del idioma de la carta | Cuáles son "
+    "típicos de esa cocina | El mismo LLM de la base. Es la única línea de la respuesta que viene de un modelo |\n\n"
+    "La foto marcada es la realidad aumentada de la Unidad 7: Unlost pinta encima de la carta lo que el viajero no "
+    "puede leer. Los precios se pasan a la moneda del perfil con el cambio del día del Banco Central Europeo, y sin "
+    "internet con una tabla fija."
+)
+
+INTRO_ENTREGA = (
+    "## La carta sin sustos\n\n" + COMO_FUNCIONA + "\n\n{colores}\n\n" + CONTRASTE + "\n\n" + MODELOS
+)
+
+COMO_LLEGAMOS = """### Cómo llegamos aquí
+
+| Cuándo | Qué probamos | Qué pasó | Qué decidimos |
+|---|---|---|---|
+| 07/12 | Qwen2.5-1.5B, el LLM de la base, sobre el texto de EasyOCR | Encontraba la frase de alérgeno pero no sabía qué significaba. 1 de 7 platos bien con Lucía y 0 con Tom | Probar modelos mayores |
+| 07/12 | Qwen2.5-3B y Qwen2.5-7B en 4 bits | 3 y 2 de 7 con Lucía y 0 con Tom. El de 7B tardaba 406 s en cargar | Un modelo mayor no arregla la lectura. Las frases las lee el código con una tabla |
+| 07/12 y 08/12 | Una tabla de frases en seis idiomas sobre EasyOCR | Los 7 platos bien con la carta preparada. Con las cartas reales se mezclaban las columnas y salían precios falsos | Un modelo que vea la página entera |
+| 09/12 | Qwen3-VL-4B copia la carta en JSON y el código decide con el reglamento | Rione 13 con sus 56 platos y todos los precios, y los alérgenos bien en 36 de 49 | Lo que hay ahora |
+| 12/12 | SD-Turbo, SDXL-Turbo y SD 3.5 Medium dibujan los 7 platos | Solo SD 3.5 acierta los 7 | Dibuja el plato que pide el viajero |
+
+**Con EasyOCR, la carta preparada salía bien (07/12)**, con los 7 platos y sus colores para Lucía:
+
+![La carta preparada con EasyOCR y la tabla de frases](attachment:0712_preparada_ocr.jpg)
+
+**Pero con una carta de verdad no (07/12).** En Rione 13 el OCR mezclaba las columnas, sacaba precios que no existen (1,70 o 6,71) y casi todo salía gris, con la pregunta para el camarero encima:
+
+![Rione 13 con EasyOCR](attachment:0712_rione13_ocr.jpg)
+
+**Con Qwen3-VL, la misma carta (09/12).** Cada plato en su caja con su precio. A Lucía, que es celíaca, casi todo le sale rojo:
+
+![Rione 13 con Qwen3-VL](attachment:0912_rione13_qwen_vl.jpg)
+
+**Qué modelo dibuja el plato (12/12).** Los tres con los 7 platos de la carta preparada, tal como los leyó Qwen3-VL. SD-Turbo puso algo como marisco en el risotto vegetariano y SDXL-Turbo no reconoció los carciofi alla giudia y puso setas en el risotto. SD 3.5 Medium es más lento, pero solo se dibuja el plato que se pide. Va sin el codificador T5, porque con él se acababa la RAM de Colab.
+
+| Modelo | Carga | Por imagen | Memoria de la GPU |
+|---|---|---|---|
+| SD-Turbo | 18 s | 0,5-1,3 s (3,9 la primera) | 3,2 GB |
+| SDXL-Turbo | 35 s | 0,4-0,5 s | 7,7 GB |
+| SD 3.5 Medium | 59 s | 14-17 s | 7,4 GB |
+
+![Los 7 platos con los tres modelos](attachment:cuadricula.jpg)"""
+
+CAPTURAS = ["0712_preparada_ocr.jpg", "0712_rione13_ocr.jpg", "0912_rione13_qwen_vl.jpg", "cuadricula.jpg"]
+
+EJEMPLOS_ENTREGA = (
+    "### Los ejemplos\n\n"
+    "Primero la carta preparada, con los colores que tienen que salir. Después cuatro cartas reales de Roma, "
+    "hechas en la mesa como las verían las gafas, y un cartel que no es una carta. Debajo de cada carta sale la "
+    "foto marcada y, en la preparada, la comparación plato a plato con lo esperado.\n\n"
+    "Para dibujar el plato, SD 3.5 Medium pide aceptar su licencia en Hugging Face y tener el secreto `HF_TOKEN` en "
+    "Colab con acceso a este cuaderno, dado antes de ejecutar."
+)
+
+# Lo que nos encontramos con cada ejemplo, debajo de su título.
+LINEA_PREPARADA = {
+    "lucia": "En Colab salió 6 de 7. Los Carciofi alla giudia salen grises en vez de verdes, porque Qwen3-VL no lee su "
+             "«(9)». El fallo va hacia el gris, nunca hacia el verde.",
+    "tom": "La misma carta da otros colores. Los Bucatini son verdes para Tom y rojos para Lucía. También 6 de 7, por los "
+           "mismos Carciofi.",
+}
+LINEA_PLATO = {
+    "lucia": "Unlost recuerda los verdes de la carta anterior y dibuja el primero, los Tonnarelli cacio e pepe. Tarda unos "
+             "3 minutos porque carga SD 3.5 por primera vez.",
+    "tom": "Dibuja los Bucatini all'amatriciana, el segundo verde de Tom. Con SD 3.5 ya cargado, menos de un minuto.",
+}
+LINEA_REAL = {
+    "Da Enzo": "Su carta no pone números de alérgeno, así que todo sale gris y Unlost da una pregunta para el camarero "
+               "por plato. En la foto solo va «?», porque con la pregunta entera los rótulos se amontonaban.",
+    "Voglia di Pizza": "Esta carta sí trae la leyenda de alérgenos. Con el OCR, la parmigiana salía no vegetariana por "
+                       "un «Pollo» de otra línea. Ahora un «no vegetariano» solo cuenta si el ingrediente está en el plato.",
+    "Mama Eat": "Otra carta real de Roma. En Colab se leyó en 1 min 18 s.",
+    "Rione 13": "La carta más grande, con 56 platos. Qwen3-VL se corta en los 6.000 tokens y Unlost se queda con los "
+                "platos que llegan enteros. La voz leía 44 platos (11 s de audio), así que ahora dice 3 y cuántos más "
+                "hay en verde en la foto.",
+}
+LINEA_CARTEL = ("No es una carta, así que Unlost lo dice y pide otra foto, sin inventarse platos. Qwen3-VL "
+                "tarda 3 s en verlo.")
+
+MEDIDAS_ENTREGA = (
+    "### Las medidas\n\n"
+    "Con las cartas de arriba ya ejecutadas. Cuántos colores salen como se esperaban en la carta preparada y, en "
+    "cada carta, cuántos platos lee, de qué color y cuánto tarda Qwen3-VL en leerla (sin contar la carga)."
+)
+
+LIMITES_ENTREGA = (
+    "### Límites\n\n" + LIMITES_CARTA.split("\n\n", 1)[1] + "\n\n"
+    "**Límite. La pregunta del plato dura hasta que el viajero pide otra cosa.** Después, decir un número ya no "
+    "dibuja nada y hay que volver a enseñarle la carta."
+)
+
+
+def entrega(raiz: Path) -> list[dict]:
+    c = carta(raiz)
+    celdas = [celda_markdown(INTRO_ENTREGA.replace("{colores}", tabla_de_colores(c["como_funciona"])), id=ANCLA),
+              celda_markdown(COMO_LLEGAMOS, adjuntos=[raiz / ENTREGA / nombre for nombre in CAPTURAS]),
+              celda_markdown(EJEMPLOS_ENTREGA)]
+    for ejemplo in c["como_funciona"]:
+        perfil = ejemplo["perfil"]
+        celdas.append(celda_markdown(
+            f"#### Carta preparada · {NOMBRES[perfil]} dice «{ejemplo['frase']}»\n\n{LINEA_PREPARADA[perfil]}"))
+        celdas.append(celda_codigo(llamada_ver_ejemplo(ejemplo["audio"], perfil, "carta", ejemplo["imagen"],
+                                                       ejemplo["esperado"], sitio="Carta preparada")))
+        for plato in c["plato"]:
+            if plato["perfil"] == perfil:
+                celdas.append(celda_markdown(f"#### Y después {NOMBRES[perfil]} dice «{plato['frase']}»\n\n{LINEA_PLATO[perfil]}"))
+                celdas.append(celda_codigo(llamada_ver_ejemplo(plato["audio"], perfil, "carta")))
+    # Rione 13 sale una vez, con Tom: con Lucía repite carta y tarda 7 minutos más.
+    reales = [r for r in c["cartas_reales"] if not (r["restaurante"] == "Rione 13" and r["perfil"] == "lucia")]
+    reales.sort(key=lambda r: r["restaurante"] == "Rione 13")
+    for real in reales:
+        celdas += celdas_de_la_real(real, LINEA_REAL[real["restaurante"]])
+    cartel = c["cartel"]
+    celdas.append(celda_markdown(f"#### Un cartel del metro · {NOMBRES[cartel['perfil']]} dice «{cartel['frase']}»\n\n{LINEA_CARTEL}"))
+    celdas.append(celda_codigo(llamada_ver_ejemplo(cartel["audio"], cartel["perfil"], "carta", cartel["imagen"],
+                                                   sitio="Cartel del metro")))
+    celdas += [celda_markdown(MEDIDAS_ENTREGA), celda_codigo(f"ver_colores({CARPETA!r})"), celda_markdown(LIMITES_ENTREGA)]
     return celdas

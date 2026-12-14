@@ -4,7 +4,7 @@
 
 Como viajero que no conoce la ciudad, quiero hacerle una foto a lo que tengo delante y preguntar «¿Dónde estoy?» para saber en qué zona estoy y verlo en un mapa, sin depender del GPS. Lo dice el modelo mirando la foto.
 
-Es la segunda funcionalidad de Rares (Historia 3) y sustituye al álbum del viaje. El reto técnico es que la posición sale solo de la imagen, con GeoCLIP, y que Unlost tiene que saber cuándo no se fía de lo que el modelo dice. Probado en local el 08/12 con GeoCLIP 1.3.0, acertó la zona del Panteón, Trevi y el tranvía 28 en Lisboa (de 0,6 a 2,2 km).
+Es la segunda funcionalidad (Historia 3) y sustituye al álbum del viaje. El reto técnico es que la posición sale solo de la imagen, con GeoCLIP, y que Unlost tiene que saber cuándo no se fía de lo que el modelo dice. Probado en local el 08/12 con GeoCLIP 1.3.0, acertó la zona del Panteón, Trevi y el tranvía 28 en Lisboa (de 0,6 a 2,2 km).
 
 ## What Changes
 

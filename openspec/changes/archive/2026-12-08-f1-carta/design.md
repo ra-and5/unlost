@@ -43,7 +43,7 @@ Ver proposal.md, «Why». La base y el cambio común ya están archivados. `aten
 
 ## Migration Plan
 
-Se hace en la rama `f1-carta`, con los tests en verde en cada commit, y se une a `main` con un PR que revisa Nikolas. Después se regenera el notebook y se prueba en Colab con las fotos de la demo.
+Se hace en la rama `f1-carta`, con los tests en verde en cada commit, y se une a `main` con un PR revisado. Después se regenera el notebook y se prueba en Colab con las fotos de la demo.
 
 ## Supuestos (aceptados por el autor el 07/12 de forma provisional)
 

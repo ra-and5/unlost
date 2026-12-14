@@ -86,3 +86,47 @@ El cuaderno de la base SHALL explicar en su parte principal qué paso de un asis
 #### Scenario: Solo la base
 - **WHEN** el notebook ya ha ejecutado ejemplos de otras partes
 - **THEN** las medidas de la base no los cuentan
+
+### Requirement: La carta pulida
+La parte principal del cuaderno de la carta SHALL llevar la carta preparada con Lucía y con Tom, cada una seguida de su plato, una línea que explique por qué a cada uno le sale un color distinto con la misma carta, la carta real de Da Enzo con Lucía y el límite de la pregunta pendiente. El anexo B SHALL empezar con una línea de tiempo de cómo se llegó a Qwen3-VL y llevar las demás cartas reales, Rione 13 incluida.
+
+#### Scenario: La carta real de la principal
+- **WHEN** se genera el cuaderno de la carta
+- **THEN** la última carta de la parte principal es Da Enzo con Lucía, y Rione 13 sale en el anexo
+
+#### Scenario: Un verde sin precio
+- **WHEN** un plato verde de la carta no tiene precio
+- **THEN** su rótulo en la foto es solo su número, sin «·»
+
+#### Scenario: Un gris en la foto
+- **WHEN** un plato de la carta sale gris
+- **THEN** su rótulo en la foto es «?», y la tarjeta del ejemplo enseña la pregunta para el camarero
+
+#### Scenario: El permiso del token
+- **WHEN** se abre el cuaderno de la carta
+- **THEN** la primera celda de código pide el secreto `HF_TOKEN`, antes de instalar nada
+
+### Requirement: La voz de la carta, corta
+La voz de la carta SHALL decir como mucho 3 platos verdes, con su porqué, y MUST contar los demás en lugar de nombrarlos.
+
+#### Scenario: Muchos verdes
+- **WHEN** una carta tiene 44 platos verdes
+- **THEN** la voz dice 3 y «Hay 41 más en verde en la foto»
+
+### Requirement: ¿Dónde estoy? pulido
+La parte principal de ¿Dónde estoy? SHALL empezar por el Panteón, seguir con las fotos nuestras de Callao y Brașov y terminar con el castillo de San Fernando en foto y en vídeo. La regla del vídeo SHALL ir en el anexo C, y la intro MUST enlazarla en lugar de explicarla.
+
+#### Scenario: El primer ejemplo
+- **WHEN** se genera el cuaderno de ¿Dónde estoy?
+- **THEN** el primer ejemplo de la parte principal es el Panteón, y la regla del vídeo solo sale en el anexo C
+
+### Requirement: El control pulido
+La parte principal del control SHALL llevar las dos parejas de fotos, la de sin las llaves y la de con todo. La foto de antes de cada pareja SHALL borrar la bandeja que quedara de otra ejecución, sin una celda aparte. En la foto de después, la tarjeta SHALL enseñar la foto de antes marcada al lado de la de después y una tabla con cada objeto, su parecido y su color.
+
+#### Scenario: Las dos parejas
+- **WHEN** se genera el cuaderno del control
+- **THEN** la parte principal tiene cuatro ejemplos, sin ninguna celda `borrar_bandeja`, y el anexo D solo los límites
+
+#### Scenario: La foto de después
+- **WHEN** se ejecuta el ejemplo de la foto de después
+- **THEN** se ven la foto de antes marcada y la de después en la misma fila, y la tabla objeto → parecido → color

@@ -27,7 +27,7 @@ Cuando el viajero pide la carta y hay una foto de una carta, el sistema SHALL ma
 #### Scenario: 4. Gris, no se sabe
 - **GIVEN** que soy Lucía y miro la misma carta
 - **WHEN** «Tagliatelle ai funghi» no dice nada sobre el gluten
-- **THEN** sale ⚪ gris con «?», y debajo aparece la pregunta para el camarero en el idioma de la carta («Questo piatto contiene glutine?»), sin adivinar si lleva gluten
+- **THEN** sale ⚪ gris con «?» en la foto, y la pregunta para el camarero en el idioma de la carta («Questo piatto contiene glutine?») va en la tarjeta del cuaderno y en el registro, sin adivinar si lleva gluten
 
 ### Requirement: Los colores salen solo de la carta
 Los alérgenos de cada plato MUST salir solo de los números que pone la carta, y la dieta solo de un ingrediente que la carta escribe en el plato, nunca de lo que el modelo sepa del plato.
@@ -38,7 +38,7 @@ Los alérgenos de cada plato MUST salir solo de los números que pone la carta, 
 - **THEN** el plato sale ⚪ gris, porque solo cuenta lo que pone la carta
 
 ### Requirement: Foto marcada
-El sistema SHALL guardar la foto de la carta con un recuadro del color de cada plato, en la caja que da el modelo de visión, y el «?» y la pregunta para el camarero en los grises, en `salidas/` con el nombre del audio de la petición y el de la foto, para que la misma pregunta con varias cartas no se pise. Un plato sin caja válida MUST decirse y registrarse igual, sin recuadro.
+El sistema SHALL guardar la foto de la carta con un recuadro del color de cada plato, en la caja que da el modelo de visión, con el número y el precio en los verdes y solo «?» en los grises (con la pregunta entera los rótulos se amontonaban; la pregunta va en la tarjeta y en el registro), en `salidas/` con el nombre del audio de la petición y el de la foto, para que la misma pregunta con varias cartas no se pise. Un plato sin caja válida MUST decirse y registrarse igual, sin recuadro.
 
 #### Scenario: Foto marcada en salidas
 - **WHEN** Unlost responde a `c11_que_puedo_pedir.wav` con la foto `carta_preparada.png`
@@ -63,12 +63,17 @@ El sistema SHALL mostrar el precio de cada plato convertido a la moneda del perf
 - **THEN** usa el cambio fijo del código, sigue funcionando y el registro apunta que el cambio salió del código («fijo») y su fecha
 
 ### Requirement: Recomendación hablada
-El sistema SHALL contestar por voz, en el idioma del perfil, diciendo todos los platos verdes de la carta, primero los típicos de la cocina del país del idioma de la carta, y por qué le va bien al viajero a cada uno. El modelo de lenguaje MUST solo decir qué platos son típicos. Todo lo que se dice, también «típico de Italia», MUST escribirlo el código con lo que pone la carta y el perfil.
+El sistema SHALL contestar por voz, en el idioma del perfil, diciendo como mucho 3 platos verdes, primero los típicos de la cocina del país del idioma de la carta, y por qué le va bien al viajero a cada uno. Si hay más verdes, MUST contarlos sin leerlos («Hay 41 más en verde en la foto»): con Rione 13 la voz leía 44 platos. El modelo de lenguaje MUST solo decir qué platos son típicos. Todo lo que se dice, también «típico de Italia», MUST escribirlo el código con lo que pone la carta y el perfil.
 
 #### Scenario: 7. Recomendación hablada
 - **GIVEN** que soy Lucía y la carta, en italiano, tiene un cacio e pepe verde
 - **WHEN** Unlost contesta
 - **THEN** me dice «Te recomiendo Cacio e pepe, típico de Italia: es vegetariano y no lleva gluten según la carta, y cuesta 12 €», y si soy Tom, «a typical Italian dish», aunque mi destino sea Lisboa
+
+#### Scenario: 7b. Más de 3 verdes
+- **GIVEN** que soy Tom y la carta de Rione 13 tiene 44 platos verdes para mí
+- **WHEN** Unlost contesta
+- **THEN** me dice 3 y después «There are 41 more in green in the photo»
 
 #### Scenario: 8. La recomendación no habla de ingredientes
 - **WHEN** el modelo de lenguaje responde qué platos son típicos, aunque añada algo como «tonnarellis italianos con queso y pimienta»

@@ -71,17 +71,18 @@ def test_solo_donde_instala_geoclip_y_staticmap_y_solo_la_carta_diffusers():
 
 
 @pytest.mark.parametrize("pieza", PIEZAS)
-def test_la_parte_principal_empieza_con_su_ancla_y_enlaza_al_anexo(pieza):
-    principal = textos(pieza.principal(RAIZ))
-    assert principal[0].startswith(comun.ancla(pieza.ANCLA))
-    assert f"(#anexo-{pieza.ANEXO.lower()})" in principal[-1]
+def test_la_parte_principal_empieza_con_su_id_y_enlaza_al_anexo(pieza):
+    celdas = pieza.principal(RAIZ)
+    assert celdas[0]["metadata"]["id"] == pieza.ANCLA
+    assert f"(#scrollTo=anexo-{pieza.ANEXO.lower()})" in textos(celdas)[-1]
 
 
 @pytest.mark.parametrize("pieza", PIEZAS)
-def test_el_anexo_empieza_con_su_ancla_y_vuelve_a_la_parte(pieza):
-    anexo = textos(pieza.a_fondo(RAIZ))
-    assert anexo[0].startswith(comun.ancla(f"anexo-{pieza.ANEXO.lower()}") + f"## Anexo {pieza.ANEXO}.")
-    assert f"(#{pieza.ANCLA})" in anexo[0]
+def test_el_anexo_empieza_con_su_id_y_vuelve_a_la_parte(pieza):
+    celdas = pieza.a_fondo(RAIZ)
+    assert celdas[0]["metadata"]["id"] == f"anexo-{pieza.ANEXO.lower()}"
+    assert textos(celdas)[0].startswith(f"## Anexo {pieza.ANEXO}.")
+    assert f"(#scrollTo={pieza.ANCLA})" in textos(celdas)[0]
 
 
 @pytest.mark.parametrize("pieza", PIEZAS)
@@ -184,7 +185,7 @@ def primera_celda_de_codigo(pieza, numero: int) -> str:
     import exportar_notebook
 
     celdas = exportar_notebook.construir_cuaderno(pieza, numero, RAIZ)["cells"]
-    return next(t for c, t in zip(celdas, textos(celdas)) if c["cell_type"] == "code")
+    return next(comun.sin_titulo(t) for c, t in zip(celdas, textos(celdas)) if c["cell_type"] == "code")
 
 
 def test_el_cuaderno_de_la_carta_pide_el_token_antes_que_nada():
@@ -197,4 +198,74 @@ def test_donde_empieza_por_el_panteon_y_la_regla_del_video_va_al_anexo():
     principal = "\n".join(textos(donde.principal(RAIZ)))
     anexo = "\n".join(textos(donde.a_fondo(RAIZ)))
     assert donde.REGLA_VIDEO in anexo and donde.REGLA_VIDEO not in principal
-    assert "#anexo-c" in donde.DONDE_INTRO
+    assert "#scrollTo=anexo-c" in donde.DONDE_INTRO
+
+
+# La versión de entrega de cada pieza
+
+def titulos(celdas):
+    return [t.splitlines()[0] for t in textos(celdas)]
+
+
+@pytest.mark.parametrize("pieza", PIEZAS)
+def test_cada_parte_de_la_entrega_cuenta_la_historia_en_orden(pieza):
+    # Cómo funciona con sus modelos → cómo llegamos → los ejemplos → las medidas → los límites.
+    celdas = pieza.entrega(RAIZ)
+    assert celdas[0]["metadata"]["id"] == pieza.ANCLA
+    assert "| Modelo | Qué entra | Qué sale | Por qué este |" in textos(celdas)[0]
+    orden = [next(i for i, t in enumerate(titulos(celdas)) if t.startswith(marca))
+             for marca in ("### Cómo llegamos aquí", "### Los ejemplos", "### Las medidas", "### Límites")]
+    assert orden == sorted(orden)
+    assert titulos(celdas)[-1] == "### Límites"
+    assert not any("Anexo" in t for t in textos(celdas))
+
+
+@pytest.mark.parametrize("pieza", PIEZAS)
+def test_cada_ejemplo_de_la_entrega_dice_lo_que_nos_encontramos(pieza):
+    celdas = pieza.entrega(RAIZ)
+    for i, c in enumerate(celdas):
+        if c["cell_type"] == "code" and "".join(c["source"]).startswith("ver_ejemplo("):
+            titulo = textos(celdas)[i - 1]
+            assert titulo.startswith("#### ")
+            assert len(titulo.split("\n\n")) >= 2 and titulo.split("\n\n")[-1].strip(), titulo
+
+
+def test_la_entrega_de_la_base_lleva_cinco_tarjetas_y_mide_las_otras_diez():
+    celdas = base.entrega(RAIZ)
+    assert len(ejemplos_de(celdas)) == 5
+    (medir,) = [t for c, t in zip(celdas, textos(celdas)) if "medir_base([" in t]
+    assert medir.startswith("#@title ")
+    filas = [l for l in medir.splitlines() if l.startswith("    (")]
+    assert len(filas) == 10 and sum("libre_" in f for f in filas) == 5
+    assert all("None)" in f for f in filas if "libre_" in f)  # a ciegas, sin frase
+    assert [t for t in textos(celdas) if t.startswith("ver_") and not t.startswith("ver_ejemplo(")] == ["ver_wer('1-base')", "ver_tiempos('1-base')",
+                                                                  "ver_matriz('1-base')"]
+
+
+def test_la_entrega_de_la_carta_saca_rione_13_con_lucia_y_lleva_las_capturas():
+    celdas = carta.entrega(RAIZ)
+    ejemplos = ejemplos_de(celdas)
+    assert sum("carta_rione_13.jpg" in e for e in ejemplos) == 1
+    assert "'tom'" in next(e for e in ejemplos if "carta_rione_13.jpg" in e)
+    assert len(ejemplos) == 9  # la preparada y su plato dos veces, cuatro cartas reales y el cartel
+    capturas = next(c for c in celdas if c.get("attachments"))
+    assert set(capturas["attachments"]) == set(carta.CAPTURAS)
+    for nombre in carta.CAPTURAS:
+        assert f"(attachment:{nombre})" in "".join(capturas["source"])
+    assert "ver_colores('2-carta')" in textos(celdas)
+
+
+def test_la_entrega_de_donde_lleva_todas_las_fotos_y_mide_las_distancias():
+    celdas = donde.entrega(RAIZ)
+    imagenes = [re.search(r"imagen='([^']+)'", e).group(1) for e in ejemplos_de(celdas)]
+    assert sorted(imagenes) == sorted(e["imagen"] for e in leer(donde.DONDE))
+    assert all("sitio=" in e for e in ejemplos_de(celdas))
+    assert "ver_distancias('3-donde')" in textos(celdas)
+
+
+def test_la_entrega_del_control_dice_lo_que_falta_y_mide_las_bandejas():
+    ejemplos = ejemplos_de(control.entrega(RAIZ))
+    assert len(ejemplos) == 4
+    assert "faltan=['a bunch of keys', 'a car key fob']" in ejemplos[1]
+    assert not any("faltan=" in e for e in ejemplos[2:])
+    assert "ver_bandejas('4-control')" in textos(control.entrega(RAIZ))

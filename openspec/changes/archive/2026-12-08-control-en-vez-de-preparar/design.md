@@ -2,7 +2,7 @@
 
 ## Context
 
-El cambio `cuatro-funcionalidades` (archivado el 07/12) dejó el clasificador con `carta`, `cinta`, `preparar` y `album`. Su supuesto 6 ya preveía que las funcionalidades de Nikolas podían cambiar «solo cambiando la opción y sus frases». Ver proposal.md, «Why».
+El cambio `cuatro-funcionalidades` (archivado el 07/12) dejó el clasificador con `carta`, `cinta`, `preparar` y `album`. Su supuesto 6 ya preveía que las funcionalidades podían cambiar «solo cambiando la opción y sus frases». Ver proposal.md, «Why».
 
 ## Goals / Non-Goals
 
@@ -22,7 +22,7 @@ El cambio `cuatro-funcionalidades` (archivado el 07/12) dejó el clasificador co
 ## Risks / Trade-offs
 
 - La frontera nueva entre cinta y control no está probada en Colab. → Se prueba antes de archivar (tarea 3.2).
-- libre_3 espera una opción que ya no existe y su test falla. → Lo decide Rares.
+- libre_3 espera una opción que ya no existe y su test falla. → Lo decidimos al probarla.
 
 ## Supuestos
 

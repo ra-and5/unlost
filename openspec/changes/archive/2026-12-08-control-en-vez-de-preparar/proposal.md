@@ -4,7 +4,7 @@
 
 Como viajero que pasa el control de seguridad del aeropuerto, quiero que Unlost entienda cuándo le pido que mire la bandeja del escáner, para que la petición llegue al control y no a otra funcionalidad.
 
-El 04/12 la guía apuntó «haz la maleta» (`preparar`) como funcionalidad de Nikolas, pero lo que aprobó el profesor es el **control de seguridad**: que lo que entra en la bandeja del escáner salga igual (S2, 03/12). Este cambio va en `main` antes de abrir las ramas de Nikolas, para que el clasificador ya elija `control` y nadie parta de una opción que no se va a hacer.
+El 04/12 la guía apuntó «haz la maleta» (`preparar`) como funcionalidad, pero lo que aprobó el profesor es el **control de seguridad**: que lo que entra en la bandeja del escáner salga igual (S2, 03/12). Este cambio va en `main` antes de abrir las ramas del control, para que el clasificador ya elija `control` y nadie parta de una opción que no se va a hacer.
 
 ## What Changes
 
@@ -27,7 +27,7 @@ Ninguna.
 ## Fuera de alcance
 
 - Lo que hace el control con la foto de la bandeja. Va en su historia y en su rama (`f2-control`).
-- La prueba a ciegas (`ejemplos/libres.json`). libre_3 sigue esperando `preparar` hasta que Rares decida qué hacer con ella, porque solo él conoce la frase.
+- La prueba a ciegas (`ejemplos/libres.json`). libre_3 sigue esperando `preparar` hasta que decidamos qué hacer con ella, porque es una frase a ciegas.
 - Los campos `destino`, `dias` y `equipaje` del perfil. Se quedan, porque sirven de contexto del viaje para las demás funcionalidades.
 - Los comentarios del código que nombran `preparar`. Se ponen al día en la limpieza final.
 - Grabar los audios nuevos y probarlos en Colab. Lo hace el autor a mano.

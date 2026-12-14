@@ -28,5 +28,5 @@ Cada tarea que añade un archivo a `unlost/` lo añade también a `ORDEN` en `sc
 
 - Archivar antes `control-en-vez-de-preparar`, porque la spec de este cambio quita el requisito que añade el control.
 
-- Abrir el PR de `f2-donde` a `main` para que lo revise Nikolas.
+- Abrir el PR de `f2-donde` a `main` y revisarlo.
 - Archivar el cambio cuando 4.2 esté marcada y el PR unido.
