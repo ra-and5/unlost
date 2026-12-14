@@ -21,4 +21,4 @@
 
 ## Riesgos
 
-- **Nikolas empieza `carta-plato` sobre el exportador viejo.** Se avisa en `docs/guia.md` §8 de que su parte del cuaderno va en `scripts/partes/carta.py` y que hasta que esto se una solo toque `unlost/`.
+- **`carta-plato` empieza sobre el exportador viejo.** Se avisa en `docs/guia.md` §8 de que su parte del cuaderno va en `scripts/partes/carta.py` y que hasta que esto se una solo toque `unlost/`.

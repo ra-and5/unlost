@@ -75,4 +75,4 @@ Cada tarea deja `pytest` en verde y el notebook regenerado con `python scripts/e
 
 ## Workflow follow-up
 
-- Abrir el PR a `main` con Nikolas de revisor cuando la 5.1 esté hecha, y archivar `carta-qwen-vl` cuando esté unido.
+- Abrir el PR a `main` y revisarlo cuando la 5.1 esté hecha, y archivar `carta-qwen-vl` cuando esté unido.

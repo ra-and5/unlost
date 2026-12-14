@@ -142,7 +142,7 @@ Lo que dijo el profesor está en la [guía](guia.md), sección 6.
 | 10/12 | El vídeo va en ¿dónde estoy? | Es la única donde el vídeo aporta información (varios ángulos) y no es un adorno. GeoCLIP es ligero y se reusa casi todo `donde.py` | Descartados el control (tres modelos por fotograma, manos que tapan, umbrales que rehacer) y la carta (Qwen3-VL tarda unos 6 min por foto) | |
 | 10/12 | La carta dibuja el plato recomendado con un modelo de difusión, como «imagen orientativa» que nunca decide alérgenos | Lo propuso el profesor: un modelo pequeño de otro tipo (generativo) para que la carta no sea solo un LLM con *prompting* | Descartados traducir con Opus-MT (ya lo hace Qwen3-VL y es básico) y un modelo de audio (no encaja con la carta) | |
 
-## Sin la cinta (`quitar-cinta`, Rares)
+## Sin la cinta (`quitar-cinta`)
 
 Detalle en [`design.md`](../openspec/changes/archive/2026-12-12-quitar-cinta/design.md).
 
@@ -152,7 +152,7 @@ Detalle en [`design.md`](../openspec/changes/archive/2026-12-12-quitar-cinta/des
 | 10/12 | Los criterios 2 («¿Ya sale mi maleta?») y 6 («Mira mi maleta») esperan ninguna | Unlost ya no mira la cinta. El criterio 6 deja de ser el ejemplo de duda, que sigue cubierta por la charla del Barça y la duda con ninguna | El límite de c6 (cinta con 1,00) desaparece. Riesgo: «Mira mi maleta» puede salir control, porque la maleta de cabina pasa por el escáner. Se mira en Colab | Decisión 2 |
 | 12/12 | ❌ 3.1 en Colab (T4), con `cuadernos/1-base.ipynb`. La maleta que sale control se queda como límite y la pregunta no se toca | Es lo decidido arriba, no ajustar la pregunta a los criterios. Sin foto, Unlost solo pide mirar la bandeja y no hace nada por su cuenta | 7 de 10 criterios. c2 «¿Ya sale mi maleta?» sale control con 0,96, c6 «Mira mi maleta» control con 0,77 y «Where am I?» duda (donde 0,63). A ciegas 1 de 5, como el 08/12: libre_2 pasa de carta a duda y libre_3 («Do I have everything in my suitcase?») de duda a control con 0,99. Sin la cinta, el modelo junta maleta con control, y con tanta seguridad que el umbral no lo frena | Tarea 3.1 |
 
-## Cuadernos por partes (`cuadernos`, Rares)
+## Cuadernos por partes (`cuadernos`)
 
 Detalle en [`design.md`](../openspec/changes/archive/2026-12-12-cuadernos-por-partes/design.md).
 
@@ -163,7 +163,7 @@ Detalle en [`design.md`](../openspec/changes/archive/2026-12-12-cuadernos-por-pa
 | 12/12 | La celda de los ejemplos pide solo los archivos que faltan de ese cuaderno y dice cuáles | Antes solo miraba si existía la carpeta, y con un archivo de menos salía el error confuso «rate must be specified» | | Decisión 4 |
 | 12/12 | ❌ 4.1 en Colab. `1-base` corre en la T4 sin errores (sus números están en «Sin la cinta»), pero los enlaces «→ Anexo» y «↩ volver» no saltan dentro del cuaderno, solo abren otra pestaña con Control. Se arreglan en `cuaderno-final` | El supuesto 1 del design no se cumplió. Colab no sigue los enlaces a un `<a id>` | Una posible solución es quitar los enlaces y dejar los nombres de las secciones, que el índice lateral de Colab ya enlaza | Supuesto 1 |
 
-## ¿Dónde estoy? con vídeo (`donde-video`, Rares)
+## ¿Dónde estoy? con vídeo (`donde-video`)
 
 | Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
 |---|---|---|---|---|
@@ -172,11 +172,10 @@ Detalle en [`design.md`](../openspec/changes/archive/2026-12-12-cuadernos-por-pa
 | 12/12 | El giro se corta en dos mitades (0 – 7,4 s, pinos y cielo, y 7,4 – 14,8 s, la ciudad y el mar), con `ffmpeg` en H.264 y sin sonido, y sustituyen al vídeo entero | Enseña con el mismo sitio y el mismo giro cuándo ayuda el vídeo y cuándo no, sin volver al castillo | | |
 | 12/12 | ❌ 3.1 en Colab con las dos mitades. Dudan las dos: la 1.ª con 0 de 8 fotogramas en Alicante (Barcelona, Málaga e Ibiza) y la 2.ª con 3 de 8 (Melilla, Tarragona y Las Palmas). Se quedan así en el cuaderno | El fotograma de los 0 s cayó en Alicante con el vídeo entero y en Barcelona al volver a comprimirlo para cortarlo | Con fotogramas pequeños (464×832), comprimidos y movidos, GeoCLIP salta de una costa a otra, y la foto nítida (1200×1600) del mismo sitio acierta. Unlost duda en vez de equivocarse, que es el fallo seguro. Queda probar con otro vídeo de Alicante con un sitio más claro | Tarea 3.1 |
 
-## La imagen del plato (`carta-plato`, Rares, la revisa Nikolas)
+## La imagen del plato (`carta-plato`)
 
 | Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
 |---|---|---|---|---|
-| 12/12 | La rama la hace Rares y Nikolas la revisa y la corrige o adapta | Así no depende del tiempo de Nikolas, y él la estudia antes de la defensa | | |
 | 12/12 | **Elige el viajero.** Los verdes salen numerados en la foto y en la voz, Unlost pregunta si quiere ver alguno y dibuja el que diga por su número. Sustituye a la primera historia, que dibujaba el primer recomendado | Control del usuario: decide el viajero, no la máquina, y en una interfaz de voz «el 3» es lo natural. Solo verdes, porque no tiene sentido enseñar un plato que no puede comer | La spec cambió al escribirla, antes de programar nada. Es lo normal trabajando con SDD: se entiende lo que quieres al concretar los criterios | Historia |
 | 12/12 | Unlost guarda la carta y la pregunta pendiente (estado del diálogo) y el número lo saca el código de lo que oye Whisper. Descartada una opción nueva «ver un plato» en el clasificador | «El 3» no significa nada sin la pregunta de antes, así que ningún clasificador puede entenderlo sin ese contexto. Y una quinta opción en el modelo de 1,5B, que ya junta maleta con control con 0,96, empeora el producto. Es lo mismo que hace el control, que guarda la bandeja entre dos peticiones | | |
 | 12/12 | Se comparan en Colab SD-Turbo, SDXL-Turbo y SD 3.5 Medium con los 7 platos de la carta preparada, tal como los leyó Qwen3-VL (`cuadernos/comparar_plato.ipynb`) | Cubren el más rápido (1 paso), el término medio y el que mejor entiende el texto, así que la comparación enseña el equilibrio entre velocidad y calidad. Descartados sin probar FLUX.1-schnell (unos 26 GB en fp16, no cabe en la T4), Sana (pide BF16, que la T4 no tiene, y su licencia es no comercial o de investigación) y SDXL-Lightning (casi igual que SDXL-Turbo) | Datos de las fichas de los modelos, sin medir aún en la T4 | |

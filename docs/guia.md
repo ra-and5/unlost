@@ -1,6 +1,6 @@
 # Guía de Unlost
 
-Para Rares y Nikolas. Qué hay hecho, por qué está así, cómo estudiarlo y cómo seguir. Al día el 10/12/2026. En `main` están la base, la carta, ¿dónde estoy? y el control de seguridad, probados juntos en Colab. **Tras la S3 (10/12) la cinta sale**: Unlost se queda con tres funcionalidades, ¿dónde estoy? acepta vídeo y la carta dibuja el plato con un modelo generativo. El plan y el reparto están en la [sección 8](#8-cómo-seguir-hasta-la-entrega). El porqué de cada decisión y las pruebas que salieron mal están en [`decisiones.md`](decisiones.md).
+Para los dos. Qué hay hecho, por qué está así, cómo estudiarlo y cómo seguir. Al día el 10/12/2026. En `main` están la base, la carta, ¿dónde estoy? y el control de seguridad, probados juntos en Colab. **Tras la S3 (10/12) la cinta sale**: Unlost se queda con tres funcionalidades, ¿dónde estoy? acepta vídeo y la carta dibuja el plato con un modelo generativo. El plan está en la [sección 8](#8-cómo-seguir-hasta-la-entrega). El porqué de cada decisión y las pruebas que salieron mal están en [`decisiones.md`](decisiones.md).
 
 ## Índice
 
@@ -20,7 +20,7 @@ Para Rares y Nikolas. Qué hay hecho, por qué está así, cómo estudiarlo y c�
 
 Unlost es un asistente de viaje para gafas de realidad aumentada. Las gafas le pasan **una imagen** (lo que ves) y **un audio** (lo que pides), y Unlost contesta **por voz** y con **la imagen marcada**. Conoce tu **perfil** (idioma, moneda, alergias, dieta, presupuesto, viaje) y adapta cada respuesta a ti.
 
-Tiene **tres funcionalidades**. Rares hizo la carta y ¿dónde estoy?, y Nikolas el control. La cuarta, la cinta, salió tras la S3 (10/12) porque el profesor prefiere tres muy distintas y bien hechas.
+Tiene **tres funcionalidades**. La cuarta, la cinta, salió tras la S3 (10/12) porque el profesor prefiere tres muy distintas y bien hechas.
 
 | Funcionalidad | Ejemplo | Modelo principal |
 |---|---|---|
@@ -51,7 +51,7 @@ Tiene **tres funcionalidades**. Rares hizo la carta y ¿dónde estoy?, y Nikolas
 
 ### Dos sitios
 
-- **La bóveda de Rares (Obsidian)** es donde se piensa. Enunciado, lo que dijo el profesor, el diario con cada decisión y la idea.
+- **La bóveda (Obsidian)** es donde se piensa. Enunciado, lo que dijo el profesor, el diario con cada decisión y la idea.
 - **Este repo** es donde está el código. De aquí sale el notebook que se entrega.
 
 ### El código va en archivos `.py` y el notebook se genera
@@ -467,10 +467,10 @@ Unas dos horas. El objetivo es poder explicar con tus palabras qué hace cada pi
 
 ### Paso 1 · Prepara el entorno (10 min)
 
-Nikolas, primero acepta la invitación al repo en GitHub. Después, los dos igual.
+Primero, acepta la invitación al repo en GitHub si aún no la tienes.
 
 ```bash
-git clone https://github.com/ra-and5/unlost.git   # Rares ya lo tiene en ~/Proyectos/unlost
+git clone https://github.com/ra-and5/unlost.git
 cd unlost
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
@@ -551,29 +551,29 @@ Lo que diga se apunta en el diario el mismo día.
 
 ### Lo que dijo el profesor y cómo lo aplicamos
 
-| Lo que dijo (S3, 10/12) | Qué hacemos | Quién | Dónde |
-|---|---|---|---|
-| Tres funcionalidades muy distintas y bien hechas, mejor que cuatro regulares | **Fuera la cinta.** El clasificador elige entre carta, control, donde o ninguna | Rares | Rama `quitar-cinta` |
-| Casi todo es visión. La carta es un LLM con *prompting*: un modelo pequeño extra, por ejemplo generar la imagen del plato | **La carta dibuja el plato recomendado** con un modelo de difusión pequeño, marcado como «imagen orientativa». Nunca decide nada de alérgenos | Nikolas | Rama `carta-plato` |
-| (Javier, S2) Las notas más altas, para quien tenga vídeo | **¿Dónde estoy? con vídeo:** GeoCLIP a 1 fotograma por segundo y se juntan los puntos. Si los fotogramas no coinciden, duda | Rares | Rama `donde-video` |
-| El notebook: una parte principal y anexos organizados con lo probado y por qué | **Notebook en dos partes.** Arriba, cada funcionalidad (qué hace → ejemplos → límites). Abajo, los anexos (modelos probados, comparaciones y pruebas que salieron mal), con un enlace de ida y vuelta a la celda de cada funcionalidad | Rares | Rama `cuadernos` (hecha el 12/12) |
-| Valora que probemos y decidamos con criterio | Cada rama apunta en `docs/decisiones.md` lo que probó, lo que descartó y por qué. Eso alimenta los anexos | Los dos | Su sección de `decisiones.md` |
-| Defensa: primero la aplicación, después límites y lo probado. Los dos lo saben todo | Cada uno revisa el PR del otro hasta poder explicarlo | Los dos | Sección 7 |
+| Lo que dijo (S3, 10/12) | Qué hacemos | Dónde |
+|---|---|---|
+| Tres funcionalidades muy distintas y bien hechas, mejor que cuatro regulares | **Fuera la cinta.** El clasificador elige entre carta, control, donde o ninguna | Rama `quitar-cinta` |
+| Casi todo es visión. La carta es un LLM con *prompting*: un modelo pequeño extra, por ejemplo generar la imagen del plato | **La carta dibuja el plato recomendado** con un modelo de difusión pequeño, marcado como «imagen orientativa». Nunca decide nada de alérgenos | Rama `carta-plato` |
+| (Javier, S2) Las notas más altas, para quien tenga vídeo | **¿Dónde estoy? con vídeo:** GeoCLIP a 1 fotograma por segundo y se juntan los puntos. Si los fotogramas no coinciden, duda | Rama `donde-video` |
+| El notebook: una parte principal y anexos organizados con lo probado y por qué | **Notebook en dos partes.** Arriba, cada funcionalidad (qué hace → ejemplos → límites). Abajo, los anexos (modelos probados, comparaciones y pruebas que salieron mal), con un enlace de ida y vuelta a la celda de cada funcionalidad | Rama `cuadernos` (hecha el 12/12) |
+| Valora que probemos y decidamos con criterio | Cada rama apunta en `docs/decisiones.md` lo que probó, lo que descartó y por qué. Eso alimenta los anexos | Su sección de `decisiones.md` |
+| Defensa: primero la aplicación, después límites y lo probado. Los dos lo saben todo | Cada PR lo revisamos hasta poder explicarlo | Sección 7 |
 
-### El reparto y el orden
+### El orden
 
-| # | Qué | Quién | Rama | Archivos que toca | Hecho cuando |
-|---|---|---|---|---|---|
-| 0 | Cerrar el PR #4 y borrar la rama `f3-cinta` | Nikolas | — | — | Hoy |
-| 1 | Quitar la cinta del clasificador, de sus ejemplos y de sus mensajes | Rares | `quitar-cinta` | `clasificador.py`, `tests/test_clasificador.py`, `tests/test_asistente.py`, `ejemplos/ejemplos.json`, los textos del clasificador en `exportar_notebook.py`, y lo que cuenta el clasificador en esta guía (§5, §6 y §7) y en el README | c2 y c6 pasan a esperar `ninguna` y salen los dos ejemplos de la cinta de la pregunta. Tests en verde, Colab del clasificador y unida a `main` **antes que las otras dos** |
-| 2a | ¿Dónde estoy? con vídeo | Rares | `donde-video` | `donde.py`, `ver_donde` en `asistente.py`, `scripts/partes/donde.py`, `tests/test_donde.py`, un vídeo en `ejemplos/` | Colab con el vídeo y unida |
-| 2b | La imagen del plato | Nikolas | `carta-plato` | **`plato.py` nuevo**, `tests/test_plato.py`, `ver_carta` en `asistente.py`, `scripts/partes/carta.py` (con lo que instala en `PAQUETES`) | Colab con la carta preparada y unida |
-| 1b | Cuadernos por partes y cuaderno de entrega con anexos | Rares | `cuadernos` (sale de `quitar-cinta`) | `scripts/partes/`, `exportar_notebook.py` y sus tests | Hecha el 12/12. Falta Colab de `1-base`, que sirve también para `quitar-cinta`, y unir las dos **antes que 2a y 2b** |
-| 3 | Repasar el cuaderno de entrega con lo de 2a y 2b, y arreglar los enlaces, que en Colab no saltan dentro del cuaderno | Rares | `cuaderno-final` | Los textos de `scripts/partes/` | Después de unir 2a y 2b |
-| 4 | Ejecución definitiva en Colab, seguimiento final y comprimido | Los dos | — | — | 15/12 |
-| 5 | Entregar en Moodle | Rares | — | — | **16/12 antes de las 23:59** |
+| # | Qué | Rama | Archivos que toca | Hecho cuando |
+|---|---|---|---|---|
+| 0 | Cerrar el PR #4 y borrar la rama `f3-cinta` | — | — | Hoy |
+| 1 | Quitar la cinta del clasificador, de sus ejemplos y de sus mensajes | `quitar-cinta` | `clasificador.py`, `tests/test_clasificador.py`, `tests/test_asistente.py`, `ejemplos/ejemplos.json`, los textos del clasificador en `exportar_notebook.py`, y lo que cuenta el clasificador en esta guía (§5, §6 y §7) y en el README | c2 y c6 pasan a esperar `ninguna` y salen los dos ejemplos de la cinta de la pregunta. Tests en verde, Colab del clasificador y unida a `main` **antes que las otras dos** |
+| 2a | ¿Dónde estoy? con vídeo | `donde-video` | `donde.py`, `ver_donde` en `asistente.py`, `scripts/partes/donde.py`, `tests/test_donde.py`, un vídeo en `ejemplos/` | Colab con el vídeo y unida |
+| 2b | La imagen del plato | `carta-plato` | **`plato.py` nuevo**, `tests/test_plato.py`, `ver_carta` en `asistente.py`, `scripts/partes/carta.py` (con lo que instala en `PAQUETES`) | Colab con la carta preparada y unida |
+| 1b | Cuadernos por partes y cuaderno de entrega con anexos | `cuadernos` (sale de `quitar-cinta`) | `scripts/partes/`, `exportar_notebook.py` y sus tests | Hecha el 12/12. Falta Colab de `1-base`, que sirve también para `quitar-cinta`, y unir las dos **antes que 2a y 2b** |
+| 3 | Repasar el cuaderno de entrega con lo de 2a y 2b, y arreglar los enlaces, que en Colab no saltan dentro del cuaderno | `cuaderno-final` | Los textos de `scripts/partes/` | Después de unir 2a y 2b |
+| 4 | Ejecución definitiva en Colab, seguimiento final y comprimido | — | — | 15/12 |
+| 5 | Entregar en Moodle | — | — | **16/12 antes de las 23:59** |
 
-2a y 2b van **a la vez**, cada una en su pieza de `scripts/partes/`. Hasta que se una `cuadernos`, Nikolas puede elegir el modelo y escribir `plato.py` con sus tests, sin tocar el exportador. Antes de programar 2b, el primer paso es elegir el modelo de difusión: dos o tres candidatos, comprobando que existen, su licencia, cuánto ocupan y cuánto tardan en la T4. El elegido y los descartados van a `decisiones.md`.
+2a y 2b van **a la vez**, cada una en su pieza de `scripts/partes/`. Hasta que se una `cuadernos`, se puede elegir el modelo y escribir `plato.py` con sus tests, sin tocar el exportador. Antes de programar 2b, el primer paso es elegir el modelo de difusión: dos o tres candidatos, comprobando que existen, su licencia, cuánto ocupan y cuánto tardan en la T4. El elegido y los descartados van a `decisiones.md`.
 
 ### Cómo es el cuaderno de entrega
 
@@ -596,17 +596,17 @@ Cada parte principal acaba con «Problemas y cómo los resolvimos» (tres puntos
 ### Cómo trabajar a la vez sin pisarnos
 
 1. **Cada cosa en su rama, nacida de `main` al día.** Antes de crearla, `git switch main && git pull`.
-2. **Solo tocas los archivos de tu fila** del reparto. Si necesitas cambiar otro, avisa antes en el chat.
-3. **`asistente.py` se toca solo en tu función** (`ver_donde` o `ver_carta`), sin reordenar ni reformatear nada más. **Lo del cuaderno, solo en tu pieza** (`scripts/partes/donde.py` o `scripts/partes/carta.py`). `exportar_notebook.py`, `comun.py` y `general.py` no se tocan en 2a ni en 2b. Así git une los dos cambios solo.
+2. **Cada rama toca solo los archivos de su fila** del plan. Si necesitas cambiar otro, avisa antes en el chat.
+3. **`asistente.py` se toca solo en la función de la rama** (`ver_donde` o `ver_carta`), sin reordenar ni reformatear nada más. **Lo del cuaderno, solo en su pieza** (`scripts/partes/donde.py` o `scripts/partes/carta.py`). `exportar_notebook.py`, `comun.py` y `general.py` no se tocan en 2a ni en 2b. Así git une los dos cambios solo.
 4. **Lo nuevo va en un archivo nuevo** siempre que se pueda (`plato.py`), y `asistente.py` solo lo llama.
-5. **`decisiones.md`: cada uno escribe solo en la sección de su rama**, que ya está creada al final. Nadie añade filas al final del archivo.
-6. **Esta guía y el README los actualiza Rares.** Nikolas pone lo suyo en la descripción de su PR y Rares lo pasa aquí.
+5. **`decisiones.md`: cada rama escribe solo en su sección**, que ya está creada al final. Nadie añade filas al final del archivo.
+6. **Esta guía y el README se ponen al día con cada PR**, con lo que cuente su descripción.
 7. **Antes de abrir el PR**, trae `main` (`git fetch && git merge origin/main`), pasa los tests y prueba en Colab. **Nada a `main` sin Colab**, y el PR lo revisa el otro.
 8. **Una tarea, un test, un commit**, con OpenSpec como hasta ahora (`openspec/changes/<rama>/`).
 
 ### Cómo probar en Colab
 
-**Se prueba el cuaderno de tu parte, no el de entrega.** Se abre desde GitHub (Abrir cuaderno → GitHub → `ra-and5/unlost` → la rama que toque → `cuadernos/1-base.ipynb`, `2-carta`, `3-donde` o `4-control`), se pone la GPU T4 (la base va también con CPU), **Ejecutar todo** y, cuando lo pida, se entra en la carpeta de `ejemplos/` que dice (la de su mismo nombre), Ctrl+A y Abrir. Así solo se cargan los modelos de esa parte y se gasta poco cupo. El cuaderno de entrega se ejecuta entero solo el 15/12. Si algo falla, se arregla en el `.py`, con su test, y se vuelve a generar el notebook. **Nunca** se arregla en Colab. Ojo al cupo de GPU: una vuelta por rama, no más.
+**Se prueba el cuaderno de la parte que cambia, no el de entrega.** Se abre desde GitHub (Abrir cuaderno → GitHub → `ra-and5/unlost` → la rama que toque → `cuadernos/1-base.ipynb`, `2-carta`, `3-donde` o `4-control`), se pone la GPU T4 (la base va también con CPU), **Ejecutar todo** y, cuando lo pida, se entra en la carpeta de `ejemplos/` que dice (la de su mismo nombre), Ctrl+A y Abrir. Así solo se cargan los modelos de esa parte y se gasta poco cupo. El cuaderno de entrega se ejecuta entero solo el 15/12. Si algo falla, se arregla en el `.py`, con su test, y se vuelve a generar el notebook. **Nunca** se arregla en Colab. Ojo al cupo de GPU: una vuelta por rama, no más.
 
 ### Cada funcionalidad, el mismo ciclo
 
@@ -620,8 +620,8 @@ Cada parte principal acaba con «Problemas y cómo los resolvimos» (tres puntos
 
 | Días | Qué |
 |---|---|
-| 10/12 | Cerrar el PR #4 (Nikolas), `quitar-cinta` (Rares), elegir el modelo de difusión y subir el **seguimiento S3** |
-| 11/12 a 13/12 | `donde-video` (Rares) y `carta-plato` (Nikolas) a la vez, cada una unida tras su Colab |
+| 10/12 | Cerrar el PR #4, `quitar-cinta`, elegir el modelo de difusión y subir el **seguimiento S3** |
+| 11/12 a 13/12 | `donde-video` y `carta-plato` a la vez, cada una unida tras su Colab |
 | 13/12 a 14/12 | `cuaderno-final`: repasar los textos del cuaderno de entrega con el vídeo y la imagen del plato |
 | 15/12 | Ejecución definitiva en Colab, **montar el comprimido** (notebook, ejemplos de entrada y salida y seguimiento final) y ensayar la defensa |
 | 16/12 | **Entregar** en Moodle antes de las 23:59 |

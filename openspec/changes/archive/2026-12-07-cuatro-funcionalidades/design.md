@@ -7,7 +7,7 @@ La base está archivada (`openspec/specs/`) y probada en Colab con carta, timo y
 ## Goals / Non-Goals
 
 **Goals:**
-- Que las dos ramas (`f1-carta` y las de Nikolas) partan de una base con las cuatro opciones, la imagen ya recibida y las salidas sin pisarse.
+- Que las dos ramas (`f1-carta` y las de las otras funcionalidades) partan de una base con las cuatro opciones, la imagen ya recibida y las salidas sin pisarse.
 - Cambiar lo justo. Misma lógica de umbral y de duda, mismos tests con otros nombres.
 
 **Non-Goals:**
@@ -44,4 +44,4 @@ Se hace en `main`, con los tests en verde en cada commit. Después se regenera e
 3. Los audios `c2_me_estan_timando.wav` y `c2_pagando_de_mas.wav` se borran del repo. Los vuelve a grabar el autor como `c2_ya_sale_mi_maleta.wav`, `c6_mira_mi_maleta.wav` y `c10_diario_del_viaje.wav`. `c6_merece_la_pena.wav` se borra.
 4. libre_2 («Me están choriendo») pasa a esperar `ninguna` y libre_3 pasa de `maleta` a `preparar`.
 5. El álbum es el criterio 10, para no renumerar los criterios 7, 8 y 9 de la base.
-6. La segunda funcionalidad de Nikolas es la cinta. Si al final no lo es, solo cambia la opción `cinta` y sus frases.
+6. La cuarta funcionalidad es la cinta. Si al final no lo es, solo cambia la opción `cinta` y sus frases.
