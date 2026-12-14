@@ -38,13 +38,17 @@ def escribir(ruta: Path, cuaderno: dict) -> Path:
     return ruta
 
 
-def preparacion(paquetes: list[str], archivos: list[str]) -> list[dict]:
-    return [
+def preparacion(paquetes: list[str], archivos: list[str], token: bool = False) -> list[dict]:
+    celdas = [
         comun.celda_markdown(
             comun.ancla("preparacion") + "## Preparación\n\n"
             "Instala lo que falta, pide los archivos de `ejemplos/` que no estén y define la función que "
             "enseña cada ejemplo. Cada respuesta hablada y cada foto marcada quedan en `salidas/`."
         ),
+    ]
+    if token:
+        celdas.append(comun.celda_codigo(comun.COMPROBAR_TOKEN))
+    return celdas + [
         comun.celda_codigo(comun.instalacion(paquetes)),
         comun.celda_codigo(comun.subir_ejemplos(archivos)),
         comun.celda_codigo(comun.VER_EJEMPLO),
@@ -63,7 +67,7 @@ def construir_cuaderno(pieza, numero: int, raiz: Path = RAIZ) -> dict:
         "Cuaderno de trabajo para probar esta parte por separado. No se entrega, el que se entrega es "
         "`entrega/unlost.ipynb`. Se genera con `scripts/exportar_notebook.py` y no se edita a mano. " + sin_gpu
     )]
-    celdas += preparacion(pieza.PAQUETES, pieza.archivos(raiz))
+    celdas += preparacion(pieza.PAQUETES, pieza.archivos(raiz), getattr(pieza, "HF_TOKEN", False))
     celdas += comun.celdas_del_codigo(raiz)
     celdas += pieza.principal(raiz) + pieza.a_fondo(raiz)
     return notebook(celdas, gpu=pieza.GPU)
@@ -75,7 +79,7 @@ def construir_notebook(raiz: Path = RAIZ) -> dict:
     paquetes = [p for pieza in PIEZAS for p in pieza.PAQUETES]
     archivos = [a for pieza in PIEZAS for a in pieza.archivos(raiz)]
     celdas = [comun.celda_markdown(general.PORTADA + general.indice(PIEZAS))]
-    celdas += preparacion(paquetes, archivos)
+    celdas += preparacion(paquetes, archivos, any(getattr(pieza, "HF_TOKEN", False) for pieza in PIEZAS))
     celdas += comun.celdas_del_codigo(raiz)
     for pieza in PIEZAS:
         celdas += pieza.principal(raiz)

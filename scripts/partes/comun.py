@@ -34,6 +34,22 @@ def ancla(nombre: str) -> str:
     return f'<a id="{nombre}"></a>\n\n'
 
 
+# La primera celda de código de los cuadernos que dibujan el plato. Pide el
+# secreto nada más empezar: si el permiso sale a mitad, se agota el tiempo y
+# SD 3.5 no se descarga.
+COMPROBAR_TOKEN = """# Pide ya el permiso para leer el secreto HF_TOKEN (SD 3.5 Medium lo necesita), sin enseñarlo.
+# Va antes del pip, así que no carga huggingface_hub: el pip lo actualiza después
+# y la versión vieja, ya cargada, rompería transformers.
+from google.colab import userdata
+
+try:
+    userdata.get("HF_TOKEN")
+    print("Token de Hugging Face encontrado")
+except Exception:
+    print("Falta el secreto HF_TOKEN con acceso desde el cuaderno: el plato no se dibujará")
+"""
+
+
 def instalacion(paquetes: list[str]) -> str:
     return "!pip install -q " + " ".join(PAQUETES + [p for p in paquetes if p not in PAQUETES])
 
@@ -75,18 +91,21 @@ if carpetas:
 # Función de los ejemplos. Reproduce la pregunta, llama a atender (con la foto
 # o el vídeo si el ejemplo lo tiene) y enseña una tarjeta: lo que oyó (con su
 # WER si se sabe la frase), la seguridad de cada opción, lo que eligió con ✓ o ✗,
-# la respuesta, que queda en salidas/, la foto marcada si la hay y cuánto tardó
+# la respuesta, que queda en salidas/, la foto marcada si la hay, las preguntas
+# para el camarero de los platos grises y cuánto tardó
 # cada paso. Con los colores esperados de una carta, los compara plato a plato,
 # en orden, porque el modelo puede escribir el nombre un poco distinto. Con el
 # sitio real de una foto de dónde estoy, enseña la foto y a cuántos km cae el
 # punto más probable. Cada ejemplo se guarda para las medidas (WER, tiempos y
 # matriz de confusión), y el registro entero se ve con ver_registro().
-VER_EJEMPLO = '''import json
+VER_EJEMPLO = '''import base64
+import json
+import os
 import re
 import unicodedata
 from statistics import median
 
-from IPython.display import Audio, Image, Markdown, Video, display
+from IPython.display import HTML, Audio, Image, Markdown, Video, display
 
 OPCIONES_MATRIZ = ["carta", "control", "donde", "ninguna"]
 PASOS_TARJETA = {"oir": "oír", "entender": "entender", "hacer": "hacer", "hablar": "hablar"}
@@ -119,7 +138,22 @@ def barra(seguridad, ancho=20):
     return "█" * round(seguridad * ancho) + "·" * (ancho - round(seguridad * ancho))
 
 
-def ver_ejemplo(audio, perfil, esperado, imagen=None, colores=None, real=None, frase=None):
+def lado_a_lado(fotos):
+    # Dos fotos en la misma fila, cada una con su pie, para comparar la bandeja de antes y la de después.
+    figuras = []
+    for ruta, pie in fotos:
+        with open(ruta, "rb") as archivo:
+            datos = base64.b64encode(archivo.read()).decode()
+        figuras.append(f'<figure style="margin:0"><img src="data:image/jpeg;base64,{datos}" width="400">'
+                       f'<figcaption>{pie}</figcaption></figure>')
+    return '<div style="display:flex;gap:12px">' + "".join(figuras) + "</div>"
+
+
+def ver_ejemplo(audio, perfil, esperado, imagen=None, colores=None, real=None, frase=None, bandeja_nueva=False):
+    # bandeja_nueva: la foto de antes del escáner empieza otro control, así que se
+    # borra la bandeja que quedara de una ejecución anterior.
+    if bandeja_nueva:
+        borrar_bandeja(CARPETA_SALIDAS)
     print("Pregunta")
     display(Audio(audio))
     if real and es_video(imagen):
@@ -145,8 +179,25 @@ def ver_ejemplo(audio, perfil, esperado, imagen=None, colores=None, real=None, f
     print(f"Contesta  «{respuesta.texto}»")
     if respuesta.audio:
         display(Audio(respuesta.audio))
-    if respuesta.imagen_respuesta:
+    control = ultima.get("control") or {}
+    if respuesta.imagen_respuesta and control.get("momento") == "despues":
+        # La marcada es la de antes, con lo que falta en rojo. Al lado, la de después, derecha.
+        derecha = os.path.join(CARPETA_SALIDAS, "derecha_" + os.path.splitext(os.path.basename(imagen))[0] + ".jpg")
+        display(HTML(lado_a_lado([(respuesta.imagen_respuesta, "Antes del escáner, marcada"),
+                                  (derecha if os.path.exists(derecha) else imagen, "Al recogerla")])))
+        filas = ["| Objeto | Parecido | Color |", "|---|---|---|"]
+        for objeto in control.get("objetos") or []:
+            parecido = "-" if objeto["parecido"] is None else coma(objeto["parecido"])
+            filas.append(f"| {objeto['nombre']} | {parecido} | {objeto['estado']} |")
+        display(Markdown("\\n".join(filas)))
+    elif respuesta.imagen_respuesta:
         display(Image(filename=respuesta.imagen_respuesta))
+    # Los grises llevan solo «?» en la foto, y aquí la pregunta para el camarero.
+    grises = [p for p in (ultima.get("carta") or {}).get("platos") or [] if p.get("preguntas")]
+    if grises:
+        print("Al camarero")
+        for p in grises:
+            print(f"  ? {p['nombre']}: {' / '.join(p['preguntas'])}")
     if colores:
         platos = (ultima.get("carta") or {}).get("platos") or []
         print(f"Colores ({len(platos)} platos leídos, {len(colores)} esperados)")
@@ -217,14 +268,16 @@ def ver_registro():
 
 
 def llamada_ver_ejemplo(audio: str, perfil: str, esperado: str, imagen: str | None = None,
-                        colores: list | None = None, real: list | None = None, frase: str | None = None) -> str:
+                        colores: list | None = None, real: list | None = None, frase: str | None = None,
+                        bandeja_nueva: bool = False) -> str:
     """Código de la celda de un ejemplo. La imagen, los colores, el sitio real y la frase dicha
     solo se pasan si el ejemplo los tiene."""
     con_imagen = f", imagen={imagen!r}" if imagen else ""
     con_colores = f", colores={[tuple(c) for c in colores]!r}" if colores else ""
     con_real = f", real={tuple(real)!r}" if real else ""
     con_frase = f", frase={frase!r}" if frase else ""
-    return f"ver_ejemplo({audio!r}, {perfil!r}, esperado={esperado!r}{con_imagen}{con_colores}{con_real}{con_frase})"
+    con_bandeja = ", bandeja_nueva=True" if bandeja_nueva else ""
+    return f"ver_ejemplo({audio!r}, {perfil!r}, esperado={esperado!r}{con_imagen}{con_colores}{con_real}{con_frase}{con_bandeja})"
 
 
 def nombre_en_ejemplos(ruta: str) -> str:

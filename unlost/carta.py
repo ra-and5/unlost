@@ -115,7 +115,7 @@ def preguntas_camarero(plato: Plato, perfil: Perfil, idioma_carta: str) -> list[
 
 
 # La recomendación hablada, toda escrita por el código.
-MAXIMO_RECOMENDADOS = 3  # con su frase entera, los demás verdes solo se nombran
+MAXIMO_RECOMENDADOS = 3  # con su frase entera, los demás verdes solo se cuentan
 NOMBRES_EN = {"gluten": "gluten", "frutos secos": "nuts", "vegetariana": "vegetarian"}
 # La dieta dicha del plato, no de la persona («es vegetariano»).
 DIETA_DEL_PLATO = {"es": {"vegetariana": "vegetariano", "vegana": "vegano"}, "en": {"vegana": "vegan"}}
@@ -131,7 +131,7 @@ FRASES = {
         "y": " y ",
         "numero": "el {n}, {nombre}",
         "y_precio": ", y ",
-        "tambien": "También puedes pedir {nombres}.",
+        "mas": ("Hay 1 más en verde en la foto.", "Hay {n} más en verde en la foto."),
         "ninguno": "No veo ningún plato que la carta deje claro que puedas comer.",
         "caros": (" Hay 1 que puedes comer pero se pasa de tu presupuesto.",
                   " Hay {n} que puedes comer pero se pasan de tu presupuesto."),
@@ -152,7 +152,7 @@ FRASES = {
         "y": " and ",
         "numero": "number {n}, {nombre}",
         "y_precio": ", and ",
-        "tambien": "You can also order {nombres}.",
+        "mas": ("There is 1 more in green in the photo.", "There are {n} more in green in the photo."),
         "ninguno": "I can't see any dish that the menu makes clear you can eat.",
         "caros": (" There is 1 you can eat but it goes over your budget.",
                   " There are {n} you can eat but they go over your budget."),
@@ -224,7 +224,8 @@ def recomendacion(platos: list[Plato], perfil: Perfil, cambio: Cambio | None, mo
     platos son típicos de la cocina de la carta, así que la voz nunca nombra un
     ingrediente (criterio 8). Si ya se le preguntó, de_aqui trae su respuesta y no
     se le vuelve a preguntar. Con numerar, cada verde se dice con su número
-    («el 1, Carciofi alla giudia») para poder pedir después verlo."""
+    («el 1, Carciofi alla giudia») para poder pedir después verlo. Solo los
+    MAXIMO_RECOMENDADOS primeros se dicen, y los demás se cuentan."""
     frases = FRASES[perfil.idioma]
     verdes = [p for p in platos if p.color == VERDE]
     if not verdes:
@@ -254,11 +255,11 @@ def recomendacion(platos: list[Plato], perfil: Perfil, cambio: Cambio | None, mo
         clave = "recomiendo_tipico" if p.nombre in de_aqui else "recomiendo"
         partes.append(frases[clave].format(nombre=dichos[i], pais=cocina[perfil.idioma] if cocina else "",
                                            porque=_porque(p, perfil, cambio, moneda)))
-    resto = dichos[MAXIMO_RECOMENDADOS:]
-    if resto:
-        nombres = resto
-        lista = nombres[0] if len(nombres) == 1 else ", ".join(nombres[:-1]) + frases["y"] + nombres[-1]
-        partes.append(frases["tambien"].format(nombres=lista))
+    # Los demás verdes solo se cuentan: leer 44 platos por voz no lo escucha nadie,
+    # y cada uno lleva su número en la foto.
+    resto = len(dichos) - MAXIMO_RECOMENDADOS
+    if resto > 0:
+        partes.append(frases["mas"][resto > 1].format(n=resto))
     return " ".join(partes)
 
 

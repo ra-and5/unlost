@@ -15,9 +15,10 @@ GPU = True
 CARPETA = "3-donde"
 DONDE = Path("ejemplos") / "donde.json"
 
-# La parte principal, todo nuestro: una foto que acierta, otra que falla y el mismo sitio con una foto y con
-# las dos mitades de un giro en vídeo, para ver cuándo aporta algo el vídeo. Las demás van al anexo.
-PRINCIPALES = ["ejemplos/3-donde/donde_mia_2.jpg", "ejemplos/3-donde/donde_mia_1.jpg",
+# La parte principal: el Panteón (famoso), una foto nuestra que acierta, otra que falla sin dudar y el mismo
+# sitio con una foto y con las dos mitades de un giro en vídeo, para ver cuándo aporta algo el vídeo.
+# Las demás van al anexo.
+PRINCIPALES = ["ejemplos/3-donde/donde_panteon.jpg", "ejemplos/3-donde/donde_mia_2.jpg", "ejemplos/3-donde/donde_mia_1.jpg",
                "ejemplos/3-donde/donde_castillo.jpg", "ejemplos/3-donde/donde_castillo_1.mp4",
                "ejemplos/3-donde/donde_castillo_2.mp4"]
 
@@ -26,7 +27,7 @@ PROBLEMAS = (
     "1. **La probabilidad de GeoCLIP no sirve para dudar.** Sale siempre entre 0,006 y 0,012, porque la "
     "reparte entre 100.000 puntos. Por eso la duda sale de la distancia entre sus 3 puntos.\n"
     "2. **Las fotos famosas pueden estar en su entrenamiento.** Acertarlas puede ser memoria, así que "
-    "probamos también fotos y un vídeo nuestros, que no están en internet. Son los de aquí arriba.\n"
+    "junto al Panteón van fotos y un vídeo nuestros, que no están en internet.\n"
     "3. **Nombrar el monumento más cercano sonaría preciso y sería falso.** GeoCLIP se equivoca en uno o dos "
     "km, así que Unlost dice el barrio.\n\n"
     "**Límite.** Con Brașov los 3 puntos cayeron juntos en Italia, y Unlost dijo un sitio equivocado sin "
@@ -35,19 +36,20 @@ PROBLEMAS = (
 
 DONDE_INTRO = (
     "## ¿Dónde estoy?\n\n"
-    "El viajero hace una foto de lo que tiene delante y pregunta dónde está, sin GPS. GeoCLIP da los 3 "
-    "puntos más probables de la foto. Si alguno de los otros dos cae a más de 25 km del primero, Unlost "
-    "duda y pide una foto de algo reconocible. Si no, Nominatim (OpenStreetMap) pone nombre al primer "
-    "punto, la ciudad y el barrio en el idioma del perfil, y el mapa con los 3 puntos queda en `salidas/`. "
-    "La probabilidad de GeoCLIP no sirve para dudar, porque sale baja siempre (de 0,006 a 0,012).\n\n"
-    "**Con vídeo.** Si en vez de una foto llega un vídeo corto, Unlost saca un fotograma por segundo (como "
-    "mucho 10, repartidos por todo el vídeo), GeoCLIP da el punto de cada uno y el centro es el punto con más "
+    "El viajero hace una foto de lo que tiene delante y pregunta dónde está, sin GPS. GeoCLIP da los 3 puntos "
+    "más probables. Si alguno cae a más de 25 km del primero, Unlost duda y pide otra foto. Si no, Nominatim "
+    "(OpenStreetMap) da la ciudad y el barrio del primero, y la tarjeta enseña el mapa con los 3 puntos.\n\n"
+    f"El castillo de San Fernando (Alicante) sale con una foto y con las dos mitades de un giro en vídeo, para "
+    f"ver cuándo ayuda el vídeo ([cómo lee un vídeo, en el anexo {ANEXO}](#anexo-{ANEXO.lower()})). Las "
+    "coordenadas reales solo las usa este cuaderno, para decir a cuántos km cae el punto. Unlost no las conoce."
+)
+REGLA_VIDEO = (
+    "### Cómo lee un vídeo\n\n"
+    "Si en vez de una foto llega un vídeo corto, Unlost saca un fotograma por segundo (como mucho 10, "
+    "repartidos por todo el vídeo), GeoCLIP da el punto de cada uno y el centro es el punto con más "
     "fotogramas a 25 km o menos. Si coinciden más de la mitad, dice la zona del centro. Si no, duda. El mapa "
-    "enseña un punto por fotograma. El castillo de San Fernando (Alicante) sale tres veces: una foto y el "
-    "mismo giro de vídeo cortado en dos mitades, la primera con pinos y cielo y la segunda con la ciudad y el "
-    "mar. Así se ve cuándo ayuda el vídeo y cuándo no.\n\n"
-    "Las coordenadas reales de cada foto solo las usa este cuaderno, para decir a cuántos km cae el punto. "
-    "Unlost no las conoce."
+    "enseña un punto por fotograma. El giro del castillo va cortado en dos mitades, la primera con pinos y "
+    "cielo y la segunda con la ciudad y el mar."
 )
 DONDE_LIMITES = (
     "### Límites de ¿Dónde estoy?\n\n"
@@ -108,7 +110,7 @@ def principal(raiz: Path) -> list[dict]:
 def a_fondo(raiz: Path) -> list[dict]:
     celdas = [celda_markdown(
         ancla(f"anexo-{ANEXO.lower()}") + f"## Anexo {ANEXO}. ¿Dónde estoy? a fondo\n\n[↩ volver a ¿dónde estoy?](#{ANCLA})\n\n"
-        "### Las demás fotos\n\nFotos de Wikimedia Commons, con su autor y su licencia.")]
+        + REGLA_VIDEO + "\n\n### Las demás fotos\n\nFotos de Wikimedia Commons, con su autor y su licencia.")]
     for ejemplo in fotos(raiz):
         if ejemplo["imagen"] not in PRINCIPALES:
             celdas += celdas_de_la_foto(ejemplo)

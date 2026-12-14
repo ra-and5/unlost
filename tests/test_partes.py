@@ -124,16 +124,25 @@ def test_la_base_enseña_cada_cosa_que_sabe_hacer():
     assert {por_audio[a] for a in base.PRINCIPALES} == {"carta", "control", "donde", "ninguna"}
 
 
-def test_la_carta_lleva_la_preparada_y_rione_13_y_el_resto_al_anexo():
+def test_la_carta_lleva_la_preparada_y_da_enzo_y_el_resto_al_anexo():
     principal = ejemplos_de(carta.principal(RAIZ))
     anexo = ejemplos_de(carta.a_fondo(RAIZ))
     c = leer(carta.CARTA)
     assert len(principal) == len(c["como_funciona"]) + len(c["plato"]) + 1
     preparada = [p for p in principal if "carta_preparada.png" in p]
     assert len(preparada) == 2 and all("colores=" in p for p in preparada)
-    assert "carta_rione_13.jpg" in principal[-1] and "'lucia'" in principal[-1]
+    assert "carta_da_enzo.jpg" in principal[-1] and "'lucia'" in principal[-1]
     assert len(anexo) == len(c["cartas_reales"]) - 1 + 1
+    assert any("carta_rione_13.jpg" in e for e in anexo)
     assert "cartel_metro_roma.jpg" in anexo[-1]
+
+
+def test_la_carta_explica_el_contraste_y_el_limite_y_el_anexo_empieza_con_la_linea_de_tiempo():
+    principal = "\n".join(textos(carta.principal(RAIZ)))
+    assert carta.CONTRASTE in principal and "Bucatini" in carta.CONTRASTE
+    assert "La pregunta del plato dura" in principal
+    primera_del_anexo = textos(carta.a_fondo(RAIZ))[0]
+    assert carta.LINEA_DE_TIEMPO in primera_del_anexo
 
 
 def test_la_historia_de_la_carta_va_en_el_anexo():
@@ -152,11 +161,15 @@ def test_donde_enseña_lo_nuestro_y_las_demas_al_anexo():
     assert donde.DONDE_LIMITES in "\n".join(textos(donde.a_fondo(RAIZ)))
 
 
-def test_el_control_va_por_parejas_y_cada_una_empieza_borrando_la_bandeja():
-    for celdas, momentos in ((control.principal(RAIZ), ("antes", "falta")), (control.a_fondo(RAIZ), ("antes", "todo"))):
-        codigos = [t for c, t in zip(celdas, textos(celdas)) if c["cell_type"] == "code"]
-        assert codigos[0] == "borrar_bandeja(CARPETA_SALIDAS)"
-        assert [m in c for m, c in zip(momentos, codigos[1:])] == [True, True]
+def test_el_control_lleva_las_dos_parejas_en_la_principal_y_la_foto_de_antes_borra_la_bandeja():
+    celdas = control.principal(RAIZ)
+    codigos = [t for c, t in zip(celdas, textos(celdas)) if c["cell_type"] == "code"]
+    assert len(codigos) == 4 and not any(c.startswith("borrar_bandeja") for c in codigos)
+    assert [("bandeja_nueva=True" in c) for c in codigos] == [True, False, True, False]
+    assert ["falta" in codigos[1], "todo" in codigos[3]] == [True, True]
+    anexo = control.a_fondo(RAIZ)
+    assert all(c["cell_type"] == "markdown" for c in anexo)
+    assert control.CONTROL_LIMITES in textos(anexo)[0]
 
 
 def test_cada_plato_va_justo_despues_de_la_carta_de_quien_lo_pide():
@@ -165,3 +178,23 @@ def test_cada_plato_va_justo_despues_de_la_carta_de_quien_lo_pide():
     assert "c15_el_uno.wav" in principal[1] and "'lucia'" in principal[1]
     assert "carta_preparada.png" in principal[2] and "'tom'" in principal[2]
     assert "c16_the_second_one.wav" in principal[3] and "'tom'" in principal[3]
+
+
+def primera_celda_de_codigo(pieza, numero: int) -> str:
+    import exportar_notebook
+
+    celdas = exportar_notebook.construir_cuaderno(pieza, numero, RAIZ)["cells"]
+    return next(t for c, t in zip(celdas, textos(celdas)) if c["cell_type"] == "code")
+
+
+def test_el_cuaderno_de_la_carta_pide_el_token_antes_que_nada():
+    assert primera_celda_de_codigo(carta, 2).startswith("# Pide ya el permiso para leer el secreto HF_TOKEN")
+    assert "HF_TOKEN" not in primera_celda_de_codigo(base, 1)
+
+
+def test_donde_empieza_por_el_panteon_y_la_regla_del_video_va_al_anexo():
+    assert donde.PRINCIPALES[0].endswith("donde_panteon.jpg")
+    principal = "\n".join(textos(donde.principal(RAIZ)))
+    anexo = "\n".join(textos(donde.a_fondo(RAIZ)))
+    assert donde.REGLA_VIDEO in anexo and donde.REGLA_VIDEO not in principal
+    assert "#anexo-c" in donde.DONDE_INTRO

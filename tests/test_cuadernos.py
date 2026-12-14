@@ -26,6 +26,8 @@ def test_se_escribe_un_cuaderno_por_pieza_con_su_numero(tmp_path):
 def test_cada_cuaderno_instala_y_pide_solo_lo_suyo(numero, pieza):
     notebook = construir_cuaderno(pieza, numero)
     codigo = codigos(notebook)
+    if getattr(pieza, "HF_TOKEN", False):
+        assert codigo.pop(0) == comun.COMPROBAR_TOKEN
     assert codigo[0] == comun.instalacion(pieza.PAQUETES)
     assert codigo[1] == comun.subir_ejemplos(pieza.archivos(RAIZ))
     assert codigo[2] == comun.VER_EJEMPLO

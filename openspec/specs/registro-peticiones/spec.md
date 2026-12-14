@@ -17,3 +17,10 @@ Por cada petición que Unlost responde, el sistema SHALL añadir una línea JSON
 #### Scenario: Varias peticiones seguidas
 - **WHEN** Unlost responde a dos peticiones seguidas
 - **THEN** registro.jsonl tiene dos líneas, cada una un JSON válido, en el orden en que llegaron
+
+### Requirement: Cuánto tarda cada paso
+Cada línea de `registro.jsonl` SHALL guardar los segundos que tardó cada paso de la petición: oír, entender, hacer y hablar.
+
+#### Scenario: Tiempos de una petición
+- **WHEN** Unlost responde
+- **THEN** la línea guarda los segundos de oír, entender, hacer y hablar, y la primera petición incluye cargar los modelos

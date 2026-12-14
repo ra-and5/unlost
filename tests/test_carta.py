@@ -182,11 +182,12 @@ def test_solo_se_pregunta_por_los_verdes():
     assert preguntar.preguntado[0] == ["Cacio e pepe"]
 
 
-def test_se_dicen_todos_los_verdes_y_los_tres_primeros_con_su_porque():
+def test_se_dicen_los_tres_primeros_verdes_con_su_porque_y_los_demas_se_cuentan():
     platos = [verde(f"Plato {i}", 10 + i) for i in range(5)]
     texto = recomendacion(platos, LUCIA, EUROS, "EUR", tipicos())
     assert texto.count("Te recomiendo") == 3
-    assert texto.endswith(" También puedes pedir Plato 3 y Plato 4.")
+    assert texto.endswith(" Hay 2 más en verde en la foto.")
+    assert "Plato 3" not in texto and "Plato 4" not in texto
 
 
 def test_primero_los_tipicos_y_despues_los_demas_del_mas_barato_al_mas_caro():
@@ -194,7 +195,7 @@ def test_primero_los_tipicos_y_despues_los_demas_del_mas_barato_al_mas_caro():
     texto = recomendacion(platos, LUCIA, EUROS, "EUR", tipicos("Típico"), "it")
     posiciones = [texto.index(n) for n in ("Típico", "Barato", "Medio")]
     assert posiciones == sorted(posiciones)
-    assert texto.endswith(" También puedes pedir Caro y Sin precio.")
+    assert texto.endswith(" Hay 2 más en verde en la foto.")
 
 
 def test_un_verde_que_qwen_no_da_por_tipico_tambien_se_dice():
@@ -207,11 +208,11 @@ def test_un_verde_que_qwen_no_da_por_tipico_tambien_se_dice():
     )
 
 
-def test_tom_con_cuatro_verdes_los_oye_todos_en_ingles():
+def test_tom_con_cuatro_verdes_oye_tres_y_el_que_falta_en_ingles():
     platos = [verde(n, p, TOM, A_LIBRAS) for n, p in [("Carciofi", 9), ("Tonnarelli", 12), ("Tagliatelle", 14), ("Bucatini", 13)]]
     texto = recomendacion(platos, TOM, A_LIBRAS, "EUR", tipicos())
     assert texto.count("I recommend") == 3
-    assert texto.endswith(" You can also order Tagliatelle.")
+    assert texto.endswith(" There is 1 more in green in the photo.")
 
 
 def test_si_el_llm_falla_recomienda_igual_sin_decir_que_es_tipico():
@@ -287,7 +288,7 @@ def test_numerar_dice_cada_verde_con_su_numero():
     texto = recomendacion(platos, LUCIA, EUROS, "EUR", tipicos(), numerar=True)
     assert texto.startswith("Te recomiendo el 1, Plato 0:")
     assert "Te recomiendo el 3, Plato 2:" in texto
-    assert texto.endswith(" También puedes pedir el 4, Plato 3.")
+    assert texto.endswith(" Hay 1 más en verde en la foto.")
 
 
 def test_numerar_en_ingles():

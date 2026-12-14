@@ -68,6 +68,8 @@ def test_el_codigo_es_el_del_repo_y_va_entero(tmp_path):
 
 def test_instala_y_pide_lo_de_todas_las_partes_antes_del_primer_ejemplo(tmp_path):
     codigo = codigos(leer_notebook(tmp_path))
+    # La primera pide el token de SD 3.5, que dibuja el plato de la carta.
+    assert codigo.pop(0) == comun.COMPROBAR_TOKEN
     assert codigo[0] == comun.instalacion(["diffusers", "geoclip==1.3.0", "staticmap==0.5.7"])
     assert codigo[1] == comun.subir_ejemplos([a for p in PIEZAS for a in p.archivos(RAIZ)])
     primer_ejemplo = next(i for i, c in enumerate(codigo) if c.startswith("ver_ejemplo("))
@@ -188,8 +190,9 @@ def test_los_limites_de_la_carta_con_qwen3_vl():
 
 
 def test_easyocr_solo_sale_en_la_historia(tmp_path):
-    historia = {carta.INTENTO_QWEN, carta.LECTURA_CON_QWEN_VL}
-    fuera = [t[:60] for t in textos(leer_notebook(tmp_path)) if "easyocr" in t.lower() and t not in historia]
+    historia = [carta.INTENTO_QWEN, carta.LECTURA_CON_QWEN_VL, carta.LINEA_DE_TIEMPO]
+    fuera = [t[:60] for t in textos(leer_notebook(tmp_path))
+             if "easyocr" in t.lower() and not any(h in t for h in historia)]
     assert all(t.startswith("#### Problemas") for t in fuera)
     assert "Qwen3-VL" in carta.LECTURA_CON_QWEN_VL and "1169/2011" in carta.LECTURA_CON_QWEN_VL
 

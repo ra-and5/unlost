@@ -385,6 +385,26 @@ def test_un_plato_sin_caja_se_dice_pero_no_se_pinta(tmp_path, foto_carta, monkey
     assert len(pintadas) == 3
 
 
+def test_un_verde_sin_precio_lleva_solo_su_numero(tmp_path, foto_carta, monkeypatch):
+    import unlost.asistente as asistente
+
+    pintadas = []
+    monkeypatch.setattr(asistente, "marcar", lambda foto, marcas, salida: pintadas.extend(marcas) or salida)
+    pedir_carta(LUCIA, tmp_path, foto_carta, modelos_carta(con(p0={"precio": None})))
+    assert pintadas[0].etiqueta == "1"
+
+
+def test_un_gris_lleva_solo_la_interrogacion_y_la_pregunta_va_al_registro(tmp_path, foto_carta, monkeypatch):
+    import unlost.asistente as asistente
+
+    pintadas = []
+    monkeypatch.setattr(asistente, "marcar", lambda foto, marcas, salida: pintadas.extend(marcas) or salida)
+    _, entrada = pedir_carta(LUCIA, tmp_path, foto_carta, modelos_carta())
+    tagliatelle = entrada["carta"]["platos"][3]
+    assert tagliatelle["color"] == "gris" and tagliatelle["preguntas"]
+    assert pintadas[3].etiqueta == "?"
+
+
 def test_una_respuesta_cortada_se_apunta(tmp_path, foto_carta):
     completa = json.dumps(CARTA_ROMANA, ensure_ascii=False)
     cortada = completa[:completa.index("Tagliatelle")]

@@ -16,9 +16,9 @@ GPU = True
 CARPETA = "4-control"
 CONTROL = Path("ejemplos") / "control.json"
 
-# Cada «después» se compara con el «antes» anterior, así que van por parejas.
-# La primera (sin las llaves) va en la parte principal y la segunda (con todo), en el anexo.
-PAREJA_PRINCIPAL = 0
+# Cada «después» se compara con el «antes» anterior, así que van por parejas. Las dos
+# van en la parte principal: juntas enseñan que avisa cuando falta algo (sin las llaves)
+# y que no da falsas alarmas (con todo).
 
 PROBLEMAS = (
     "#### Problemas y cómo los resolvimos\n\n"
@@ -38,8 +38,8 @@ CONTROL_INTRO = (
     "en `salidas/bandeja.json`. Con la segunda, cada objeto de antes se empareja con uno de después (sin "
     "repetir) y sale verde si se parece 0,45 o más, rojo si se parece menos de 0,35 y gris en medio. La "
     "foto marcada es la de antes, para que se vea en rojo lo que falta.\n\n"
-    "Las fotos se hacen en este orden porque cada una de antes guarda la bandeja y la siguiente la compara. "
-    "La celda siguiente borra la bandeja que quedara de otra ejecución."
+    "Van por parejas, porque cada foto de antes guarda la bandeja y la siguiente la compara. La primera "
+    "pareja es sin las llaves, para ver que avisa, y la segunda con todo, para ver que no da falsas alarmas."
 )
 CONTROL_LIMITES = (
     "### Límites del control\n\n"
@@ -74,31 +74,30 @@ def archivos(raiz: Path) -> list[str]:
 
 
 def celdas_de_la_pareja(pareja: list[dict]) -> list[dict]:
-    # Se borra la bandeja que quedara de otra ejecución, para que el «antes» sea el de esta pareja.
-    celdas = [celda_codigo("borrar_bandeja(CARPETA_SALIDAS)")]
+    celdas = []
     for ejemplo in pareja:
         celdas.append(celda_markdown(
             f"#### Criterio {ejemplo['criterio']} · {ejemplo['momento']} · {NOMBRES[ejemplo['perfil']]}\n\n"
             f"Se espera: {ejemplo['se_espera']}."))
-        celdas.append(celda_codigo(llamada_ver_ejemplo(ejemplo["audio"], ejemplo["perfil"], "control", ejemplo["imagen"])))
+        # La foto de antes borra la bandeja que quedara de otra ejecución, para que se compare con esta.
+        antes = ejemplo is pareja[0]
+        celdas.append(celda_codigo(llamada_ver_ejemplo(ejemplo["audio"], ejemplo["perfil"], "control", ejemplo["imagen"],
+                                                       bandeja_nueva=antes)))
     return celdas
 
 
 def principal(raiz: Path) -> list[dict]:
     celdas = [celda_markdown(ancla(ANCLA) + CONTROL_INTRO)]
-    celdas += celdas_de_la_pareja(parejas(raiz)[PAREJA_PRINCIPAL])
+    for pareja in parejas(raiz):
+        celdas += celdas_de_la_pareja(pareja)
     celdas.append(celda_markdown(
-        PROBLEMAS + f"\n\n[→ Anexo {ANEXO}. El control a fondo](#anexo-{ANEXO.lower()}), con la bandeja en la que "
-        "está todo y los límites con sus números"))
+        PROBLEMAS + f"\n\n[→ Anexo {ANEXO}. El control a fondo](#anexo-{ANEXO.lower()}), con los "
+        "límites y sus números"))
     return celdas
 
 
 def a_fondo(raiz: Path) -> list[dict]:
     celdas = [celda_markdown(
         ancla(f"anexo-{ANEXO.lower()}") + f"## Anexo {ANEXO}. El control a fondo\n\n[↩ volver al control](#{ANCLA})\n\n"
-        "### Con todo en la bandeja")]
-    for numero, pareja in enumerate(parejas(raiz)):
-        if numero != PAREJA_PRINCIPAL:
-            celdas += celdas_de_la_pareja(pareja)
-    celdas.append(celda_markdown(CONTROL_LIMITES))
+        + CONTROL_LIMITES)]
     return celdas

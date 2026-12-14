@@ -6,6 +6,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from partes.comun import (
+    COMPROBAR_TOKEN,
     ORDEN,
     RAIZ,
     VER_EJEMPLO,
@@ -187,6 +188,7 @@ def ipython_de_mentira(monkeypatch):
     ipython.Image = lambda filename, width=None: filename
     ipython.Video = lambda ruta, embed=False, width=None: ("video", ruta)
     ipython.Markdown = lambda texto: ("markdown", texto)
+    ipython.HTML = lambda texto: ("html", texto)
     ipython.display = reproducidos.append
     monkeypatch.setitem(sys.modules, "IPython", types.ModuleType("IPython"))
     monkeypatch.setitem(sys.modules, "IPython.display", ipython)
@@ -244,6 +246,46 @@ def test_la_tarjeta_marca_el_error(tmp_path, monkeypatch, capsys):
     espacio = espacio_con(tmp_path / "registro.jsonl", [("Mira mi maleta", "control", {"seguridades": {"control": 0.77}})])
     espacio["ver_ejemplo"]("a.wav", "lucia", esperado="ninguna")
     assert "Elige     control ✗  (se esperaba ninguna)" in capsys.readouterr().out
+
+
+def test_el_control_despues_enseña_las_dos_fotos_y_la_tabla(tmp_path, monkeypatch):
+    reproducidos = ipython_de_mentira(monkeypatch)
+    (tmp_path / "antes_marcada.jpg").write_bytes(b"antes")
+    (tmp_path / "despues.jpg").write_bytes(b"despues")
+    linea = {"control": {"momento": "despues", "objetos": [
+        {"nombre": "llaves", "parecido": 0.0, "estado": "rojo"},
+        {"nombre": "cartera", "parecido": 0.93, "estado": "verde"}]}}
+    espacio = espacio_con(tmp_path / "registro.jsonl", [("", "control", linea)],
+                          imagen_respuesta=str(tmp_path / "antes_marcada.jpg"), CARPETA_SALIDAS=str(tmp_path / "salidas"))
+    espacio["ver_ejemplo"]("a.wav", "lucia", "control", imagen=str(tmp_path / "despues.jpg"))
+
+    html = next(r[1] for r in reproducidos if isinstance(r, tuple) and r[0] == "html")
+    assert html.count("<img") == 2 and "Antes del escáner, marcada" in html and "Al recogerla" in html
+    tabla = next(r[1] for r in reproducidos if isinstance(r, tuple) and r[0] == "markdown")
+    assert "| llaves | 0,00 | rojo |" in tabla and "| cartera | 0,93 | verde |" in tabla
+
+
+def test_la_foto_de_antes_borra_la_bandeja_vieja(tmp_path, monkeypatch):
+    ipython_de_mentira(monkeypatch)
+    borradas = []
+    espacio = espacio_con(tmp_path / "registro.jsonl", [("", "control", {}), ("", "control", {})],
+                          CARPETA_SALIDAS="salidas", borrar_bandeja=borradas.append)
+    espacio["ver_ejemplo"]("a.wav", "lucia", "control", imagen="antes.jpg", bandeja_nueva=True)
+    espacio["ver_ejemplo"]("b.wav", "lucia", "control", imagen="despues.jpg")
+    assert borradas == ["salidas"]
+
+
+def test_ver_ejemplo_enseña_la_pregunta_de_los_grises(tmp_path, monkeypatch, capsys):
+    ipython_de_mentira(monkeypatch)
+    linea = {"carta": {"platos": [{"nombre": "Ricotta", "color": "gris", "preguntas": ["Questo piatto contiene glutine?"]},
+                                  {"nombre": "Cacio e pepe", "color": "verde", "preguntas": []}]}}
+    espacio = espacio_con(tmp_path / "registro.jsonl", [("", "carta", linea)], imagen_respuesta="marcada.jpg",
+                          distancia_km=lambda a, b: 0.0, es_video=lambda ruta: False)
+    espacio["ver_ejemplo"]("a.wav", "lucia", "carta", imagen="c.png")
+
+    salida = capsys.readouterr().out
+    assert "Al camarero\n  ? Ricotta: Questo piatto contiene glutine?" in salida
+    assert "Cacio e pepe" not in salida
 
 
 def test_ver_ejemplo_compara_los_colores_y_dice_los_km(tmp_path, monkeypatch, capsys):
@@ -323,3 +365,11 @@ def test_los_nombres_de_la_celda_de_ejemplos_no_chocan_con_los_de_unlost():
             t.id for n in arbol.body if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Name)}
     de_unlost = set().union(*(nombres(f.read_text(encoding="utf-8")) for f in (RAIZ / "unlost").glob("*.py")))
     assert nombres(VER_EJEMPLO) & de_unlost == set()
+
+
+def test_la_celda_del_token_no_carga_huggingface_hub():
+    # Va antes del pip: si cargase huggingface_hub, el pip lo actualizaría
+    # por debajo y transformers fallaría al importar.
+    assert "import huggingface_hub" not in COMPROBAR_TOKEN
+    assert "from huggingface_hub" not in COMPROBAR_TOKEN
+    assert 'userdata.get("HF_TOKEN")' in COMPROBAR_TOKEN
