@@ -15,7 +15,7 @@
 
 ## 2. Las pruebas
 
-- [ ] 2.1 `evidencias/` con los cuatro cuadernos por partes ejecutados en Colab desde `main`, y su enlace en «Para profundizar».
+- [x] 2.1 `evidencias/` con los cuatro cuadernos por partes ejecutados en Colab desde `main`, y su enlace en «Para profundizar».
 
 ## 3. Comprobación a mano (la marca el autor)
 
