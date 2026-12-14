@@ -3,7 +3,8 @@
 import json
 from pathlib import Path
 
-from partes.comun import NOMBRES, celda_codigo, celda_markdown, enlace, llamada_ver_ejemplo, nombre_en_ejemplos
+from partes.comun import (NOMBRES, celda_codigo, celda_markdown, enlace, enlace_evidencia, imagen,
+                          llamada_ver_ejemplo, nombre_en_ejemplos)
 
 TITULO = "¿Dónde estoy?"
 ANCLA = "donde"
@@ -121,83 +122,49 @@ def a_fondo(raiz: Path) -> list[dict]:
     return celdas
 
 
-# El cuaderno de entrega
+# El cuaderno de entrega, con el formato del de la asignatura
+
+CAPTURA = Path("docs") / "entrega" / "donde_video_mitad1.jpg"
 
 INTRO_ENTREGA = (
-    "## ¿Dónde estoy?\n\n"
-    "El viajero hace una foto de lo que tiene delante, o un vídeo corto girando, y pregunta dónde está, sin GPS. "
-    "GeoCLIP da los 3 puntos más probables. Si alguno cae a más de 25 km del primero, Unlost duda y pide otra foto. "
-    "Si no, dice la ciudad y el barrio del primero, y la tarjeta enseña el mapa con los 3 puntos. Las coordenadas "
-    "reales de cada ejemplo solo las usa este cuaderno, para medir a cuántos km cae el punto. Unlost no las conoce.\n\n"
-    "| Modelo | Qué entra | Qué sale | Por qué este |\n"
-    "|---|---|---|---|\n"
-    "| GeoCLIP | Una foto | Los puntos de la Tierra más probables, de una galería de 100.000, con su probabilidad | "
-    "Aprendió a unir fotos con su posición, así que vale para cualquier sitio sin entrenar nada |\n"
-    "| Nominatim (OpenStreetMap) | Un punto | La ciudad y el barrio | Gratis y sin clave. Unlost dice el barrio y no "
-    "el monumento más cercano, porque GeoCLIP se equivoca en uno o dos km |\n\n"
-    + REGLA_VIDEO.replace("### Cómo lee un vídeo\n\n", "**Con un vídeo.** ")
+    "## 🗺️ GeoCLIP – Dice dónde estás con una foto o un vídeo\n"
+    "\n"
+    "GeoCLIP da los 3 puntos más probables de la foto. Si alguno cae a más de 25 km del primero, Unlost "
+    "duda y pide otra. Si no, Nominatim da la ciudad y el barrio. Con un vídeo mira un fotograma por "
+    "segundo."
 )
 
-COMO_LLEGAMOS = (
-    "### Cómo llegamos aquí\n\n"
-    "1. **La probabilidad de GeoCLIP no sirve para dudar.** Sale siempre entre 0,006 y 0,012, porque la reparte "
-    "entre 100.000 puntos. Por eso la duda sale de la distancia entre sus 3 puntos.\n"
-    "2. **Las fotos famosas pueden estar en su entrenamiento.** GeoCLIP aprendió con millones de fotos de internet, "
-    "y acertar el Panteón puede ser memoria. Por eso probamos también fotos y un vídeo nuestros, que no están en "
-    "internet.\n"
-    "3. **Un país sin ciudad.** El punto de Trevi cayó dentro del Vaticano, y Nominatim no da ciudad. Unlost decía "
-    "«Estás aquí». Desde el 08/12 dice el país.\n"
-    "4. **El vídeo entero del castillo dudaba (12/12).** Coincidían 5 de 10 fotogramas y la regla pide más de la "
-    "mitad. Los de la ciudad y el mar caían en Alicante, y los de pinos y cielo en Barcelona, Málaga o Cádiz. No "
-    "bajamos la regla, porque sería ajustarla a este vídeo. Lo cortamos en dos mitades para ver qué parte del giro "
-    "ayuda.\n"
-    "5. **Probamos tres vídeos más del centro de Alicante (14/12)** y los tres dudaron: un paseo con palmeras se "
-    "parece a todo el Mediterráneo. Se queda el del castillo, y la duda del vídeo, como límite."
+COMO_LLEGAMOS_ENTREGA = (
+    "### Cómo llegamos\n"
+    "\n"
+    "{captura}\n"
+    "\n"
+    "- La probabilidad de GeoCLIP no sirve para dudar (siempre entre 0,006 y 0,012). La duda sale de la "
+    "distancia entre sus 3 puntos.\n"
+    "- Las fotos famosas pueden estar en su entrenamiento, así que probamos fotos y un vídeo nuestros. En"
+    " la primera mitad del vídeo ningún fotograma cae en Alicante.\n"
+    "- Todo, ejecutado: {evidencia}"
 )
 
-# Lo que nos encontramos con cada foto, debajo de su crédito.
-LINEAS = {
-    "ejemplos/3-donde/donde_panteon.jpg": "En Colab cayó a 0,6 km.",
-    "ejemplos/3-donde/donde_trevi.jpg": "Cayó a 2,2 km, dentro del Vaticano, así que Unlost dice el país.",
-    "ejemplos/3-donde/donde_vicolo_cedro.jpg": "Una calle sin nada famoso. Cayó a 0,3 km.",
-    "ejemplos/3-donde/donde_alfama_lisboa.jpg": "Con «Where am I?» el clasificador duda (donde 0,63) y Unlost pregunta "
-                                                "antes de mirar la foto. El 08/12, cuando llegó a mirarla, cayó a 0,8 km.",
-    "ejemplos/3-donde/donde_mia_2.jpg": "GeoCLIP no la ha podido ver al entrenarse, y cayó a 0,2 km.",
-    "ejemplos/3-donde/donde_mia_1.jpg": "Una vista de una ciudad sin nada famoso. Los 3 puntos cayeron juntos en Lecco "
-                                        "(Italia), a 1.256 km, y Unlost lo dijo sin dudar. Es el límite que la regla "
-                                        "no puede cazar.",
-    "ejemplos/3-donde/donde_castillo.jpg": "Cayó a 1,0 km, en el casco antiguo.",
-    "ejemplos/3-donde/donde_castillo_1.mp4": "Ningún fotograma cae en Alicante (Barcelona, Málaga, Ibiza), así que duda.",
-    "ejemplos/3-donde/donde_castillo_2.mp4": "3 de 8 fotogramas caen en Alicante, menos de la mitad, así que duda "
-                                             "aunque su punto cae a 1,0 km. Con fotogramas pequeños y movidos, GeoCLIP "
-                                             "salta de una costa a otra. La foto nítida del mismo sitio acierta.",
-}
-
-ORDEN_ENTREGA = ["ejemplos/3-donde/donde_panteon.jpg", "ejemplos/3-donde/donde_trevi.jpg",
-                 "ejemplos/3-donde/donde_vicolo_cedro.jpg", "ejemplos/3-donde/donde_alfama_lisboa.jpg",
-                 "ejemplos/3-donde/donde_mia_2.jpg", "ejemplos/3-donde/donde_mia_1.jpg",
-                 "ejemplos/3-donde/donde_castillo.jpg", "ejemplos/3-donde/donde_castillo_1.mp4",
-                 "ejemplos/3-donde/donde_castillo_2.mp4"]
-
-EJEMPLOS_ENTREGA = (
-    "### Los ejemplos\n\n"
-    "Primero tres fotos de Roma y una de Lisboa, de Wikimedia Commons. Después las nuestras: Callao, Brașov y el "
-    "castillo de San Fernando en Alicante, en foto y en las dos mitades de un giro en vídeo."
+METRICAS_ENTREGA = (
+    "Aciertan 3 de 6: el Panteón (0,6 km), Callao (0,2 km) y el castillo (1,0 km). Los dos vídeos dudan. "
+    "Brașov falla sin dudar, a 1.256 km. Cuando da un sitio, acierta 3 de 4. Sin matriz, porque no hay "
+    "clases."
 )
-
-MEDIDAS_ENTREGA = (
-    "### Las medidas\n\n"
-    "A cuántos km del sitio real cae el punto más probable de cada ejemplo. Acierta si cae a 25 km o menos, la "
-    "misma distancia de la regla de la duda. Si Unlost duda, no dice ningún sitio, que es el fallo seguro."
-)
-
-LIMITES_ENTREGA = "### Límites\n\n" + DONDE_LIMITES.split("\n\n", 2)[2]
 
 
 def entrega(raiz: Path) -> list[dict]:
-    celdas = [celda_markdown(INTRO_ENTREGA, id=ANCLA), celda_markdown(COMO_LLEGAMOS), celda_markdown(EJEMPLOS_ENTREGA)]
+    celdas = [celda_markdown(INTRO_ENTREGA, id=ANCLA)]
     por_foto = {e["imagen"]: e for e in fotos(raiz)}
-    for imagen in ORDEN_ENTREGA:
-        celdas += celdas_de_la_foto(por_foto[imagen], LINEAS[imagen])
-    celdas += [celda_markdown(MEDIDAS_ENTREGA), celda_codigo(f"ver_distancias({CARPETA!r})"), celda_markdown(LIMITES_ENTREGA)]
+    for imagen_ in PRINCIPALES:
+        ejemplo = por_foto[imagen_]
+        celdas.append(celda_codigo(
+            llamada_ver_ejemplo(ejemplo["audio"], ejemplo["perfil"], "donde", ejemplo["imagen"], real=ejemplo["real"],
+                                sitio=ejemplo["sitio"]),
+            titulo=ejemplo["sitio"]))
+    celdas.append(celda_markdown(COMO_LLEGAMOS_ENTREGA.format(
+        captura=imagen(raiz / CAPTURA, "Los fotogramas de la primera mitad del vídeo"), evidencia=enlace_evidencia(CARPETA))))
+    celdas.append(celda_markdown("### 📏 Métricas"))
+    celdas.append(celda_codigo(f"ver_distancias({CARPETA!r})", titulo="Error en km: acierta, duda o falla"))
+    celdas.append(celda_markdown(METRICAS_ENTREGA))
     return celdas

@@ -1,6 +1,7 @@
 """Junta los archivos de unlost/ en el notebook que se entrega y en los
 cuadernos por partes, uno por parte de Unlost, que sirven para probar cada una.
-No toca evidencias/, donde están los cuadernos por partes ejecutados en Colab.
+No toca evidencias/, donde están los cuadernos por partes ejecutados en Colab, que
+enlaza cada parte del de entrega.
 
 Uso: python scripts/exportar_notebook.py [ruta_de_salida]
 
@@ -39,12 +40,16 @@ def escribir(ruta: Path, cuaderno: dict) -> Path:
     return ruta
 
 
-def preparacion(paquetes: list[str], archivos: list[str], token: bool = False) -> list[dict]:
+def preparacion(paquetes: list[str], archivos: list[str], token: bool = False, entrega: bool = False) -> list[dict]:
+    texto = ("## 🔧 Preparación\n\n"
+             "Con GPU (T4). Instala lo que falta, pide los ejemplos que no estén y define las funciones de cada "
+             "ejemplo y sus métricas.") if entrega else (
+        "## Preparación\n\n"
+        "Instala lo que falta, pide los archivos de `ejemplos/` que no estén y define las funciones que enseñan "
+        "cada ejemplo y sus medidas. Cada respuesta hablada y cada foto marcada quedan en `salidas/`.")
     celdas = [
         comun.celda_markdown(
-            "## Preparación\n\n"
-            "Instala lo que falta, pide los archivos de `ejemplos/` que no estén y define las funciones que enseñan "
-            "cada ejemplo y sus medidas. Cada respuesta hablada y cada foto marcada quedan en `salidas/`."
+            texto
             + ("\n\nPara dibujar el plato hace falta el secreto `HF_TOKEN` de Hugging Face en Colab, con acceso a "
                "este cuaderno dado antes de ejecutar." if token else ""),
             id="preparacion",
@@ -78,19 +83,18 @@ def construir_cuaderno(pieza, numero: int, raiz: Path = RAIZ) -> dict:
 
 
 def construir_notebook(raiz: Path = RAIZ) -> dict:
-    """El cuaderno que se entrega. La portada con el diagrama, la historia y el índice, la preparación,
-    el código, cada pieza contada entera, el resumen y «Para profundizar». Sin anexos."""
+    """El cuaderno que se entrega, con el formato del de la asignatura: la portada con el pipeline,
+    la preparación, el código plegado y cada pieza con su modelo, sus ejemplos, cómo llegamos y sus
+    métricas."""
     paquetes = [p for pieza in PIEZAS for p in pieza.PAQUETES]
     archivos = [a for pieza in PIEZAS for a in pieza.archivos(raiz)]
-    celdas = [comun.celda_markdown(general.PORTADA, id="portada", adjuntos=[raiz / general.DIAGRAMA]),
-              comun.celda_markdown(general.HISTORIA, id="historia"),
-              comun.celda_markdown(general.indice(PIEZAS), id="indice")]
-    celdas += preparacion(paquetes, archivos, any(getattr(pieza, "HF_TOKEN", False) for pieza in PIEZAS))
-    celdas += comun.celdas_del_codigo(raiz)
+    texto, diagrama, historia = general.portada(raiz)
+    celdas = [comun.celda_markdown(texto, id="portada"), comun.celda_markdown(diagrama, id="pipeline"),
+              comun.celda_markdown(historia, id="historia")]
+    celdas += preparacion(paquetes, archivos, any(getattr(pieza, "HF_TOKEN", False) for pieza in PIEZAS), entrega=True)
+    celdas += comun.celdas_del_codigo(raiz, entrega=True)
     for pieza in PIEZAS:
         celdas += pieza.entrega(raiz)
-    celdas.append(comun.celda_markdown(general.RESUMEN, id="resumen"))
-    celdas.append(comun.celda_markdown(general.para_profundizar(), id="profundizar"))
     return notebook(celdas)
 
 

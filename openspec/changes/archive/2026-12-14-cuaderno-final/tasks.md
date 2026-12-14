@@ -19,4 +19,4 @@
 
 ## 3. Comprobación a mano (la marca el autor)
 
-- [ ] 3.1 `entrega/unlost.ipynb` entero en Colab con GPU: el tiempo, los enlaces y que las salidas se vean bien.
+- [ ] 3.1 `entrega/unlost.ipynb` entero en Colab con GPU: el tiempo, los enlaces y que las salidas se vean bien. Pasa a `cuaderno-clase` (3.1), que rehace el cuaderno antes de ejecutarlo.
