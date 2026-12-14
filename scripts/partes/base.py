@@ -4,7 +4,8 @@ y Qwen2.5-1.5B, así que se puede probar sin GPU."""
 import json
 from pathlib import Path
 
-from partes.comun import NOMBRES, celda_codigo, celda_markdown, enlace, llamada_ver_ejemplo, nombre_en_ejemplos
+from partes.comun import (NOMBRES, celda_codigo, celda_markdown, enlace, enlace_evidencia, imagen,
+                          llamada_ver_ejemplo, nombre_en_ejemplos)
 
 TITULO = "La base"
 ANCLA = "base"
@@ -200,60 +201,34 @@ def a_fondo(raiz: Path) -> list[dict]:
     return celdas
 
 
-# El cuaderno de entrega
+# El cuaderno de entrega, con el formato del de la asignatura
 
-MODELOS = (
-    "| Modelo | Qué entra | Qué sale | Por qué este |\n"
-    "|---|---|---|---|\n"
-    "| Whisper small | El audio y el idioma del perfil | El texto de lo que se dijo | Es el reconocimiento de voz (ASR) de la "
-    "Unidad 6. Le damos el idioma del perfil porque, sin él, en la primera prueba transcribió en hebreo |\n"
-    "| Qwen2.5-1.5B-Instruct | La frase, ocho ejemplos ya resueltos y las opciones | Una puntuación para la primera "
-    "palabra de cada opción | Un LLM pequeño entiende qué se pide (la NLU de la Unidad 6) sin buscar palabras exactas. "
-    "El código pasa las puntuaciones a seguridades que suman 1 |\n"
-    "| gTTS | Una frase que escribimos nosotros | El audio de la respuesta | Es el paso de texto a voz (TTS). Va por "
-    "internet, así que si falla Unlost da el texto y lo apunta en el registro |"
-)
+CAPTURA = Path("docs") / "entrega" / "base_clasificador.png"
 
 INTRO_ENTREGA = (
-    "## La base. Oír, entender qué se pide y contestar\n\n"
-    "Todo empieza aquí. El viajero habla, Unlost lo pasa a texto, decide qué le está pidiendo (la carta, el control, "
-    "dónde está o nada de eso) y contesta en voz. Si la opción más segura no llega a 0,7, pregunta en vez de hacer "
-    "nada por su cuenta. Cada petición deja una línea en `registro.jsonl` con lo que oyó, lo que eligió, con qué "
-    "seguridad y por qué.\n\n"
-    "Lo usan dos viajeros. **Lucía** habla español, es celíaca y vegetariana y gasta hasta 15 € por plato. **Tom** "
-    "habla inglés, tiene alergia a los frutos secos y gasta hasta 12 £ por plato.\n\n" + MODELOS
+    "## 🎙️ Whisper + Qwen2.5 – Oye y entiende qué pide el viajero\n"
+    "\n"
+    "Whisper small pasa la voz a texto. Qwen2.5-1.5B puntúa cada opción (carta, control, donde o ninguna)"
+    " y, si ninguna llega a 0,7, Unlost pregunta. gTTS da la respuesta en voz. Lo usan Lucía (celíaca y "
+    "vegetariana, 15 € por plato) y Tom (alérgico a los frutos secos, 12 £)."
 )
 
-# Lo que nos encontramos con cada ejemplo de la base, debajo de su título.
-LINEAS = {
-    "ejemplos/1-base/c1_que_puedo_comer.wav": "Pide la carta sin enseñar ninguna. Unlost elige la carta y le pide la foto.",
-    "ejemplos/1-base/c4_what_can_i_eat.wav": "Lo mismo en inglés. Whisper va con el idioma del perfil de Tom y el "
-                                             "clasificador entiende igual.",
-    "ejemplos/1-base/c3_mira_la_bandeja.wav": "Elige el control y pide ver la bandeja. Sin foto no hace nada más.",
-    "ejemplos/1-base/c5_que_tiempo_hace.wav": "No es nada que sepa hacer Unlost. Sale ninguna y lo dice, sin "
-                                              "inventarse el tiempo.",
-    "ejemplos/1-base/c14_where_am_i.wav": "En Colab salió duda, con donde a 0,63. Como no llega a 0,7, Unlost pregunta "
-                                          "en vez de actuar. Es el fallo seguro.",
-}
-
-EJEMPLOS_ENTREGA = (
-    "### Los ejemplos\n\n"
-    "Uno por cosa que sabe hacer la base. Debajo de la pregunta sale lo que oye Whisper y su WER (el porcentaje "
-    "de palabras mal oídas), la seguridad de cada opción, lo que elige con ✓, ✗ o ↺ si pregunta, la respuesta "
-    "en voz y cuánto tarda cada paso."
+COMO_LLEGAMOS_ENTREGA = (
+    "### Cómo llegamos\n"
+    "\n"
+    "{captura}\n"
+    "\n"
+    "- Con cada cambio de funcionalidades volvimos a probar el clasificador, con los criterios y con "
+    "audios a ciegas.\n"
+    "- Sumar la puntuación de cada palabra tiraba hacia la carta. Con ocho frases resueltas en la "
+    "pregunta (*few-shot*) subió a 8 de 9.\n"
+    "- Todo, ejecutado: {evidencia}"
 )
 
-MEDIR_ENTREGA = (
-    "### Los otros diez audios, sin tarjeta\n\n"
-    "Los demás criterios y la prueba a ciegas (audios grabados sin su frase escrita en ningún sitio, así que lo que "
-    "dicen solo lo sabe Whisper). Para no llenar el cuaderno de tarjetas, sale una fila por audio. Todos cuentan en las "
-    "medidas de debajo."
-)
-
-LIMITES_ENTREGA = (
-    "### Límites\n\n" + NOTA_CLASIFICADOR_DEMO + "\n\n"
-    "**Con frases nuevas acierta menos.** En la prueba a ciegas sale 1 de 5 (en la tabla de los diez audios, cada uno "
-    "con lo que eligió). No retocamos los ejemplos de la pregunta para aprobar la prueba."
+METRICAS_ENTREGA = (
+    "Whisper no falla ninguna palabra (WER 0 %): los fallos están en entender, 8 de 15 en la diagonal. "
+    "Carta y donde aciertan siempre que salen (precision 1,0). El control baja a 0,5, porque las frases "
+    "de la maleta salen control."
 )
 
 
@@ -265,18 +240,16 @@ def medir(raiz: Path) -> str:
 
 
 def entrega(raiz: Path) -> list[dict]:
-    asignatura = ASIGNATURA.replace("Al final del anexo A se mide", "Más abajo se mide")
-    celdas = [celda_markdown(INTRO_ENTREGA, id=ANCLA), celda_markdown(asignatura), celda_markdown(COMO_LLEGAMOS),
-              celda_markdown(EJEMPLOS_ENTREGA)]
+    celdas = [celda_markdown(INTRO_ENTREGA, id=ANCLA)]
     por_audio = {e["audio"]: e for e in ejemplos(raiz)}
     for audio in PRINCIPALES:
         ejemplo = por_audio[audio]
-        celdas.append(celda_markdown(
-            f"#### {NOMBRES[ejemplo['perfil']]} dice «{ejemplo['frase']}»\n\n{LINEAS[audio]}"))
-        celdas.append(celda_codigo(llamada_ver_ejemplo(audio, ejemplo["perfil"], ejemplo["esperado"], frase=ejemplo["frase"])))
-    celdas.append(celda_markdown(MEDIR_ENTREGA))
-    celdas.append(celda_codigo(medir(raiz), titulo="Los otros diez audios de la base"))
-    celdas += [celda_markdown(MEDIDAS), celda_codigo(f"ver_wer({CARPETA!r})"), celda_markdown(TIEMPOS),
-               celda_codigo(f"ver_tiempos({CARPETA!r})"), celda_markdown(MATRIZ), celda_codigo(f"ver_matriz({CARPETA!r})"),
-               celda_markdown(CONCLUSION_MEDIDAS), celda_markdown(LIMITES_ENTREGA)]
+        celdas.append(celda_codigo(llamada_ver_ejemplo(audio, ejemplo["perfil"], ejemplo["esperado"], frase=ejemplo["frase"]),
+                                   titulo=f"{NOMBRES[ejemplo['perfil']]}: «{ejemplo['frase']}»"))
+    celdas.append(celda_codigo(medir(raiz), titulo="Los otros diez audios (criterios y a ciegas), en una tabla"))
+    celdas.append(celda_markdown(COMO_LLEGAMOS_ENTREGA.format(
+        captura=imagen(raiz / CAPTURA, "Aciertos del clasificador en cada vuelta"), evidencia=enlace_evidencia(CARPETA))))
+    celdas.append(celda_markdown("### 📏 Métricas"))
+    celdas.append(celda_codigo(f"metricas_base({CARPETA!r})", titulo="WER, matriz de confusión y precision/recall"))
+    celdas.append(celda_markdown(METRICAS_ENTREGA))
     return celdas

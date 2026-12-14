@@ -4,7 +4,8 @@ después del escáner, y el código decide qué falta."""
 import json
 from pathlib import Path
 
-from partes.comun import NOMBRES, celda_codigo, celda_markdown, enlace, llamada_ver_ejemplo, nombre_en_ejemplos
+from partes.comun import (NOMBRES, celda_codigo, celda_markdown, enlace, enlace_evidencia, imagen,
+                          llamada_ver_ejemplo, nombre_en_ejemplos)
 
 TITULO = "El control de seguridad"
 ANCLA = "control"
@@ -106,67 +107,47 @@ def a_fondo(raiz: Path) -> list[dict]:
     return celdas
 
 
-# El cuaderno de entrega
+# El cuaderno de entrega, con el formato del de la asignatura
+
+CAPTURA = Path("docs") / "entrega" / "control_sin_llaves.jpg"
 
 INTRO_ENTREGA = (
-    "## El control de seguridad\n\n"
-    "En el aeropuerto, el viajero mira la bandeja al dejarla en el escáner y otra vez al recogerla. Unlost guarda "
-    "lo que había en la primera foto y, con la segunda, dice si falta algo. Cada objeto de antes se empareja con "
-    "uno de después, sin repetir, y sale verde si se parece 0,45 o más, rojo si se parece menos de 0,35 y gris en "
-    "medio. La foto marcada es la de antes, para que se vea en rojo lo que falta.\n\n"
-    "| Modelo | Qué entra | Qué sale | Por qué este |\n"
-    "|---|---|---|---|\n"
-    "| OWLv2 | La foto y la lista de objetos que se llevan en una bandeja, en inglés | Una caja por objeto | Busca "
-    "objetos por su nombre. El YOLO de la Unidad 4.1 solo conoce sus clases, y entre ellas no hay cartera, llaves "
-    "ni cargador |\n"
-    "| CLIP | Cada recorte y la misma lista | El nombre del objeto | OWLv2 se equivoca de nombre (llamó "
-    "auriculares al cinturón). CLIP compara la imagen con cada frase y elige la más parecida |\n"
-    "| DINOv2 | Cada recorte | Un vector que lo describe | Dos recortes del mismo objeto dan vectores parecidos. "
-    "Es lo que separa mejor lo que está de lo que falta |\n\n"
-    "Es la idea del HoloYolo de la Unidad 7 (YOLO en unas HoloLens para reconocer objetos), con modelos que "
-    "conocen cualquier objeto por su nombre."
+    "## 🛂 OWLv2 + CLIP + DINOv2 – Mira si te dejas algo en la bandeja\n"
+    "\n"
+    "OWLv2 encuentra los objetos, CLIP les pone nombre y DINOv2 compara cada uno antes y después del "
+    "escáner: verde desde 0,45, rojo por debajo de 0,35 y gris en medio."
 )
 
-COMO_LLEGAMOS = (
-    "### Cómo llegamos aquí\n\n"
-    "1. **El YOLO de la asignatura no conoce los objetos de una bandeja.** Por eso OWLv2, que los busca por su "
-    "nombre en inglés.\n"
-    "2. **OWLv2 se equivoca de nombre.** Llamó «headphones» al cinturón, así que el nombre lo pone CLIP.\n"
-    "3. **Comparar con OWLv2 no servía.** Daba casi 1 a las llaves también cuando no estaban. CLIP separaba peor "
-    "que DINOv2 (0,75 frente a 0,81), así que se compara con DINOv2.\n"
-    "4. **Los umbrales salen de nuestra bandeja.** Lo que estaba se pareció 0,46 como mínimo, y lo que faltaba se "
-    "quedó lejos. Por eso el verde empieza en 0,45 y entre 0,35 y 0,45 Unlost no lo afirma: pide comprobarlo."
+COMO_LLEGAMOS_ENTREGA = (
+    "### Cómo llegamos\n"
+    "\n"
+    "{captura}\n"
+    "\n"
+    "- El YOLO de clase no conoce llaves ni carteras. OWLv2 las busca por su nombre, pero llamó "
+    "«headphones» al cinturón, así que el nombre lo pone CLIP.\n"
+    "- Para comparar, DINOv2 separa mejor que CLIP (0,81 frente a 0,75). Arriba, la bandeja sin las "
+    "llaves.\n"
+    "- Todo, ejecutado: {evidencia}"
 )
 
-# Lo que nos encontramos con cada foto: (imagen, si es la de antes) → línea.
-LINEAS = {
-    ("ejemplos/4-control/control_antes.jpg", True): "Los objetos salen en amarillo, porque aún no se sabe si volverán.",
-    ("ejemplos/4-control/control_despues_falta.jpg", False): "En Colab, las llaves y los dos trozos del mando dieron "
-                                                             "0,00 y salieron en rojo.",
-    ("ejemplos/4-control/control_despues_todo.jpg", False): "En Colab, las llaves y el mando pasaron justos (0,53 y "
-                                                            "0,51), por encima del 0,45.",
-}
-
-EJEMPLOS_ENTREGA = (
-    "### Los ejemplos\n\n"
-    "Van por parejas, porque cada foto de antes guarda la bandeja y la siguiente la compara. La primera pareja es "
-    "sin las llaves, para ver que avisa, y la segunda con todo, para ver que no da falsas alarmas. Al recogerla "
-    "salen las dos fotos lado a lado y la tabla con el parecido de cada objeto."
+METRICAS_ENTREGA = (
+    "Los 16 objetos salen con el color esperado: precision y recall del rojo, 1,0. Con todo en la "
+    "bandeja, las llaves y el mando pasaron justos (0,53 y 0,51)."
 )
-
-MEDIDAS_ENTREGA = (
-    "### Las medidas\n\n"
-    "En las dos fotos de después, cada objeto de antes con el color que se esperaba (rojo lo que falta, verde lo "
-    "demás) y el que sale. El llavero sale en tres cajas, las llaves y dos trozos del mando."
-)
-
-LIMITES_ENTREGA = "### Límites\n\n" + CONTROL_LIMITES.split("\n\n", 2)[2]
 
 
 def entrega(raiz: Path) -> list[dict]:
-    celdas = [celda_markdown(INTRO_ENTREGA, id=ANCLA), celda_markdown(COMO_LLEGAMOS), celda_markdown(EJEMPLOS_ENTREGA)]
-    lineas = dict(LINEAS)
+    celdas = [celda_markdown(INTRO_ENTREGA, id=ANCLA)]
     for pareja in parejas(raiz):
-        celdas += celdas_de_la_pareja(pareja, lineas)
-    celdas += [celda_markdown(MEDIDAS_ENTREGA), celda_codigo(f"ver_bandejas({CARPETA!r})"), celda_markdown(LIMITES_ENTREGA)]
+        for ejemplo in pareja:
+            antes = ejemplo is pareja[0]
+            celdas.append(celda_codigo(
+                llamada_ver_ejemplo(ejemplo["audio"], ejemplo["perfil"], "control", ejemplo["imagen"], bandeja_nueva=antes,
+                                    sitio=ejemplo["momento"], faltan=ejemplo.get("faltan")),
+                titulo=ejemplo["momento"]))
+    celdas.append(celda_markdown(COMO_LLEGAMOS_ENTREGA.format(
+        captura=imagen(raiz / CAPTURA, "La bandeja sin las llaves, marcada"), evidencia=enlace_evidencia(CARPETA))))
+    celdas.append(celda_markdown("### 📏 Métricas"))
+    celdas.append(celda_codigo(f"metricas_control({CARPETA!r})", titulo="Matriz por objeto y precision/recall del rojo"))
+    celdas.append(celda_markdown(METRICAS_ENTREGA))
     return celdas
