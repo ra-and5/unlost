@@ -14,7 +14,8 @@ def textos(celdas):
 
 
 def ejemplos_de(celdas):
-    return [t for c, t in zip(celdas, textos(celdas)) if c["cell_type"] == "code" and t.startswith("ver_ejemplo(")]
+    codigos = [comun.sin_titulo(t) for c, t in zip(celdas, textos(celdas)) if c["cell_type"] == "code"]
+    return [t for t in codigos if t.startswith("ver_ejemplo(")]
 
 
 @pytest.mark.parametrize("pieza", PIEZAS)
@@ -201,71 +202,83 @@ def test_donde_empieza_por_el_panteon_y_la_regla_del_video_va_al_anexo():
     assert "#scrollTo=anexo-c" in donde.DONDE_INTRO
 
 
-# La versión de entrega de cada pieza
+# La versión de entrega de cada pieza, con el formato del cuaderno de la asignatura
 
 def titulos(celdas):
     return [t.splitlines()[0] for t in textos(celdas)]
 
 
 @pytest.mark.parametrize("pieza", PIEZAS)
-def test_cada_parte_de_la_entrega_cuenta_la_historia_en_orden(pieza):
-    # Cómo funciona con sus modelos → cómo llegamos → los ejemplos → las medidas → los límites.
+def test_cada_parte_de_la_entrega_va_como_el_cuaderno_de_la_asignatura(pieza):
+    # «## emoji Modelo – qué hace» → los ejemplos → cómo llegamos → las métricas y su línea.
     celdas = pieza.entrega(RAIZ)
     assert celdas[0]["metadata"]["id"] == pieza.ANCLA
-    assert "| Modelo | Qué entra | Qué sale | Por qué este |" in textos(celdas)[0]
-    orden = [next(i for i, t in enumerate(titulos(celdas)) if t.startswith(marca))
-             for marca in ("### Cómo llegamos aquí", "### Los ejemplos", "### Las medidas", "### Límites")]
-    assert orden == sorted(orden)
-    assert titulos(celdas)[-1] == "### Límites"
+    assert re.match(r"## \S+ .+ – .+", titulos(celdas)[0]), titulos(celdas)[0]
+    llegamos = titulos(celdas).index("### Cómo llegamos")
+    metricas = titulos(celdas).index("### 📏 Métricas")
+    primer_ejemplo = next(i for i, c in enumerate(celdas) if c["cell_type"] == "code")
+    assert primer_ejemplo < llegamos < metricas == len(celdas) - 3
+    assert celdas[-2]["cell_type"] == "code" and celdas[-1]["cell_type"] == "markdown"
     assert not any("Anexo" in t for t in textos(celdas))
 
 
 @pytest.mark.parametrize("pieza", PIEZAS)
-def test_cada_ejemplo_de_la_entrega_dice_lo_que_nos_encontramos(pieza):
-    celdas = pieza.entrega(RAIZ)
-    for i, c in enumerate(celdas):
-        if c["cell_type"] == "code" and "".join(c["source"]).startswith("ver_ejemplo("):
-            titulo = textos(celdas)[i - 1]
-            assert titulo.startswith("#### ")
-            assert len(titulo.split("\n\n")) >= 2 and titulo.split("\n\n")[-1].strip(), titulo
+def test_como_llegamos_lleva_una_foto_tres_vinetas_y_su_evidencia(pieza):
+    texto = next(t for t in textos(pieza.entrega(RAIZ)) if t.startswith("### Cómo llegamos"))
+    assert texto.count("](data:image/") == 1 and "attachment:" not in texto
+    assert len([l for l in texto.splitlines() if l.startswith("- ")]) == 3
+    assert f"evidencias/{pieza.CARPETA}.ipynb" in texto
+
+
+@pytest.mark.parametrize("pieza", PIEZAS)
+def test_los_ejemplos_de_la_entrega_van_plegados_con_su_titulo(pieza):
+    for celda in pieza.entrega(RAIZ):
+        if celda["cell_type"] == "code":
+            assert "".join(celda["source"]).startswith("#@title ")
+            assert celda["metadata"] == {"cellView": "form"}
 
 
 def test_la_entrega_de_la_base_lleva_cinco_tarjetas_y_mide_las_otras_diez():
     celdas = base.entrega(RAIZ)
     assert len(ejemplos_de(celdas)) == 5
-    (medir,) = [t for c, t in zip(celdas, textos(celdas)) if "medir_base([" in t]
-    assert medir.startswith("#@title ")
+    assert all("frase=" in e for e in ejemplos_de(celdas))
+    (medir,) = [t for t in textos(celdas) if "medir_base([" in t]
     filas = [l for l in medir.splitlines() if l.startswith("    (")]
     assert len(filas) == 10 and sum("libre_" in f for f in filas) == 5
     assert all("None)" in f for f in filas if "libre_" in f)  # a ciegas, sin frase
-    assert [t for t in textos(celdas) if t.startswith("ver_") and not t.startswith("ver_ejemplo(")] == ["ver_wer('1-base')", "ver_tiempos('1-base')",
-                                                                  "ver_matriz('1-base')"]
+    assert comun.sin_titulo(textos(celdas)[-2]) == "metricas_base('1-base')"
 
 
-def test_la_entrega_de_la_carta_saca_rione_13_con_lucia_y_lleva_las_capturas():
+def test_la_entrega_de_la_carta_lleva_lo_que_cuenta_algo_nuevo():
     celdas = carta.entrega(RAIZ)
     ejemplos = ejemplos_de(celdas)
-    assert sum("carta_rione_13.jpg" in e for e in ejemplos) == 1
+    # La preparada y su plato con Lucía y con Tom, Da Enzo, Rione 13 con Tom y el cartel.
+    assert len(ejemplos) == 7
     assert "'tom'" in next(e for e in ejemplos if "carta_rione_13.jpg" in e)
-    assert len(ejemplos) == 9  # la preparada y su plato dos veces, cuatro cartas reales y el cartel
-    capturas = next(c for c in celdas if c.get("attachments"))
-    assert set(capturas["attachments"]) == set(carta.CAPTURAS)
-    for nombre in carta.CAPTURAS:
-        assert f"(attachment:{nombre})" in "".join(capturas["source"])
-    assert "ver_colores('2-carta')" in textos(celdas)
+    assert not any("voglia" in e or "mama_eat" in e for e in ejemplos)
+    assert all("frase=" in e for e in ejemplos)  # para el WER
+    assert any(t.startswith("### 🎨 SD 3.5 Medium – ") for t in textos(celdas))
+    assert comun.sin_titulo(textos(celdas)[-2]) == "metricas_carta('2-carta')"
 
 
-def test_la_entrega_de_donde_lleva_todas_las_fotos_y_mide_las_distancias():
+def test_la_carta_saca_la_frase_de_cada_audio():
+    c = leer(carta.CARTA)
+    assert carta.frase_de(c, "ejemplos/2-carta/c15_el_uno.wav") == "El 1"
+    assert carta.frase_de(c, "ejemplos/2-carta/c11_que_puedo_pedir.wav") == "¿Qué puedo pedir?"
+
+
+def test_la_entrega_de_donde_mide_las_distancias():
     celdas = donde.entrega(RAIZ)
     imagenes = [re.search(r"imagen='([^']+)'", e).group(1) for e in ejemplos_de(celdas)]
-    assert sorted(imagenes) == sorted(e["imagen"] for e in leer(donde.DONDE))
-    assert all("sitio=" in e for e in ejemplos_de(celdas))
-    assert "ver_distancias('3-donde')" in textos(celdas)
+    assert imagenes == donde.PRINCIPALES
+    assert all("real=" in e and "sitio=" in e for e in ejemplos_de(celdas))
+    assert comun.sin_titulo(textos(celdas)[-2]) == "ver_distancias('3-donde')"
 
 
 def test_la_entrega_del_control_dice_lo_que_falta_y_mide_las_bandejas():
-    ejemplos = ejemplos_de(control.entrega(RAIZ))
+    celdas = control.entrega(RAIZ)
+    ejemplos = ejemplos_de(celdas)
     assert len(ejemplos) == 4
     assert "faltan=['a bunch of keys', 'a car key fob']" in ejemplos[1]
     assert not any("faltan=" in e for e in ejemplos[2:])
-    assert "ver_bandejas('4-control')" in textos(control.entrega(RAIZ))
+    assert comun.sin_titulo(textos(celdas)[-2]) == "metricas_control('4-control')"

@@ -42,29 +42,34 @@ def test_es_un_notebook_valido_con_gpu(tmp_path):
 
 def test_las_partes_van_en_orden_y_sin_anexos(tmp_path):
     notebook = leer_notebook(tmp_path)
-    assert ids(notebook) == ["portada", "historia", "indice", "preparacion", "codigo", "base", "carta", "donde",
-                             "control", "resumen", "profundizar"]
+    assert ids(notebook) == ["portada", "pipeline", "historia", "preparacion", "codigo", "base", "carta", "donde",
+                             "control"]
     assert not any("Anexo" in t for t in textos(notebook))
 
 
-def test_la_portada_lleva_el_diagrama_dentro(tmp_path):
-    portada = leer_notebook(tmp_path)["cells"][0]
-    assert "(attachment:diagrama.jpg)" in "".join(portada["source"])
-    assert set(portada["attachments"]["diagrama.jpg"]) == {"image/jpeg"}
+def test_la_portada_es_como_la_del_cuaderno_de_la_asignatura(tmp_path):
+    portada, pipeline, historia = textos(leer_notebook(tmp_path))[:3]
+    assert portada.startswith("# ")
+    assert "- **Entrada:**" in portada and "- **Salida:**" in portada
+    assert pipeline.startswith("![El pipeline de Unlost](data:image/jpeg;base64,")
+    assert len([l for l in historia.splitlines() if l.startswith("- **")]) in (4, 5)
 
 
-def test_la_historia_cuenta_lo_que_descartamos():
-    for idea in ("¿por dónde voy?", "¿me están timando?", "haz la maleta", "el álbum del viaje", "Fuera la cinta"):
-        assert idea in general.HISTORIA
-
-
-def test_cada_enlace_salta_a_una_celda_que_existe(tmp_path):
+def test_ninguna_celda_lleva_adjuntos(tmp_path):
+    # Colab los pierde al abrir el cuaderno desde GitHub: las imágenes van en base64 dentro del texto.
     notebook = leer_notebook(tmp_path)
-    destinos = set(re.findall(r"\]\(#scrollTo=([\w-]+)\)", "\n".join(textos(notebook))))
-    assert destinos and destinos <= set(ids(notebook))
-    assert {"historia", "preparacion", "codigo", "resumen", "profundizar"} | {p.ANCLA for p in PIEZAS} <= destinos
-    assert "<a id=" not in "\n".join(textos(notebook))
+    assert not any("attachments" in c for c in notebook["cells"])
+    assert "attachment:" not in "\n".join(textos(notebook))
 
+
+def test_el_texto_tiene_entre_600_y_900_palabras(tmp_path):
+    palabras = 0
+    for celda in leer_notebook(tmp_path)["cells"]:
+        if celda["cell_type"] == "markdown":
+            texto = re.sub(r"!\[[^\]]*\]\([^)]+\)", "", "".join(celda["source"]))
+            texto = re.sub(r"\]\([^)]+\)", "]", texto)
+            palabras += len([p for p in texto.split() if re.search(r"\w", p)])
+    assert 600 <= palabras <= 900, palabras
 
 def test_ningun_id_se_repite(tmp_path):
     todos = ids(leer_notebook(tmp_path))
@@ -76,14 +81,6 @@ def test_el_codigo_va_plegado(tmp_path):
         texto = "".join(celda["source"])
         if celda["cell_type"] == "code" and not texto.startswith("ver_"):
             assert texto.startswith("#@title ") and celda["metadata"]["cellView"] == "form", texto[:60]
-
-
-def test_para_profundizar_enlaza_las_evidencias():
-    texto = general.para_profundizar()
-    for nombre in ("1-base", "2-carta", "3-donde", "4-control"):
-        assert f"github.com/ra-and5/unlost/blob/main/evidencias/{nombre}.ipynb" in texto
-        assert f"colab.research.google.com/github/ra-and5/unlost/blob/main/evidencias/{nombre}.ipynb" in texto
-    assert "### La T4, memoria y tiempos" in texto and "### Cómo trabajamos" in texto
 
 
 def test_exportar_no_toca_las_evidencias(tmp_path):
@@ -112,26 +109,10 @@ def test_instala_y_pide_lo_de_todas_las_partes_antes_del_primer_ejemplo(tmp_path
     assert "easyocr" not in codigo[0]
 
 
-def test_lleva_todos_los_ejemplos_menos_rione_13_con_lucia(tmp_path):
-    codigo = codigos(leer_notebook(tmp_path))
-    tarjetas = [c for c in codigo if c.startswith("ver_ejemplo(")]
-    (medir,) = [c for c in codigo if c.startswith("medir_base(")]
-    sin_tarjeta = [l for l in medir.splitlines() if l.startswith("    (")]
-    total = (len(leer(base.EJEMPLOS)) + len(leer(base.LIBRES)) + len(leer(donde.DONDE)) + len(leer(control.CONTROL))
-             + sum(len(v) if isinstance(v, list) else 1 for v in leer(carta.CARTA).values()))
-    assert len(tarjetas) + len(sin_tarjeta) == total - 1
-    assert sum("carta_rione_13.jpg" in t for t in tarjetas) == 1
-
-
 def test_la_comparacion_de_modelos_no_se_ejecuta_en_la_entrega(tmp_path):
     codigo = codigos(leer_notebook(tmp_path))
     assert not any("comparar_modelos(" in c or "bitsandbytes" in c for c in codigo)
     assert "cuadernos/comparar_modelos.ipynb" in carta.COMPARACION_EN_LA_ENTREGA
-
-
-def test_el_resumen_dice_que_decide_el_modelo_y_que_el_codigo():
-    for dato in ("0,7", "1169/2011", "25 km", "0,45", "0,35", "«típico de…»", "registro.jsonl"):
-        assert dato in general.RESUMEN
 
 
 def test_el_repo_tiene_el_cuaderno_de_entrega_al_dia():
@@ -225,14 +206,6 @@ def test_los_limites_de_la_carta_con_qwen3_vl():
         assert dato in carta.LIMITES_CARTA
 
 
-def test_easyocr_solo_sale_en_la_historia(tmp_path):
-    historia = [carta.INTENTO_QWEN, carta.LECTURA_CON_QWEN_VL, carta.LINEA_DE_TIEMPO, carta.COMO_LLEGAMOS]
-    fuera = [t[:60] for t in textos(leer_notebook(tmp_path))
-             if "easyocr" in t.lower() and not any(h in t for h in historia)]
-    assert all(t.startswith("#### Problemas") for t in fuera)
-    assert "Qwen3-VL" in carta.LECTURA_CON_QWEN_VL and "1169/2011" in carta.LECTURA_CON_QWEN_VL
-
-
 def test_el_intento_con_qwen_cuenta_sus_fallos():
     for fallo in ("De 7 platos devolvió 3", "contiene frutta a guscio", "le puso «no dice»", "casi al azar"):
         assert fallo in carta.INTENTO_QWEN
@@ -260,20 +233,6 @@ def test_donde_cubre_los_criterios_2_3_4_y_6_y_alfama_es_de_tom():
     assert [e["perfil"] for e in ejemplos if "Alfama" in e["sitio"]] == ["tom"]
     assert {e["audio"] for e in ejemplos if e["perfil"] == "tom"} == {"ejemplos/3-donde/c14_where_am_i.wav"}
 
-
-def test_donde_lleva_el_credito_de_cada_foto_y_los_limites(tmp_path):
-    texto = "\n".join(textos(leer_notebook(tmp_path)))
-    for ejemplo in leer(donde.DONDE):
-        assert (ejemplo["credito"] or "Foto nuestra, que no está en internet") in texto
-    # Criterio 5
-    for limite in ("Acierta la zona, no la calle", "Con un sitio genérico puede perderse",
-                   "Las fotos famosas pueden estar en su entrenamiento",
-                   "Los 3 puntos salen siempre juntos, también cuando se equivoca",
-                   "Estás en Ciudad del Vaticano"):
-        assert limite in texto
-
-
-# El control
 
 def test_control_va_antes_despues_antes_despues():
     # Cada foto de antes guarda la bandeja y la siguiente la compara.

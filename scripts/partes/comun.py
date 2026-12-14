@@ -16,13 +16,9 @@ PAQUETES = ["openai-whisper", "gTTS", '"transformers>=4.57"', "torchvision"]
 NOMBRES = {"lucia": "Lucía", "tom": "Tom"}
 
 
-def celda_markdown(texto: str, id: str | None = None, adjuntos: list[Path] | None = None) -> dict:
-    """Una celda de texto. Con id, los enlaces #scrollTo=<id> saltan a ella en Colab. Cada
-    adjunto es una imagen que va dentro del cuaderno y se enseña con ![…](attachment:<nombre>)."""
-    celda = {"cell_type": "markdown", "metadata": {"id": id} if id else {}, "source": texto.splitlines(keepends=True)}
-    if adjuntos:
-        celda["attachments"] = dict(adjunto(ruta) for ruta in adjuntos)
-    return celda
+def celda_markdown(texto: str, id: str | None = None) -> dict:
+    """Una celda de texto. Con id, los enlaces #scrollTo=<id> saltan a ella en Colab."""
+    return {"cell_type": "markdown", "metadata": {"id": id} if id else {}, "source": texto.splitlines(keepends=True)}
 
 
 def celda_codigo(codigo: str, titulo: str | None = None) -> dict:
@@ -50,9 +46,21 @@ def enlace(texto: str, destino: str) -> str:
     return f"[{texto}](#scrollTo={destino})"
 
 
-def adjunto(ruta: Path) -> tuple[str, dict]:
-    tipo = "image/jpeg" if ruta.suffix in (".jpg", ".jpeg") else "image/png"
-    return ruta.name, {tipo: base64.b64encode(ruta.read_bytes()).decode()}
+def imagen(ruta: Path, alt: str) -> str:
+    """Una imagen dentro del markdown, en base64, como en el cuaderno de la asignatura.
+    Colab pierde los adjuntos del markdown al abrir el cuaderno desde GitHub."""
+    tipo = "jpeg" if ruta.suffix in (".jpg", ".jpeg") else "png"
+    return f"![{alt}](data:image/{tipo};base64,{base64.b64encode(ruta.read_bytes()).decode()})"
+
+
+REPO = "https://github.com/ra-and5/unlost"
+COLAB = "https://colab.research.google.com/github/ra-and5/unlost/blob/main"
+
+
+def enlace_evidencia(nombre: str) -> str:
+    """El enlace a un cuaderno por partes ejecutado en Colab, en GitHub y en Colab."""
+    return (f"[`evidencias/{nombre}.ipynb`]({REPO}/blob/main/evidencias/{nombre}.ipynb) · "
+            f"[Abrir en Colab]({COLAB}/evidencias/{nombre}.ipynb)")
 
 
 # La primera celda de código de los cuadernos que dibujan el plato. Pide el
@@ -325,27 +333,87 @@ QUIEN = {"lucia": "Lucía", "tom": "Tom"}
 EMOJIS = {"verde": "🟢", "amarillo": "🟡", "rojo": "🔴", "gris": "⚪", None: "-"}
 
 
-def ver_colores(carpeta):
-    # La carta: cuántos colores salen como se esperaban en la carta preparada, y por carta,
-    # cuántos platos lee, de qué color y cuánto tarda en leerla Qwen3-VL.
-    cartas = [r for r in de_la_carpeta(carpeta) if r["imagen"]]
-    bien = total = 0
-    for r in cartas:
+def tabla_matriz(pares, filas, columnas):
+    # Matriz de confusión en markdown. pares son (esperado, sale). La diagonal, en negrita.
+    lineas = ["| Se esperaba ↓ · Sale → | " + " | ".join(columnas) + " |", "|---|" + "---|" * len(columnas)]
+    for esperado in filas:
+        cuentas = [sum(1 for e, s in pares if e == esperado and s == c) for c in columnas]
+        celdas = [f"**{n}**" if c == esperado and n else (str(n) if n else "·") for c, n in zip(columnas, cuentas)]
+        lineas.append(f"| {esperado} | " + " | ".join(celdas) + " |")
+    return "\\n".join(lineas)
+
+
+def precision_recall(pares, clase):
+    # Precision: de lo que sale como clase, cuánto lo era. Recall: de lo que era clase, cuánto sale.
+    tp = sum(1 for e, s in pares if e == clase and s == clase)
+    salen = sum(1 for _, s in pares if s == clase)
+    eran = sum(1 for e, _ in pares if e == clase)
+    return (tp / salen if salen else None), (tp / eran if eran else None)
+
+
+def tabla_precision_recall(pares, clases):
+    lineas = ["| Clase | Precision | Recall |", "|---|---|---|"]
+    for clase in clases:
+        p, r = precision_recall(pares, clase)
+        lineas.append(f"| {clase} | {'-' if p is None else coma(p)} | {'-' if r is None else coma(r)} |")
+    return "\\n".join(lineas)
+
+
+def wer_total(resultados):
+    # WER de todas las frases conocidas, cada audio una vez: errores entre palabras dichas.
+    vistos, errores, total = set(), 0, 0
+    for r in resultados:
+        if r["frase"] and r["audio"] not in vistos:
+            vistos.add(r["audio"])
+            e, n = errores_de_palabra(r["frase"], r["oido"])
+            errores, total = errores + e, total + n
+    return errores, total, len(vistos)
+
+
+def linea_wer(resultados):
+    errores, total, frases = wer_total(resultados)
+    return f"**WER de Whisper:** {coma(100 * errores / total, 1)} % ({errores} de {total} palabras mal oídas, en {frases} frases)"
+
+
+def metricas_base(carpeta):
+    # La base: WER, la matriz de los 15 audios (con la duda aparte) y precision/recall de cada opción.
+    resultados = de_la_carpeta(carpeta)
+    pares = [(r["esperado"], r["eleccion"]) for r in resultados]
+    aciertos = sum(1 for e, s in pares if e == s)
+    display(Markdown(linea_wer(resultados) + "\\n\\n"
+                     + tabla_matriz(pares, OPCIONES_MATRIZ, OPCIONES_MATRIZ + ["duda"])
+                     + f"\\n\\n**{aciertos} de {len(pares)}** en la diagonal.\\n\\n"
+                     + tabla_precision_recall(pares, OPCIONES_MATRIZ)))
+
+
+def metricas_carta(carpeta):
+    # La carta: WER y, en la carta preparada, la matriz de colores y precision/recall del verde,
+    # que es lo que el viajero pide. Las cartas reales no tienen colores esperados.
+    resultados = de_la_carpeta(carpeta)
+    pares = []
+    for r in resultados:
         platos = (r["registro"].get("carta") or {}).get("platos") or []
         for i, (_, color) in enumerate(r.get("colores") or []):
-            total += 1
-            bien += i < len(platos) and platos[i]["color"] == color
-    filas = ["| Carta | Quién | Platos | 🟢 | 🟡 | 🔴 | ⚪ | Leerla |", "|---|---|---|---|---|---|---|---|"]
-    for r in cartas:
-        carta = r["registro"].get("carta") or {}
-        platos = carta.get("platos") or []
-        cuentas = [str(sum(1 for p in platos if p["color"] == c)) for c in ("verde", "amarillo", "rojo", "gris")]
-        lectura = (carta.get("tiempos") or {}).get("lectura_s")
-        leer = f"{coma(lectura, 0)} s" if lectura is not None else "-"
-        leidos = str(len(platos)) if platos else "no es una carta"
-        filas.append(f"| {r['sitio']} | {QUIEN[r['perfil']]} | {leidos} | " + " | ".join(cuentas) + f" | {leer} |")
-    texto = f"**Carta preparada: {bien} de {total} colores como se esperaban.**\\n\\n" if total else ""
-    display(Markdown(texto + "\\n".join(filas)))
+            pares.append((color, platos[i]["color"] if i < len(platos) else "no leído"))
+    colores = ["verde", "amarillo", "rojo", "gris"]
+    display(Markdown(linea_wer(resultados) + f"\\n\\n**Colores de la carta preparada** ({len(pares)} platos)\\n\\n"
+                     + tabla_matriz(pares, colores, colores + ["no leído"]) + "\\n\\n"
+                     + tabla_precision_recall(pares, ["verde"])))
+
+
+def metricas_control(carpeta):
+    # El control: cada objeto de las fotos de después, el color esperado (rojo si falta) frente
+    # al que sale, y precision/recall del rojo, lo que falta.
+    pares = []
+    for r in de_la_carpeta(carpeta):
+        control = r["registro"].get("control") or {}
+        if control.get("momento") != "despues":
+            continue
+        for objeto in control.get("objetos") or []:
+            pares.append(("rojo" if objeto["nombre"] in (r.get("faltan") or []) else "verde", objeto["estado"]))
+    display(Markdown(f"**Objetos de las fotos de después** ({len(pares)})\\n\\n"
+                     + tabla_matriz(pares, ["verde", "rojo"], ["verde", "gris", "rojo"]) + "\\n\\n"
+                     + tabla_precision_recall(pares, ["rojo"])))
 
 
 def ver_distancias(carpeta):
@@ -371,26 +439,6 @@ def ver_distancias(carpeta):
         filas.append(f"| {r['sitio']} | {QUIEN[r['perfil']]} | {r['texto']} | {error} | {marca} |")
     resumen = " · ".join(f"**{n}** {caso}" for caso, n in casos.items())
     display(Markdown("\\n".join(filas) + f"\\n\\n{resumen}"))
-
-
-def ver_bandejas(carpeta):
-    # El control: en cada foto de después, cada objeto de antes con el color que se esperaba
-    # (rojo si es de los que faltan, verde si no) y el que sale.
-    filas = ["| Bandeja | Objeto | Se esperaba | Parecido | Sale |", "|---|---|---|---|---|"]
-    bien = total = 0
-    for r in de_la_carpeta(carpeta):
-        control = r["registro"].get("control") or {}
-        if control.get("momento") != "despues":
-            continue
-        for objeto in control.get("objetos") or []:
-            esperado = "rojo" if objeto["nombre"] in (r.get("faltan") or []) else "verde"
-            total += 1
-            bien += objeto["estado"] == esperado
-            parecido = "-" if objeto["parecido"] is None else coma(objeto["parecido"])
-            marca = "✓" if objeto["estado"] == esperado else "✗"
-            filas.append(f"| {r['sitio']} | {nombre_del_objeto(objeto['nombre'])} | {EMOJIS[esperado]} {esperado} | "
-                         f"{parecido} | {EMOJIS[objeto['estado']]} {objeto['estado']} {marca} |")
-    display(Markdown("\\n".join(filas) + f"\\n\\n**{bien} de {total}** objetos con el color que se esperaba."))
 
 
 def ver_registro():
@@ -428,18 +476,25 @@ def sin_imports_internos(codigo: str) -> str:
     return "".join(l for l in lineas if not l.startswith("from unlost."))
 
 
-def celdas_del_codigo(raiz: Path = RAIZ) -> list[dict]:
-    """Un título y una celda plegada por archivo de unlost/, en orden. Todos los cuadernos
-    llevan todo el código, porque asistente.py necesita los nombres de todas las
-    piezas al definirse y los modelos solo se cargan al usarlos."""
-    celdas = [celda_markdown(
-        "## El código\n\n"
-        "Cada archivo de `unlost/`, en el orden en que se usan, plegado (se abre con un clic). Definirlo todo "
-        "tarda segundos, porque los modelos se cargan la primera vez que hacen falta.", id="codigo"
-    )]
+def celdas_del_codigo(raiz: Path = RAIZ, entrega: bool = False) -> list[dict]:
+    """Una celda plegada por archivo de unlost/, en orden. En los cuadernos por partes cada una
+    lleva encima su título y su docstring. En la entrega, solo una línea para todas, como el
+    cuaderno de la asignatura. Todos los cuadernos llevan todo el código, porque asistente.py
+    necesita los nombres de todas las piezas al definirse y los modelos solo se cargan al usarlos."""
+    if entrega:
+        celdas = [celda_markdown(
+            "## ⚙️ El código de Unlost\n\n"
+            f"Los {len(ORDEN)} archivos de `unlost/`, en el orden del pipeline. Se abren con un clic.", id="codigo")]
+    else:
+        celdas = [celda_markdown(
+            "## El código\n\n"
+            "Cada archivo de `unlost/`, en el orden en que se usan, plegado (se abre con un clic). Definirlo todo "
+            "tarda segundos, porque los modelos se cargan la primera vez que hacen falta.", id="codigo"
+        )]
     for numero, nombre in enumerate(ORDEN, start=1):
         codigo = (raiz / "unlost" / f"{nombre}.py").read_text(encoding="utf-8")
-        descripcion = ast.get_docstring(ast.parse(codigo)) or ""
-        celdas.append(celda_markdown(f"### {numero}. `{nombre}.py`\n\n{descripcion}"))
+        if not entrega:
+            descripcion = ast.get_docstring(ast.parse(codigo)) or ""
+            celdas.append(celda_markdown(f"### {numero}. `{nombre}.py`\n\n{descripcion}"))
         celdas.append(celda_codigo(sin_imports_internos(codigo), titulo=f"unlost/{nombre}.py"))
     return celdas

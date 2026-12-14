@@ -10,11 +10,12 @@ from partes.comun import (
     ORDEN,
     RAIZ,
     VER_EJEMPLO,
-    adjunto,
     celda_codigo,
     celda_markdown,
     celdas_del_codigo,
     enlace,
+    enlace_evidencia,
+    imagen,
     instalacion,
     llamada_ver_ejemplo,
     nombre_en_ejemplos,
@@ -98,11 +99,19 @@ def test_la_celda_con_titulo_va_plegada_y_sin_titulo_queda_el_codigo():
     assert celda_codigo("ver_wer('1-base')")["metadata"] == {}
 
 
-def test_la_imagen_va_dentro_de_la_celda(tmp_path):
+def test_la_imagen_va_dentro_del_markdown_en_base64(tmp_path):
+    # Como en el cuaderno de la asignatura: Colab pierde los adjuntos del markdown.
     (tmp_path / "diagrama.jpg").write_bytes(b"JPG")
-    celda = celda_markdown("![Diagrama](attachment:diagrama.jpg)", adjuntos=[tmp_path / "diagrama.jpg"])
-    assert celda["attachments"] == {"diagrama.jpg": {"image/jpeg": "SlBH"}}
-    assert adjunto(tmp_path / "diagrama.jpg")[0] == "diagrama.jpg"
+    (tmp_path / "grafica.png").write_bytes(b"PNG")
+    assert imagen(tmp_path / "diagrama.jpg", "El pipeline") == "![El pipeline](data:image/jpeg;base64,SlBH)"
+    assert imagen(tmp_path / "grafica.png", "Vueltas").startswith("![Vueltas](data:image/png;base64,")
+    assert "adjuntos" not in celda_markdown.__code__.co_varnames
+
+
+def test_el_enlace_a_una_evidencia_va_a_github_y_a_colab():
+    texto = enlace_evidencia("2-carta")
+    assert "(https://github.com/ra-and5/unlost/blob/main/evidencias/2-carta.ipynb)" in texto
+    assert "(https://colab.research.google.com/github/ra-and5/unlost/blob/main/evidencias/2-carta.ipynb)" in texto
 
 
 def test_nombre_en_ejemplos_deja_la_ruta_dentro_de_ejemplos():
@@ -417,26 +426,46 @@ def test_medir_base_saca_una_fila_por_audio_sin_tarjeta_y_cuenta_en_la_matriz(tm
     assert "**0 de 2** en la diagonal." in reproducidos[0][1]
 
 
-def test_ver_colores_cuenta_los_de_la_preparada_y_resume_cada_carta(tmp_path, monkeypatch):
+def test_metricas_base_saca_wer_matriz_y_precision_recall(tmp_path, monkeypatch):
     reproducidos = ipython_de_mentira(monkeypatch)
-    preparada = {"carta": {"tiempos": {"carga_s": 31.0, "lectura_s": 46.4},
-                           "platos": [{"nombre": "Carciofi", "color": "gris"}, {"nombre": "Cacio", "color": "verde"}]}}
-    cartel = {"carta": {"tiempos": {"carga_s": 30.0, "lectura_s": 3.2}, "platos": []}}
-    plato = {"carta": None, "plato": {"nombre": "Cacio"}}
-    espacio = espacio_con(tmp_path / "registro.jsonl", [("", "carta", preparada), ("", "carta", plato), ("", "carta", cartel)],
-                          imagen_respuesta="marcada.jpg", distancia_km=lambda a, b: 0.0, es_video=lambda r: False)
-    espacio["ver_ejemplo"]("ejemplos/2-carta/c11.wav", "lucia", "carta", imagen="p.png",
-                           colores=[("Carciofi", "verde"), ("Cacio", "verde")], sitio="Carta preparada")
-    espacio["ver_ejemplo"]("ejemplos/2-carta/c15.wav", "lucia", "carta")
-    espacio["ver_ejemplo"]("ejemplos/2-carta/c13.wav", "lucia", "carta", imagen="cartel.jpg", sitio="Cartel del metro")
+    lineas = [("¿Qué puedo comer aquí?", "carta", {}), ("Mira mi maleta", "control", {}), ("Mira la bandeja", "control", {}),
+              ("Where am I", "duda", {})]
+    espacio = espacio_con(tmp_path / "registro.jsonl", lineas)
+    for audio, esperado, frase in (("c1", "carta", "¿Qué puedo comer aquí?"), ("c6", "ninguna", "Mira mi maleta"),
+                                   ("c3", "control", "Mira la bandeja"), ("c14", "donde", "Where am I?")):
+        espacio["ver_ejemplo"](f"ejemplos/1-base/{audio}.wav", "lucia", esperado, frase=frase)
     reproducidos.clear()
 
-    espacio["ver_colores"]("2-carta")
-    tabla = reproducidos[0][1]
-    assert tabla.startswith("**Carta preparada: 1 de 2 colores como se esperaban.**")
-    assert "| Carta preparada | Lucía | 2 | 1 | 0 | 0 | 1 | 46 s |" in tabla
-    assert "| Cartel del metro | Lucía | no es una carta | 0 | 0 | 0 | 0 | 3 s |" in tabla
-    assert "c15" not in tabla  # el plato dibujado no es una carta
+    espacio["metricas_base"]("1-base")
+    texto = reproducidos[0][1]
+    assert texto.startswith("**WER de Whisper:** 0,0 % (0 de 13 palabras mal oídas, en 4 frases)")
+    assert "| ninguna | · | 1 | · | · | · |" in texto
+    assert "**2 de 4** en la diagonal." in texto
+    assert "| control | 0,50 | 1,00 |" in texto  # la maleta sale control
+    assert "| donde | - | 0,00 |" in texto  # nunca sale donde: sin precision
+
+
+def test_metricas_carta_cuenta_los_colores_de_la_preparada_y_el_wer_una_vez_por_audio(tmp_path, monkeypatch):
+    reproducidos = ipython_de_mentira(monkeypatch)
+    preparada = {"carta": {"platos": [{"nombre": "Carciofi", "color": "gris"}, {"nombre": "Cacio", "color": "verde"},
+                                      {"nombre": "Bucatini", "color": "rojo"}]}}
+    real = {"carta": {"platos": [{"nombre": "Pizza", "color": "verde"}]}}
+    plato = {"carta": None, "plato": {"nombre": "Cacio"}}
+    espacio = espacio_con(tmp_path / "registro.jsonl",
+                          [("¿Qué puedo pedir?", "carta", preparada), ("El Uno", "carta", plato), ("¿Qué puedo pedir?", "carta", real)],
+                          imagen_respuesta="marcada.jpg", es_video=lambda r: False)
+    espacio["ver_ejemplo"]("ejemplos/2-carta/c11.wav", "lucia", "carta", imagen="p.png", frase="¿Qué puedo pedir?",
+                           colores=[("Carciofi", "verde"), ("Cacio", "verde"), ("Bucatini", "rojo")])
+    espacio["ver_ejemplo"]("ejemplos/2-carta/c15.wav", "lucia", "carta", frase="El 1")
+    espacio["ver_ejemplo"]("ejemplos/2-carta/c11.wav", "lucia", "carta", imagen="enzo.jpg", frase="¿Qué puedo pedir?")
+    reproducidos.clear()
+
+    espacio["metricas_carta"]("2-carta")
+    texto = reproducidos[0][1]
+    assert texto.startswith("**WER de Whisper:** 20,0 % (1 de 5 palabras mal oídas, en 2 frases)")
+    assert "**Colores de la carta preparada** (3 platos)" in texto  # la carta real no tiene colores esperados
+    assert "| verde | **1** | · | · | 1 | · |" in texto
+    assert "| verde | 1,00 | 0,50 |" in texto
 
 
 def test_ver_distancias_dice_si_acierta_duda_o_falla(tmp_path, monkeypatch):
@@ -462,29 +491,26 @@ def test_ver_distancias_dice_si_acierta_duda_o_falla(tmp_path, monkeypatch):
     assert tabla.endswith("**1** acierta · **2** duda · **1** falla")
 
 
-def test_ver_bandejas_compara_cada_objeto_con_lo_esperado_en_español(tmp_path, monkeypatch):
+def test_metricas_control_compara_cada_objeto_con_lo_esperado(tmp_path, monkeypatch):
     reproducidos = ipython_de_mentira(monkeypatch)
     antes = {"control": {"momento": "antes", "objetos": [{"nombre": "a bunch of keys", "parecido": None, "estado": None}]}}
     despues = {"control": {"momento": "despues", "objetos": [
         {"nombre": "a bunch of keys", "parecido": 0.0, "estado": "rojo"},
         {"nombre": "a car key fob", "parecido": 0.26, "estado": "gris"},
         {"nombre": "a leather wallet", "parecido": 0.93, "estado": "verde"}]}}
-    nombres = {"a bunch of keys": {"es": "las llaves"}, "a car key fob": {"es": "el mando del coche"},
-               "a leather wallet": {"es": "la cartera"}}
     espacio = espacio_con(tmp_path / "registro.jsonl", [("", "control", antes), ("", "control", despues)],
-                          CARPETA_SALIDAS=str(tmp_path), NOMBRES=nombres)
+                          CARPETA_SALIDAS=str(tmp_path), NOMBRES={})
     espacio["ver_ejemplo"]("ejemplos/4-control/a.wav", "lucia", "control", imagen="antes.jpg", sitio="Antes")
     espacio["ver_ejemplo"]("ejemplos/4-control/b.wav", "lucia", "control", imagen="falta.jpg", sitio="Sin las llaves",
                            faltan=["a bunch of keys", "a car key fob"])
     reproducidos.clear()
 
-    espacio["ver_bandejas"]("4-control")
-    tabla = reproducidos[0][1]
-    assert "| Sin las llaves | las llaves | 🔴 rojo | 0,00 | 🔴 rojo ✓ |" in tabla
-    assert "| Sin las llaves | el mando del coche | 🔴 rojo | 0,26 | ⚪ gris ✗ |" in tabla
-    assert "| Sin las llaves | la cartera | 🟢 verde | 0,93 | 🟢 verde ✓ |" in tabla
-    assert "Antes" not in tabla
-    assert tabla.endswith("**2 de 3** objetos con el color que se esperaba.")
+    espacio["metricas_control"]("4-control")
+    texto = reproducidos[0][1]
+    assert texto.startswith("**Objetos de las fotos de después** (3)")  # la foto de antes no cuenta
+    assert "| verde | **1** | · | · |" in texto
+    assert "| rojo | · | 1 | **1** |" in texto
+    assert "| rojo | 1,00 | 0,50 |" in texto
 
 
 def test_la_tarjeta_del_control_nombra_los_objetos_en_español(tmp_path, monkeypatch):
