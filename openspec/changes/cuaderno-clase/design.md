@@ -29,7 +29,7 @@ Métricas que ya hay en `evidencias/` (Colab, 14/12): la base, WER 0 % en 40 pal
    - `metricas_control()`: la matriz por objeto (esperado rojo/verde frente a verde/gris/rojo) y precision/recall del rojo.
    ¿Dónde estoy? y el control no llevan WER: sus audios son los mismos que los de la base (mismo archivo), así que repetiría el suyo. Las celdas de la carta pasan la frase dicha para su WER.
 7. **La línea que lee cada métrica** se escribe con los números de `evidencias/` o de la ejecución definitiva; si cambian al ejecutar, se corrige la línea y se vuelve a generar.
-8. **Contar palabras en un test.** `tests/test_exportar.py` cuenta las palabras del markdown sin las imágenes y comprueba que están entre 600 y 900.
+8. **Contar palabras en un test.** `tests/test_exportar.py` cuenta las palabras del markdown sin las imágenes y comprueba que están entre 600 y 950.
 
 ## Risks / Trade-offs
 

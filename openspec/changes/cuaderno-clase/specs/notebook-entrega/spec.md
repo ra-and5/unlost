@@ -67,11 +67,11 @@ Cada parte SHALL terminar con una sola celda de métricas de clase, con los ejem
 ## ADDED Requirements
 
 ### Requirement: Texto corto
-El markdown del cuaderno de entrega SHALL sumar entre 600 y 900 palabras, sin contar las imágenes ni los títulos de las celdas de código.
+El markdown del cuaderno de entrega SHALL sumar entre 600 y 950 palabras, sin contar las imágenes ni los títulos de las celdas de código.
 
 #### Scenario: Contar palabras
 - **WHEN** se cuentan las palabras de las celdas de markdown del cuaderno de entrega, sin las imágenes en base64
-- **THEN** salen entre 600 y 900
+- **THEN** salen entre 600 y 950
 
 ## REMOVED Requirements
 

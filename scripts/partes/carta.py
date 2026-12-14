@@ -275,7 +275,8 @@ PLATO_ENTREGA = (
     "### 🎨 SD 3.5 Medium – Dibuja el plato que eliges\n"
     "\n"
     "Si el viajero dice el número de un plato verde, SD 3.5 lo dibuja. Es orientativo: no cambia ningún "
-    "color. Necesita el secreto `HF_TOKEN`."
+    "color. Necesita el secreto `HF_TOKEN`. En «El 1» la barra más alta es control, pero con 0,49 no "
+    "llega al umbral de 0,7: como hay un plato pendiente y oye un número, Unlost lo dibuja."
 )
 
 REALES_ENTREGA = (
