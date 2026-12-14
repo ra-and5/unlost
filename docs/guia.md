@@ -573,8 +573,8 @@ Lo que diga se apunta en el diario el mismo día.
 |---|---|---|
 | 1 | El cuaderno final programado | ✅ 14/12 (`cuaderno-final`, 470 tests) |
 | 2 | Esta guía y el README al día | ✅ 14/12 |
-| 3 | Unir `cuaderno-final` a `main` | Pendiente |
-| 4 | `evidencias/`: los cuatro cuadernos por partes ejecutados en Colab desde `main`, enlazados en «Para profundizar» | Pendiente |
+| 3 | Unir `cuaderno-final` a `main` | ✅ 14/12 (PR #15) |
+| 4 | `evidencias/`: los cuatro cuadernos por partes ejecutados en Colab desde `main`, enlazados en «Para profundizar» | ✅ 14/12 |
 | 5 | **Ejecución definitiva** de `entrega/unlost.ipynb` entera en Colab con GPU, desde `main`: el tiempo, los enlaces y que las salidas se vean bien | 15/12 |
 | 6 | Subir el seguimiento S3, que va atrasado | Pendiente |
 | 7 | Repo público, comprobando antes que no hay otra app que se llame Unlost | Antes de entregar |
