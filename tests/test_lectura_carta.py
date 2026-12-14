@@ -186,9 +186,16 @@ def test_solo_vale_un_idioma_de_los_seis(idioma, esperado):
     assert platos_de_la_respuesta(json.dumps(datos), TOM, 100, 100).idioma == esperado
 
 
-@pytest.mark.parametrize("moneda, esperado", [("€", "EUR"), ("eur", "EUR"), ("£", "GBP"), ("₹", None), (None, None)])
+@pytest.mark.parametrize("moneda, esperado", [("€", "EUR"), ("eur", "EUR"), ("£", "GBP"), ("₹", None), (None, None),
+                                              ("元", "CNY"), ("rmb", "CNY"), ("人民币", "CNY"), ("CNY", "CNY")])
 def test_la_moneda_con_la_tabla(moneda, esperado):
     datos = {"moneda": moneda, "platos": [{"nombre": "Ramen", "precio": 12}]}
+    assert platos_de_la_respuesta(json.dumps(datos), TOM, 100, 100).moneda == esperado
+
+
+@pytest.mark.parametrize("idioma, esperado", [("zh", "CNY"), ("zh-cn", "CNY"), ("ja", "JPY"), ("it", "JPY"), (None, "JPY")])
+def test_el_yen_de_una_carta_china_es_yuan(idioma, esperado):
+    datos = {"idioma": idioma, "moneda": "¥", "platos": [{"nombre": "麻婆豆腐", "precio": 42}]}
     assert platos_de_la_respuesta(json.dumps(datos), TOM, 100, 100).moneda == esperado
 
 

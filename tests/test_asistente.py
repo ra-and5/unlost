@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from unlost.asistente import ModelosCarta, ModelosControl, ModelosDonde, ModelosPlato, atender
+from unlost.cambio import FECHA_FIJO
 from unlost.control import Objeto
 from unlost.carta import FRASES
 from unlost.perfil import PERFILES_DEMO
@@ -354,7 +355,7 @@ def test_criterio_5_tom_ve_los_precios_en_libras_y_el_aviso_en_ingles(tmp_path, 
 def test_criterio_6_sin_web_del_cambio_sigue_y_lo_apunta(tmp_path, foto_carta):
     respuesta, entrada = pedir_carta(TOM, tmp_path, foto_carta, modelos_carta(cambio_falla=True))
     assert entrada["carta"]["cambio"]["origen"] == "fijo"
-    assert entrada["carta"]["cambio"]["fecha"] == "2026-12-04"
+    assert entrada["carta"]["cambio"]["fecha"] == FECHA_FIJO
     assert respuesta.imagen_respuesta is not None
 
 

@@ -85,7 +85,17 @@ def caja_en_pixeles(caja, ancho: int, alto: int) -> tuple[int, int, int, int] | 
 
 # La moneda que da el modelo, en mayúsculas, también con letras («euro»).
 MONEDAS = {"€": "EUR", "EUR": "EUR", "EURO": "EUR", "EUROS": "EUR", "£": "GBP", "GBP": "GBP",
-           "$": "USD", "USD": "USD", "¥": "JPY", "JPY": "JPY", "CHF": "CHF"}
+           "$": "USD", "USD": "USD", "¥": "JPY", "JPY": "JPY", "CHF": "CHF",
+           "元": "CNY", "CNY": "CNY", "RMB": "CNY", "人民币": "CNY"}
+
+
+def moneda_de_la_carta(escrita, idioma: str) -> str | None:
+    """El código de la moneda que da el modelo. El ¥ es del yuan y del yen, así
+    que lo decide el idioma de la carta: en chino es yuan."""
+    codigo = MONEDAS.get(str(escrita or "").strip().upper())
+    if codigo == "JPY" and str(escrita).strip() == "¥" and idioma.startswith("zh"):
+        return "CNY"
+    return codigo
 
 
 @dataclass
@@ -154,7 +164,7 @@ def platos_de_la_respuesta(texto: str, perfil: Perfil, ancho: int, alto: int) ->
                          "ingrediente_en_el_plato": esta, "caja": plato.caja})
 
     idioma = str(datos.get("idioma") or "").lower()
-    moneda = MONEDAS.get(str(datos.get("moneda") or "").strip().upper())
+    moneda = moneda_de_la_carta(datos.get("moneda"), idioma)
     no_vale = None
     if not platos:
         no_vale = "el modelo no encontró ningún plato"

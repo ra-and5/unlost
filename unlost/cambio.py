@@ -9,11 +9,11 @@ from dataclasses import dataclass
 URL_CAMBIO = "https://api.frankfurter.dev/v1/latest?base={de}&symbols={a}"
 ESPERA = 5  # segundos que se espera a la web antes de usar la tabla fija
 
-# Lo que vale 1 euro en cada moneda, sacado de Frankfurter el 07/12/2026.
-FECHA_FIJO = "2026-12-04"
-CAMBIO_FIJO = {"EUR": 1.0, "GBP": 0.83413, "USD": 1.0801, "JPY": 173.95, "CHF": 0.9223}
+# Lo que vale 1 euro en cada moneda, sacado de Frankfurter el 15/12/2026.
+FECHA_FIJO = "2026-12-14"
+CAMBIO_FIJO = {"EUR": 1.0, "GBP": 0.83538, "USD": 1.0754, "JPY": 174.07, "CHF": 0.9306, "CNY": 7.1966}
 
-SIMBOLOS = {"EUR": "€", "GBP": "£", "USD": "$", "JPY": "¥", "CHF": "CHF"}
+SIMBOLOS = {"EUR": "€", "GBP": "£", "USD": "$", "JPY": "¥", "CHF": "CHF", "CNY": "元"}
 
 
 @dataclass

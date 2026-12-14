@@ -25,7 +25,7 @@ def test_criterio_6_sin_web_usa_la_tabla_fija_con_su_fecha():
     c = cambio("EUR", "GBP", pedir=web_que_falla)
     assert (c.origen, c.fecha) == ("fijo", FECHA_FIJO)
     assert c.tipo == pytest.approx(CAMBIO_FIJO["GBP"])
-    assert precio_convertido(12, "EUR", c, "es") == "12 € ≈ 10,01 £"
+    assert precio_convertido(12, "EUR", c, "es") == "12 € ≈ 10,02 £"
 
 
 def test_la_tabla_fija_cruza_dos_monedas_que_no_son_el_euro():
@@ -61,3 +61,10 @@ def test_importe_redondo_sin_decimales_y_con_coma_en_espanol():
 
 def test_la_url_pide_solo_las_dos_monedas():
     assert URL_CAMBIO.format(de="EUR", a="GBP") == "https://api.frankfurter.dev/v1/latest?base=EUR&symbols=GBP"
+
+
+def test_yuan_sin_web_usa_la_tabla_fija_con_su_fecha():
+    # Criterio 6 con una carta china: 128 元 para Lucía, en euros.
+    c = cambio("CNY", "EUR", pedir=web_que_falla)
+    assert (c.origen, c.fecha) == ("fijo", FECHA_FIJO)
+    assert precio_convertido(128, "CNY", c, "es") == "128 元 ≈ 17,79 €"
