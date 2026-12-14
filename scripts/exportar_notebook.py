@@ -1,5 +1,6 @@
 """Junta los archivos de unlost/ en el notebook que se entrega y en los
 cuadernos por partes, uno por parte de Unlost, que sirven para probar cada una.
+No toca evidencias/, donde están los cuadernos por partes ejecutados en Colab.
 
 Uso: python scripts/exportar_notebook.py [ruta_de_salida]
 
@@ -41,17 +42,20 @@ def escribir(ruta: Path, cuaderno: dict) -> Path:
 def preparacion(paquetes: list[str], archivos: list[str], token: bool = False) -> list[dict]:
     celdas = [
         comun.celda_markdown(
-            comun.ancla("preparacion") + "## Preparación\n\n"
-            "Instala lo que falta, pide los archivos de `ejemplos/` que no estén y define la función que "
-            "enseña cada ejemplo. Cada respuesta hablada y cada foto marcada quedan en `salidas/`."
+            "## Preparación\n\n"
+            "Instala lo que falta, pide los archivos de `ejemplos/` que no estén y define las funciones que enseñan "
+            "cada ejemplo y sus medidas. Cada respuesta hablada y cada foto marcada quedan en `salidas/`."
+            + ("\n\nPara dibujar el plato hace falta el secreto `HF_TOKEN` de Hugging Face en Colab, con acceso a "
+               "este cuaderno dado antes de ejecutar." if token else ""),
+            id="preparacion",
         ),
     ]
     if token:
-        celdas.append(comun.celda_codigo(comun.COMPROBAR_TOKEN))
+        celdas.append(comun.celda_codigo(comun.COMPROBAR_TOKEN, titulo="Comprueba el secreto HF_TOKEN"))
     return celdas + [
-        comun.celda_codigo(comun.instalacion(paquetes)),
-        comun.celda_codigo(comun.subir_ejemplos(archivos)),
-        comun.celda_codigo(comun.VER_EJEMPLO),
+        comun.celda_codigo(comun.instalacion(paquetes), titulo="Instala lo que falta"),
+        comun.celda_codigo(comun.subir_ejemplos(archivos), titulo="Pide los ejemplos que falten"),
+        comun.celda_codigo(comun.VER_EJEMPLO, titulo="Las funciones que enseñan cada ejemplo y sus medidas"),
     ]
 
 
@@ -74,22 +78,19 @@ def construir_cuaderno(pieza, numero: int, raiz: Path = RAIZ) -> dict:
 
 
 def construir_notebook(raiz: Path = RAIZ) -> dict:
-    """El cuaderno que se entrega. La portada con el índice, la preparación, el
-    código, la parte principal de cada pieza, el resumen y los anexos."""
+    """El cuaderno que se entrega. La portada con el diagrama, la historia y el índice, la preparación,
+    el código, cada pieza contada entera, el resumen y «Para profundizar». Sin anexos."""
     paquetes = [p for pieza in PIEZAS for p in pieza.PAQUETES]
     archivos = [a for pieza in PIEZAS for a in pieza.archivos(raiz)]
-    celdas = [comun.celda_markdown(general.PORTADA + general.indice(PIEZAS))]
+    celdas = [comun.celda_markdown(general.PORTADA, id="portada", adjuntos=[raiz / general.DIAGRAMA]),
+              comun.celda_markdown(general.HISTORIA, id="historia"),
+              comun.celda_markdown(general.indice(PIEZAS), id="indice")]
     celdas += preparacion(paquetes, archivos, any(getattr(pieza, "HF_TOKEN", False) for pieza in PIEZAS))
     celdas += comun.celdas_del_codigo(raiz)
     for pieza in PIEZAS:
-        celdas += pieza.principal(raiz)
-    celdas.append(comun.celda_markdown(general.RESUMEN))
-    celdas.append(comun.celda_markdown(
-        "# Anexos\n\nPara profundizar en cada parte. Cada anexo vuelve a su parte con ↩."))
-    for pieza in PIEZAS:
-        celdas += pieza.a_fondo(raiz)
-    celdas.append(comun.celda_markdown(general.ANEXO_T4))
-    celdas.append(comun.celda_markdown(general.ANEXO_TRABAJO))
+        celdas += pieza.entrega(raiz)
+    celdas.append(comun.celda_markdown(general.RESUMEN, id="resumen"))
+    celdas.append(comun.celda_markdown(general.para_profundizar(), id="profundizar"))
     return notebook(celdas)
 
 

@@ -12,7 +12,7 @@ def textos(notebook):
 
 
 def codigos(notebook):
-    return ["".join(c["source"]) for c in notebook["cells"] if c["cell_type"] == "code"]
+    return [comun.sin_titulo("".join(c["source"])) for c in notebook["cells"] if c["cell_type"] == "code"]
 
 
 def test_se_escribe_un_cuaderno_por_pieza_con_su_numero(tmp_path):
@@ -44,9 +44,12 @@ def test_cada_cuaderno_lleva_todo_el_codigo_y_su_parte_entera(numero, pieza):
 
 @pytest.mark.parametrize("numero,pieza", list(enumerate(PIEZAS, start=1)))
 def test_cada_cuaderno_tiene_las_anclas_de_sus_enlaces(numero, pieza):
-    texto = "\n".join(textos(construir_cuaderno(pieza, numero)))
+    cuaderno = construir_cuaderno(pieza, numero)
+    texto = "\n".join(textos(cuaderno))
+    ids = {c["metadata"].get("id") for c in cuaderno["cells"]}
     for destino in (pieza.ANCLA, f"anexo-{pieza.ANEXO.lower()}"):
-        assert f"](#{destino})" in texto and f'<a id="{destino}"></a>' in texto
+        assert f"](#scrollTo={destino})" in texto and destino in ids
+    assert "<a id=" not in texto
 
 
 def test_el_cuaderno_de_la_base_no_pide_gpu_ni_geoclip_ni_fotos():

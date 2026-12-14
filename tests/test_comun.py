@@ -10,12 +10,16 @@ from partes.comun import (
     ORDEN,
     RAIZ,
     VER_EJEMPLO,
-    ancla,
+    adjunto,
+    celda_codigo,
+    celda_markdown,
     celdas_del_codigo,
+    enlace,
     instalacion,
     llamada_ver_ejemplo,
     nombre_en_ejemplos,
     sin_imports_internos,
+    sin_titulo,
     subir_ejemplos,
 )
 from unlost.perfil import PERFILES_DEMO
@@ -37,7 +41,8 @@ def test_un_titulo_y_un_codigo_por_archivo_en_orden():
 def test_el_codigo_es_el_del_repo_sin_imports_internos():
     for codigo, nombre in zip(codigos(celdas_del_codigo()), ORDEN):
         original = (RAIZ / "unlost" / f"{nombre}.py").read_text(encoding="utf-8")
-        assert codigo == sin_imports_internos(original)
+        assert codigo.startswith(f"#@title unlost/{nombre}.py\n")
+        assert sin_titulo(codigo) == sin_imports_internos(original)
         assert "from unlost" not in codigo and "import unlost" not in codigo
 
 
@@ -78,8 +83,26 @@ def test_la_instalacion_junta_lo_comun_y_lo_de_la_parte_sin_repetir():
     assert "easyocr" not in instalacion([])
 
 
-def test_el_ancla_es_una_etiqueta_html():
-    assert ancla("carta") == '<a id="carta"></a>\n\n'
+def test_el_enlace_salta_con_scrollto_a_la_celda_con_ese_id():
+    # Colab no sigue los <a id> (12/12), pero sí #scrollTo=<id de la celda>.
+    assert enlace("La carta", "carta") == "[La carta](#scrollTo=carta)"
+    assert celda_markdown("## La carta", id="carta")["metadata"] == {"id": "carta"}
+    assert celda_markdown("Texto")["metadata"] == {}
+
+
+def test_la_celda_con_titulo_va_plegada_y_sin_titulo_queda_el_codigo():
+    celda = celda_codigo("x = 1\n", titulo="unlost/perfil.py")
+    assert "".join(celda["source"]) == "#@title unlost/perfil.py\nx = 1\n"
+    assert celda["metadata"] == {"cellView": "form"}
+    assert sin_titulo("".join(celda["source"])) == "x = 1\n"
+    assert celda_codigo("ver_wer('1-base')")["metadata"] == {}
+
+
+def test_la_imagen_va_dentro_de_la_celda(tmp_path):
+    (tmp_path / "diagrama.jpg").write_bytes(b"JPG")
+    celda = celda_markdown("![Diagrama](attachment:diagrama.jpg)", adjuntos=[tmp_path / "diagrama.jpg"])
+    assert celda["attachments"] == {"diagrama.jpg": {"image/jpeg": "SlBH"}}
+    assert adjunto(tmp_path / "diagrama.jpg")[0] == "diagrama.jpg"
 
 
 def test_nombre_en_ejemplos_deja_la_ruta_dentro_de_ejemplos():
@@ -373,3 +396,104 @@ def test_la_celda_del_token_no_carga_huggingface_hub():
     assert "import huggingface_hub" not in COMPROBAR_TOKEN
     assert "from huggingface_hub" not in COMPROBAR_TOKEN
     assert 'userdata.get("HF_TOKEN")' in COMPROBAR_TOKEN
+
+
+# Las medidas de cada parte
+
+def test_medir_base_saca_una_fila_por_audio_sin_tarjeta_y_cuenta_en_la_matriz(tmp_path, monkeypatch, capsys):
+    reproducidos = ipython_de_mentira(monkeypatch)
+    lineas = [("¿Ya sale mi maleta?", "control", {"seguridades": {"control": 0.96, "ninguna": 0.04}}),
+              ("Me están choriendo", "duda", {"seguridades": {"carta": 0.5, "ninguna": 0.5}})]
+    espacio = espacio_con(tmp_path / "registro.jsonl", lineas)
+    espacio["medir_base"]([("ejemplos/1-base/c2_ya_sale_mi_maleta.wav", "lucia", "ninguna", "¿Ya sale mi maleta?"),
+                           ("ejemplos/1-base/libre_2.wav", "lucia", "ninguna", None)])
+
+    assert capsys.readouterr().out == ""  # ni una tarjeta
+    (_, tabla), = reproducidos
+    assert "| c2_ya_sale_mi_maleta | ¿Ya sale mi maleta? | ninguna | control ✗ | control 0,96 |" in tabla
+    assert "| libre_2 | Me están choriendo | ninguna | duda ↺ pregunta | carta 0,50 |" in tabla
+    reproducidos.clear()
+    espacio["ver_matriz"]("1-base")
+    assert "**0 de 2** en la diagonal." in reproducidos[0][1]
+
+
+def test_ver_colores_cuenta_los_de_la_preparada_y_resume_cada_carta(tmp_path, monkeypatch):
+    reproducidos = ipython_de_mentira(monkeypatch)
+    preparada = {"carta": {"tiempos": {"carga_s": 31.0, "lectura_s": 46.4},
+                           "platos": [{"nombre": "Carciofi", "color": "gris"}, {"nombre": "Cacio", "color": "verde"}]}}
+    cartel = {"carta": {"tiempos": {"carga_s": 30.0, "lectura_s": 3.2}, "platos": []}}
+    plato = {"carta": None, "plato": {"nombre": "Cacio"}}
+    espacio = espacio_con(tmp_path / "registro.jsonl", [("", "carta", preparada), ("", "carta", plato), ("", "carta", cartel)],
+                          imagen_respuesta="marcada.jpg", distancia_km=lambda a, b: 0.0, es_video=lambda r: False)
+    espacio["ver_ejemplo"]("ejemplos/2-carta/c11.wav", "lucia", "carta", imagen="p.png",
+                           colores=[("Carciofi", "verde"), ("Cacio", "verde")], sitio="Carta preparada")
+    espacio["ver_ejemplo"]("ejemplos/2-carta/c15.wav", "lucia", "carta")
+    espacio["ver_ejemplo"]("ejemplos/2-carta/c13.wav", "lucia", "carta", imagen="cartel.jpg", sitio="Cartel del metro")
+    reproducidos.clear()
+
+    espacio["ver_colores"]("2-carta")
+    tabla = reproducidos[0][1]
+    assert tabla.startswith("**Carta preparada: 1 de 2 colores como se esperaban.**")
+    assert "| Carta preparada | Lucía | 2 | 1 | 0 | 0 | 1 | 46 s |" in tabla
+    assert "| Cartel del metro | Lucía | no es una carta | 0 | 0 | 0 | 0 | 3 s |" in tabla
+    assert "c15" not in tabla  # el plato dibujado no es una carta
+
+
+def test_ver_distancias_dice_si_acierta_duda_o_falla(tmp_path, monkeypatch):
+    reproducidos = ipython_de_mentira(monkeypatch)
+    lejos = {"Brașov": 1256.0, "Panteón": 0.6, "Castillo": 1.0}
+    lineas = [("", "donde", {"donde": {"duda": False, "puntos": [{"lat": 0.0, "lon": 0.0}]}}),
+              ("", "donde", {"donde": {"duda": False, "puntos": [{"lat": 1.0, "lon": 1.0}]}}),
+              ("", "donde", {"donde": {"duda": True, "puntos": [{"lat": 2.0, "lon": 2.0}]}}),
+              ("", "duda", {"donde": None})]
+    reales = {(0.0, 0.0): "Panteón", (1.0, 1.0): "Brașov", (2.0, 2.0): "Castillo"}
+    espacio = espacio_con(tmp_path / "registro.jsonl", lineas, imagen_respuesta="mapa.png", es_video=lambda r: False,
+                          distancia_km=lambda punto, real: lejos[reales[punto]])
+    for sitio in ("Panteón", "Brașov", "Castillo", "Alfama"):
+        espacio["ver_ejemplo"](f"ejemplos/3-donde/{sitio}.wav", "lucia", "donde", imagen=f"{sitio}.jpg", real=(9.0, 9.0), sitio=sitio)
+    reproducidos.clear()
+
+    espacio["ver_distancias"]("3-donde")
+    tabla = reproducidos[0][1]
+    assert "| Panteón | Lucía | Vale. | 0,6 km | ✓ acierta |" in tabla
+    assert "| Brașov | Lucía | Vale. | 1256,0 km | ✗ falla |" in tabla
+    assert "| Castillo | Lucía | Vale. | 1,0 km | ↺ duda |" in tabla
+    assert "| Alfama | Lucía | Vale. | - | ↺ duda |" in tabla  # el clasificador dudó y no miró la foto
+    assert tabla.endswith("**1** acierta · **2** duda · **1** falla")
+
+
+def test_ver_bandejas_compara_cada_objeto_con_lo_esperado_en_español(tmp_path, monkeypatch):
+    reproducidos = ipython_de_mentira(monkeypatch)
+    antes = {"control": {"momento": "antes", "objetos": [{"nombre": "a bunch of keys", "parecido": None, "estado": None}]}}
+    despues = {"control": {"momento": "despues", "objetos": [
+        {"nombre": "a bunch of keys", "parecido": 0.0, "estado": "rojo"},
+        {"nombre": "a car key fob", "parecido": 0.26, "estado": "gris"},
+        {"nombre": "a leather wallet", "parecido": 0.93, "estado": "verde"}]}}
+    nombres = {"a bunch of keys": {"es": "las llaves"}, "a car key fob": {"es": "el mando del coche"},
+               "a leather wallet": {"es": "la cartera"}}
+    espacio = espacio_con(tmp_path / "registro.jsonl", [("", "control", antes), ("", "control", despues)],
+                          CARPETA_SALIDAS=str(tmp_path), NOMBRES=nombres)
+    espacio["ver_ejemplo"]("ejemplos/4-control/a.wav", "lucia", "control", imagen="antes.jpg", sitio="Antes")
+    espacio["ver_ejemplo"]("ejemplos/4-control/b.wav", "lucia", "control", imagen="falta.jpg", sitio="Sin las llaves",
+                           faltan=["a bunch of keys", "a car key fob"])
+    reproducidos.clear()
+
+    espacio["ver_bandejas"]("4-control")
+    tabla = reproducidos[0][1]
+    assert "| Sin las llaves | las llaves | 🔴 rojo | 0,00 | 🔴 rojo ✓ |" in tabla
+    assert "| Sin las llaves | el mando del coche | 🔴 rojo | 0,26 | ⚪ gris ✗ |" in tabla
+    assert "| Sin las llaves | la cartera | 🟢 verde | 0,93 | 🟢 verde ✓ |" in tabla
+    assert "Antes" not in tabla
+    assert tabla.endswith("**2 de 3** objetos con el color que se esperaba.")
+
+
+def test_la_tarjeta_del_control_nombra_los_objetos_en_español(tmp_path, monkeypatch):
+    reproducidos = ipython_de_mentira(monkeypatch)
+    (tmp_path / "marcada.jpg").write_bytes(b"x")
+    (tmp_path / "despues.jpg").write_bytes(b"x")
+    linea = {"control": {"momento": "despues", "objetos": [{"nombre": "a car key fob", "parecido": 0.51, "estado": "verde"}]}}
+    espacio = espacio_con(tmp_path / "registro.jsonl", [("", "control", linea)], imagen_respuesta=str(tmp_path / "marcada.jpg"),
+                          CARPETA_SALIDAS=str(tmp_path), NOMBRES={"a car key fob": {"es": "el mando del coche"}})
+    espacio["ver_ejemplo"]("a.wav", "lucia", "control", imagen=str(tmp_path / "despues.jpg"))
+    tabla = next(r[1] for r in reproducidos if isinstance(r, tuple) and r[0] == "markdown")
+    assert "| el mando del coche | 0,51 | verde |" in tabla

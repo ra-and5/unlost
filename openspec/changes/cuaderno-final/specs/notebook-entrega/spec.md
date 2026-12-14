@@ -35,11 +35,15 @@ En el cuaderno de entrega, la base SHALL enseñar con tarjeta sus cinco ejemplos
 - **THEN** no sale ninguna tarjeta, sale una tabla con los 10 audios que no tienen tarjeta, y después `ver_matriz('1-base')` cuenta los 15
 
 ### Requirement: Una historia por parte
-Cada parte del cuaderno de entrega SHALL llevar, en este orden, cómo funciona con sus modelos, sus ejemplos (cada uno con una línea de lo que nos encontramos), sus medidas, «Cómo llegamos aquí» y sus límites. El cuaderno de entrega MUST llevar todos los ejemplos del repositorio menos Rione 13 con Lucía, y MUST NOT tener anexos. Las celdas de código MUST ir plegadas con `#@title` y `cellView: form`.
+Cada parte del cuaderno de entrega SHALL llevar, en este orden, cómo funciona con sus modelos, «Cómo llegamos aquí» (lo que probamos antes, con capturas de entonces cuando ya no se ejecuta), sus ejemplos (cada uno con una línea de lo que nos encontramos), sus medidas y sus límites. El cuaderno de entrega MUST llevar todos los ejemplos del repositorio menos Rione 13 con Lucía, y MUST NOT tener anexos. Las celdas de código MUST ir plegadas con `#@title` y `cellView: form`.
 
 #### Scenario: Una parte de la entrega
 - **WHEN** se genera el cuaderno de entrega
 - **THEN** cada ejemplo tiene debajo de su título una línea de lo que nos encontramos, y cada parte tiene una celda de medidas
+
+#### Scenario: El orden de una parte
+- **WHEN** se lee una parte del cuaderno de entrega
+- **THEN** «Cómo llegamos aquí» va antes de los ejemplos, y las medidas y los límites, después
 
 #### Scenario: Lo repetido
 - **WHEN** se genera el cuaderno de entrega
