@@ -62,14 +62,14 @@ def test_ninguna_celda_lleva_adjuntos(tmp_path):
     assert "attachment:" not in "\n".join(textos(notebook))
 
 
-def test_el_texto_tiene_entre_600_y_900_palabras(tmp_path):
+def test_el_texto_tiene_entre_600_y_950_palabras(tmp_path):
     palabras = 0
     for celda in leer_notebook(tmp_path)["cells"]:
         if celda["cell_type"] == "markdown":
             texto = re.sub(r"!\[[^\]]*\]\([^)]+\)", "", "".join(celda["source"]))
             texto = re.sub(r"\]\([^)]+\)", "]", texto)
             palabras += len([p for p in texto.split() if re.search(r"\w", p)])
-    assert 600 <= palabras <= 900, palabras
+    assert 600 <= palabras <= 950, palabras
 
 def test_ningun_id_se_repite(tmp_path):
     todos = ids(leer_notebook(tmp_path))

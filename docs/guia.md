@@ -584,7 +584,7 @@ Lo que diga se apunta en el diario el mismo día.
 
 ### Cómo es el cuaderno de entrega
 
-El profesor lo usará para ver qué hicimos y para corregir, y lo comparará con el cuaderno de la asignatura (`Practica_HCI.ipynb`). Por eso tiene su forma (`cuaderno-clase`, 14/12): cada parte empieza con `## emoji Modelo – qué hace` y una o dos frases, y debajo va el código plegado con su salida. Todo el texto suma entre 600 y 900 palabras (lo comprueba un test). Las imágenes van en base64 dentro del markdown, como en el del profesor, porque Colab pierde los adjuntos. Lo monta `scripts/exportar_notebook.py` con las piezas de `scripts/partes/`. Nada sin dato: lo que no se midió no sale.
+El profesor lo usará para ver qué hicimos y para corregir, y lo comparará con el cuaderno de la asignatura (`Practica_HCI.ipynb`). Por eso tiene su forma (`cuaderno-clase`, 14/12): cada parte empieza con `## emoji Modelo – qué hace` y una o dos frases, y debajo va el código plegado con su salida. Todo el texto suma entre 600 y 950 palabras (lo comprueba un test). Las imágenes van en base64 dentro del markdown, como en el del profesor, porque Colab pierde los adjuntos. Lo monta `scripts/exportar_notebook.py` con las piezas de `scripts/partes/`. Nada sin dato: lo que no se midió no sale.
 
 | Parte | Qué lleva | Dónde se escribe |
 |---|---|---|

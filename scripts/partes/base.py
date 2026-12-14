@@ -227,7 +227,7 @@ COMO_LLEGAMOS_ENTREGA = (
 
 METRICAS_ENTREGA = (
     "Whisper no falla ninguna palabra (WER 0 %): los fallos están en entender, 8 de 15 en la diagonal. "
-    "Carta y donde aciertan siempre que salen (precision 1,0). El control baja a 0,5, porque las frases "
+    "Carta, donde y ninguna aciertan siempre que salen (precision 1,0). El control baja a 0,5, porque las frases "
     "de la maleta salen control."
 )
 

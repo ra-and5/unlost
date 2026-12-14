@@ -131,8 +131,9 @@ COMO_LLEGAMOS_ENTREGA = (
 )
 
 METRICAS_ENTREGA = (
-    "Los 16 objetos salen con el color esperado: precision y recall del rojo, 1,0. Con todo en la "
-    "bandeja, las llaves y el mando pasaron justos (0,53 y 0,51)."
+    "Los 16 objetos (OWLv2 marca el mando dos veces) salen con el color esperado: precision y recall "
+    "del rojo, 1,0. Con todo en la bandeja, las llaves y los dos mandos pasaron justos (0,53, 0,53 y "
+    "0,51)."
 )
 
 
