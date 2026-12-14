@@ -8,4 +8,4 @@
 
 ## 2. Comprobación a mano (la marca el autor)
 
-- [ ] 2.1 `cuadernos/4-control.ipynb` entero en Colab con GPU.
+- [x] 2.1 `cuadernos/4-control.ipynb` entero en Colab con GPU.
