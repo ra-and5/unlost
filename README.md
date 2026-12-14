@@ -45,7 +45,7 @@ Todo está probado en Colab (T4), cada parte con su cuaderno de `cuadernos/`. Lo
 | La carta sin sustos | ✅ Qwen3-VL-4B lee la foto entera y el código decide los colores con los números del reglamento. 6 de 7 en la carta preparada (los Carciofi alla giudia salen grises porque no leyó su número). SD 3.5 Medium dibuja el plato que eliges |
 | ¿Dónde estoy? | ✅ Acierta la zona en cinco fotos, de 0,2 a 2,2 km, dos de ellas nuestras. Brașov cae en Italia sin dudar, y los vídeos dudan, como límites |
 | El control de seguridad | ✅ Con una bandeja nuestra: sin las llaves dice «Te faltan las llaves y el mando del coche» y con todo, «Lo tienes todo». Los umbrales salen de una sola bandeja, como límite |
-| El cuaderno de entrega | ✅ Programado. Falta ejecutarlo entero en Colab para la entrega del 16/12 |
+| El cuaderno de entrega | ✅ Con la forma del cuaderno de la asignatura y métricas de clase en cada parte. Falta ejecutarlo entero en Colab para la entrega del 16/12 |
 
 ## Autores
 

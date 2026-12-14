@@ -112,7 +112,7 @@ unlost/
 │   └── asistente.py            junta todo en una sola función, atender()
 ├── tests/                      un archivo de tests por archivo de unlost/
 ├── scripts/exportar_notebook.py  genera el cuaderno de entrega y los cuadernos por partes
-├── scripts/partes/             una pieza por parte (base, carta, donde, control), lo común y lo general (portada con el diagrama y la historia, resumen y «Para profundizar»)
+├── scripts/partes/             una pieza por parte (base, carta, donde, control), lo común y la portada
 ├── ejemplos/                   una carpeta por cuaderno (1-base, 2-carta, 3-donde, 4-control) con sus audios, fotos y vídeo, y los JSON: ejemplos.json (con su frase), libres.json (prueba a ciegas), carta.json, donde.json y control.json
 ├── entrega/unlost.ipynb        el notebook que se entrega (generado; las salidas se ponen en la ejecución definitiva)
 ├── cuadernos/                  1-base, 2-carta, 3-donde y 4-control para probar cada parte (generados), y comparar_modelos.ipynb y comparar_plato.ipynb (las comparaciones de modelos, ya hechas)
@@ -296,11 +296,11 @@ Si gTTS falla (por ejemplo, sin internet), Unlost devuelve igualmente la respues
 
 ### `scripts/exportar_notebook.py` y `scripts/partes/`, los cuadernos
 
-Cada parte de Unlost tiene su pieza en `scripts/partes/` (`base.py`, `carta.py`, `donde.py` y `control.py`), con la misma forma. Dice qué instala además de lo común (`PAQUETES`), en qué carpeta de `ejemplos/` están sus archivos (`CARPETA`, con el nombre de su cuaderno) y cuáles necesita (`archivos`), y su parte del cuaderno (`entrega(raiz)`), que cuenta una sola historia: los modelos y cómo funciona → cómo llegamos aquí (lo que probamos antes, con capturas) → los ejemplos, cada uno con una línea de lo que encontramos → las medidas → los límites. `comun.py` tiene lo que comparten todos y `general.py`, la portada (con el diagrama y la historia del proyecto), el resumen y «Para profundizar» (la T4 y sus tiempos, cómo trabajamos y los cuadernos ejecutados de `evidencias/`).
+Cada parte de Unlost tiene su pieza en `scripts/partes/` (`base.py`, `carta.py`, `donde.py` y `control.py`), con la misma forma. Dice qué instala además de lo común (`PAQUETES`), en qué carpeta de `ejemplos/` están sus archivos (`CARPETA`, con el nombre de su cuaderno) y cuáles necesita (`archivos`), y su parte del cuaderno (`entrega(raiz)`), con la forma del cuaderno de la asignatura: `## emoji Modelo – qué hace` → los ejemplos plegados → «Cómo llegamos», con una foto y el enlace a su cuaderno de `evidencias/` → las métricas y la línea que las lee. `comun.py` tiene lo que comparten todos y `general.py`, la portada (el pipeline, la entrada y la salida y la historia del proyecto).
 
 Con esas piezas, el exportador genera dos cosas.
 
-- **`entrega/unlost.ipynb`, el que se entrega.** Portada con índice, preparación, el código (plegado), las cuatro partes, el resumen y «Para profundizar». Sin anexos: es lo único que se corrige, así que lleva todo menos lo repetido. Los enlaces usan `#scrollTo=<id>`, que sí salta dentro de Colab.
+- **`entrega/unlost.ipynb`, el que se entrega.** Con la forma del cuaderno de la asignatura: portada con el pipeline, preparación, el código (plegado) y las cuatro partes, cada una con sus métricas. Sin anexos. Lo que no entra está ejecutado en `evidencias/`, y cada parte lo enlaza.
 - **`cuadernos/1-base.ipynb` a `4-control.ipynb`, para trabajar.** Cada uno lleva todo el código (definirlo tarda segundos, porque los modelos se cargan al usarlos), pero instala y pide solo lo suyo, con su parte. El de la base no pide GPU.
 
 Cada ejemplo es una celda que reproduce tu pregunta, enseña qué oyó y qué eligió («se esperaba carta»), reproduce la respuesta y debajo su línea de registro. La celda de los ejemplos comprueba los archivos que necesita ese cuaderno y pide, carpeta por carpeta, las que tienen alguno que falte. Cada carpeta se sube entera, con Ctrl+A. Los 5 audios que usan dos cuadernos (`c10` y `c14` en la base y en ¿dónde estoy?, `c3` y `c7` en la base y en el control) están en las dos carpetas, y un test comprueba que son copias idénticas.
@@ -433,7 +433,7 @@ Los criterios están en `openspec/specs/control/`. Las piezas son `owl.py` y `ve
 | **La carta sin sustos** | ✅ Con Qwen3-VL y el plato con SD 3.5, probada en Colab el 14/12. 6 de 7 en la carta preparada (los Carciofi alla giudia en gris, como límite) y los dos platos elegidos dibujados |
 | **¿Dónde estoy?** | ✅ Probada en Colab el 14/12. Acierta la zona en cinco fotos, de 0,2 a 2,2 km. Brașov cae en Italia sin dudar y los vídeos dudan, como límites |
 | **El control de seguridad** | ✅ Probado en Colab el 14/12. Las dos parejas dan lo esperado. Los umbrales salen de una sola bandeja, como límite |
-| El cuaderno de entrega | ✅ Programado (`cuaderno-final`, 14/12). Falta `evidencias/` y la ejecución definitiva (sección 8) |
+| El cuaderno de entrega | ✅ Rehecho con la forma del cuaderno de la asignatura (`cuaderno-clase`, 14/12). Falta la ejecución definitiva (sección 8) |
 | OpenSpec | Sin cambios abiertos, salvo `cuaderno-final` |
 
 **Límite de la maleta (12/12).** Sin la cinta, el modelo junta la maleta con el control. «¿Ya sale mi maleta?» (c2) sale control con 0,96, «Mira mi maleta» (c6) con 0,77 y libre_3 («Do I have everything in my suitcase?») con 0,99. Sin foto, Unlost solo pide mirar la bandeja. Se queda como límite y la pregunta no se toca, como se decidió al quitar la cinta. «Where am I?» sale duda (donde 0,63), que es el fallo seguro.
@@ -574,7 +574,8 @@ Lo que diga se apunta en el diario el mismo día.
 | 1 | El cuaderno final programado | ✅ 14/12 (`cuaderno-final`, 470 tests) |
 | 2 | Esta guía y el README al día | ✅ 14/12 |
 | 3 | Unir `cuaderno-final` a `main` | ✅ 14/12 (PR #15) |
-| 4 | `evidencias/`: los cuatro cuadernos por partes ejecutados en Colab desde `main`, enlazados en «Para profundizar» | ✅ 14/12 |
+| 4 | `evidencias/`: los cuatro cuadernos por partes ejecutados en Colab desde `main`, enlazados desde cada parte | ✅ 14/12 |
+| 4b | Rehacer el cuaderno con la forma del de la asignatura y las métricas de clase (`cuaderno-clase`) | ✅ 14/12 |
 | 5 | **Ejecución definitiva** de `entrega/unlost.ipynb` entera en Colab con GPU, desde `main`: el tiempo, los enlaces y que las salidas se vean bien | 15/12 |
 | 6 | Subir el seguimiento S3, que va atrasado | Pendiente |
 | 7 | Repo público, comprobando antes que no hay otra app que se llame Unlost | Antes de entregar |
@@ -583,19 +584,19 @@ Lo que diga se apunta en el diario el mismo día.
 
 ### Cómo es el cuaderno de entrega
 
-El profesor lo usará para ver qué hicimos y para corregir. Como en Colab el código tiene que ir arriba para que lo de abajo funcione, empieza con un índice con enlaces. Lo monta `scripts/exportar_notebook.py` con las piezas de `scripts/partes/`. Nada sin dato: lo que no se midió no sale.
+El profesor lo usará para ver qué hicimos y para corregir, y lo comparará con el cuaderno de la asignatura (`Practica_HCI.ipynb`). Por eso tiene su forma (`cuaderno-clase`, 14/12): cada parte empieza con `## emoji Modelo – qué hace` y una o dos frases, y debajo va el código plegado con su salida. Todo el texto suma entre 600 y 900 palabras (lo comprueba un test). Las imágenes van en base64 dentro del markdown, como en el del profesor, porque Colab pierde los adjuntos. Lo monta `scripts/exportar_notebook.py` con las piezas de `scripts/partes/`. Nada sin dato: lo que no se midió no sale.
 
 | Parte | Qué lleva | Dónde se escribe |
 |---|---|---|
-| **Portada** | El diagrama del proyecto, qué es Unlost, Lucía y Tom, la historia (de la idea a la entrega) y el índice | `general.py` |
-| **Preparación** | Instalar, pedir los archivos que falten y la función que enseña cada ejemplo | `comun.py` |
-| **El código** | Los `.py`, uno por celda y plegados | `comun.py` |
-| **La base** | Los audios de los criterios y la prueba a ciegas. Medidas: WER, latencia y matriz de confusión de los 15 audios | `base.py` |
-| **La carta** | La preparada con Lucía y con Tom, el plato elegido, las cartas reales y el cartel. Medidas: acierto de colores y una tabla por carta | `carta.py` |
-| **¿Dónde estoy?** | Las siete fotos y las dos mitades del vídeo. Medidas: error en km y cuántas aciertan, dudan o fallan | `donde.py` |
-| **El control** | Las dos parejas, lado a lado. Medidas: lo esperado frente a lo que sale en cada objeto | `control.py` |
-| **En resumen** | Qué hace el modelo y qué decide el código en cada parte, y que lo que dice Unlost son frases nuestras | `general.py` |
-| **Para profundizar** | La T4, memoria y tiempos, cómo trabajamos y los cuadernos ejecutados de `evidencias/` | `general.py` |
+| **Portada** | El título, qué es Unlost, la entrada y la salida, el pipeline y la historia en 5 viñetas | `general.py` |
+| **Preparación** | Instalar, pedir los ejemplos que falten y las funciones de cada ejemplo y sus métricas | `comun.py` |
+| **El código** | Los 14 `.py`, uno por celda y plegados | `comun.py` |
+| **🎙️ La base** | 5 tarjetas y los otros 10 audios en una tabla. Métricas: WER, matriz de confusión de los 15 y precision/recall por opción | `base.py` |
+| **🍝 La carta** | La preparada con Lucía y con Tom, cada una con su plato (SD 3.5), Da Enzo, Rione 13 con Tom y el cartel. Métricas: WER, matriz de colores de la preparada y precision/recall del verde | `carta.py` |
+| **🗺️ ¿Dónde estoy?** | El Panteón, Callao, Brașov y el castillo en foto y en las dos mitades del vídeo. Métricas: error en km y cuántas aciertan, dudan o fallan (sin matriz: no hay clases) | `donde.py` |
+| **🛂 El control** | Las dos parejas, lado a lado. Métricas: matriz por objeto y precision/recall del rojo | `control.py` |
+
+Cada parte acaba con «Cómo llegamos» (una foto, dos viñetas y el enlace a su cuaderno de `evidencias/`) y sus métricas, con una línea que las lee. Lo que no entra (las demás cartas y fotos, la T4 y sus tiempos, los límites a fondo) está ejecutado en `evidencias/` y contado en esta guía y en `docs/decisiones.md`.
 
 ### Cómo trabajamos con git
 
