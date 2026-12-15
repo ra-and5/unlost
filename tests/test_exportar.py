@@ -52,7 +52,7 @@ def test_la_portada_es_como_la_del_cuaderno_de_la_asignatura(tmp_path):
     assert portada.startswith("# ")
     assert "- **Entrada:**" in portada and "- **Salida:**" in portada
     assert historia.startswith("## 🧭 Cómo llegamos aquí")
-    assert len([l for l in historia.splitlines() if l.startswith("- **")]) == 8
+    assert len([l for l in historia.splitlines() if l.startswith("- **")]) == 9
     assert "![La arquitectura de Unlost](data:image/jpeg;base64," in arquitectura
     assert "![Cómo trabajamos con OpenSpec](data:image/jpeg;base64," in hecho
 
