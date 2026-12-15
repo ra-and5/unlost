@@ -41,7 +41,7 @@ def escribir(ruta: Path, cuaderno: dict) -> Path:
 
 
 def preparacion(paquetes: list[str], archivos: list[str], token: bool = False, entrega: bool = False) -> list[dict]:
-    texto = ("## 🔧 Preparación\n\n"
+    texto = ("## 4. Preparación del entorno\n\n"
              "Con GPU (T4). Instala lo que falta, pide los ejemplos que no estén y define las funciones de cada "
              "ejemplo y sus métricas.") if entrega else (
         "## Preparación\n\n"

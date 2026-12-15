@@ -483,7 +483,7 @@ def celdas_del_codigo(raiz: Path = RAIZ, entrega: bool = False) -> list[dict]:
     necesita los nombres de todas las piezas al definirse y los modelos solo se cargan al usarlos."""
     if entrega:
         celdas = [celda_markdown(
-            "## ⚙️ El código de Unlost\n\n"
+            "## 5. Código fuente\n\n"
             f"Los {len(ORDEN)} archivos de `unlost/`, en el orden del pipeline. Se abren con un clic.", id="codigo")]
     else:
         celdas = [celda_markdown(
