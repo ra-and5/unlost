@@ -310,7 +310,7 @@ La **prueba a ciegas** (en la parte de la base) son cinco audios de `ejemplos/li
 
 ### Los tests
 
-Hay 470 (14/12), uno o varios por cada escenario de las specs. En `tests/test_asistente.py` hay un test por cada criterio de la historia (del 1 al 10), con Lucía y Tom, más uno de que dos peticiones no se pisan en `salidas/` y otro de que la imagen llega al registro. Los de la carta están en `test_cambio.py`, `test_carta.py`, `test_lectura_carta.py`, `test_imagen.py` y al final de `test_asistente.py`, con Qwen3-VL, LLM y cambio de mentira. `tests/carta_preparada_qwen.json` es lo que tiene que devolver Qwen3-VL con la carta preparada. Los del plato, en `test_plato.py`. Los de ¿dónde estoy? están en `test_donde.py` y los del control en `test_owl.py`, `test_vectores.py` y `test_control.py`. Los de los cuadernos, en `test_partes.py`, `test_exportar.py` y `test_cuadernos.py`.
+Hay 474 (15/12), uno o varios por cada escenario de las specs. En `tests/test_asistente.py` hay un test por cada criterio de la historia (del 1 al 10), con Lucía y Tom, más uno de que dos peticiones no se pisan en `salidas/` y otro de que la imagen llega al registro. Los de la carta están en `test_cambio.py`, `test_carta.py`, `test_lectura_carta.py`, `test_imagen.py` y al final de `test_asistente.py`, con Qwen3-VL, LLM y cambio de mentira. `tests/carta_preparada_qwen.json` es lo que tiene que devolver Qwen3-VL con la carta preparada. Los del plato, en `test_plato.py`. Los de ¿dónde estoy? están en `test_donde.py` y los del control en `test_owl.py`, `test_vectores.py` y `test_control.py`. Los de los cuadernos, en `test_partes.py`, `test_exportar.py` y `test_cuadernos.py`.
 
 ### La carta sin sustos, pieza a pieza
 
@@ -482,7 +482,7 @@ git clone https://github.com/ra-and5/unlost.git
 cd unlost
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest -v        # tienen que salir 470 passed (14/12)
+.venv/bin/python -m pytest -v        # tienen que salir 474 passed (15/12)
 git log --oneline                     # la historia del proyecto, una tarea por commit
 ```
 
@@ -585,19 +585,19 @@ Lo que diga se apunta en el diario el mismo día.
 
 ### Cómo es el cuaderno de entrega
 
-El profesor lo usará para ver qué hicimos y para corregir, y lo comparará con el cuaderno de la asignatura (`Practica_HCI.ipynb`). Por eso tiene su forma (`cuaderno-clase`, 14/12): cada parte empieza con `## emoji Modelo – qué hace` y una o dos frases, y debajo va el código plegado con su salida. Todo el texto suma entre 600 y 1.200 palabras (lo comprueba un test). Las imágenes van en base64 dentro del markdown, como en el del profesor, porque Colab pierde los adjuntos. Lo monta `scripts/exportar_notebook.py` con las piezas de `scripts/partes/`. Nada sin dato: lo que no se midió no sale.
+El profesor lo usará para ver qué hicimos y para corregir, y lo comparará con el cuaderno de la asignatura (`Practica_HCI.ipynb`). Por eso tiene su forma (`cuaderno-clase`, 14/12): cada parte empieza con `## N. Qué hace (Modelo)`, sin emojis (PR #23, 15/12), y una o dos frases, y debajo va el código plegado con su salida. Todo el texto suma entre 600 y 1.200 palabras (lo comprueba un test). Las imágenes van en base64 dentro del markdown, como en el del profesor, porque Colab pierde los adjuntos. Lo monta `scripts/exportar_notebook.py` con las piezas de `scripts/partes/`. Nada sin dato: lo que no se midió no sale.
 
 | Parte | Qué lleva | Dónde se escribe |
 |---|---|---|
-| **Portada** | El título, qué es Unlost y la entrada y la salida. Después tres bloques: cómo llegamos aquí (lo que dijo el profesor en cada seguimiento y lo que cambió, 8 viñetas), la arquitectura final (un diagrama solo con el pipeline y 3 líneas) y cómo está hecho (los cuadernos de `evidencias/`, el repo y el flujo con OpenSpec, con su diagrama) | `general.py` |
-| **Preparación** | Instalar, pedir los ejemplos que falten y las funciones de cada ejemplo y sus métricas | `comun.py` |
-| **El código** | Los 14 `.py`, uno por celda y plegados | `comun.py` |
-| **🎙️ La base** | 5 tarjetas y los otros 10 audios en una tabla. Métricas: WER, matriz de confusión de los 15 y precision/recall por opción | `base.py` |
-| **🍝 La carta** | La preparada con Lucía y con Tom, cada una con su plato (SD 3.5), Da Enzo, Rione 13 con Tom y el cartel. Métricas: WER, matriz de colores de la preparada y precision/recall del verde | `carta.py` |
-| **🗺️ ¿Dónde estoy?** | El Panteón, Callao, Brașov y el castillo en foto y en las dos mitades del vídeo. Métricas: error en km y cuántas aciertan, dudan o fallan (sin matriz: no hay clases) | `donde.py` |
-| **🛂 El control** | Las dos parejas, lado a lado. Métricas: matriz por objeto y precision/recall del rojo | `control.py` |
+| **Portada** | El título, qué es Unlost y la entrada y la salida. Después tres bloques: 1. Evolución del proyecto (lo que dijo el profesor en cada seguimiento y lo que cambió, 9 viñetas), 2. Arquitectura (un diagrama solo con el pipeline y 3 líneas) y 3. Metodología (los cuadernos de `evidencias/`, el repo y el flujo con OpenSpec, con su diagrama) | `general.py` |
+| **4. Preparación del entorno** | Instalar, pedir los ejemplos que falten y las funciones de cada ejemplo y sus métricas | `comun.py` |
+| **5. Código fuente** | Los 14 `.py`, uno por celda y plegados | `comun.py` |
+| **6. Comprensión de la petición** | 5 tarjetas y los otros 10 audios en una tabla. Métricas: WER, matriz de confusión de los 15 y precision/recall por opción | `base.py` |
+| **7. Lectura de la carta** | La preparada con Lucía y con Tom, cada una con su plato (SD 3.5), Da Enzo, Rione 13 con Tom y el cartel. Métricas: WER, matriz de colores de la preparada y precision/recall del verde | `carta.py` |
+| **8. Localización** | El Panteón, Callao, Brașov y el castillo en foto y en las dos mitades del vídeo. Métricas: error en km y cuántas aciertan, dudan o fallan (sin matriz: no hay clases) | `donde.py` |
+| **9. Control de seguridad** | Las dos parejas, lado a lado. Métricas: matriz por objeto y precision/recall del rojo | `control.py` |
 
-Cada parte acaba con «Cómo llegamos» (una foto, dos viñetas y el enlace a su cuaderno de `evidencias/`) y sus métricas, con una línea que las lee. Lo que no entra (las demás cartas y fotos, la T4 y sus tiempos, los límites a fondo) está ejecutado en `evidencias/` y contado en esta guía y en `docs/decisiones.md`.
+Cada parte acaba con «Alternativas evaluadas» (una foto, dos viñetas y el enlace a su cuaderno de `evidencias/`) y sus métricas, con una línea que las lee. Lo que no entra (las demás cartas y fotos, la T4 y sus tiempos, los límites a fondo) está ejecutado en `evidencias/` y contado en esta guía y en `docs/decisiones.md`.
 
 ### Cómo trabajamos con git
 
