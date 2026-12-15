@@ -8,15 +8,15 @@ El cuaderno de entrega SHALL empezar con una portada, sin índice, y llevar desp
 - **THEN** hay una celda del cuaderno con ese `id` en su metadata
 
 ### Requirement: El diagrama del proyecto
-La portada del cuaderno de entrega SHALL llevar el título, 3-4 líneas de qué es Unlost, el diagrama del pipeline, la entrada y la salida en dos viñetas y la historia del proyecto en 4-5 viñetas con su fecha. El diagrama MUST ir dentro del markdown en base64, como en el cuaderno de la asignatura, y MUST NOT ir como adjunto.
+La portada del cuaderno de entrega SHALL llevar el título, 2-3 líneas de qué es Unlost y la entrada y la salida en dos viñetas, y antes de la preparación tres bloques: cómo llegamos aquí (lo que dijo el profesor en cada seguimiento y lo que cambió, una viñeta por cambio), la arquitectura final (un diagrama solo con el pipeline y 2-3 líneas) y cómo está hecho (los cuadernos de `evidencias/` con su enlace, el repo y el flujo con OpenSpec, con un diagrama pequeño). Los diagramas MUST ir dentro del markdown en base64, como en el cuaderno de la asignatura, y MUST NOT ir como adjunto.
 
 #### Scenario: La portada
 - **WHEN** se abre el cuaderno de entrega en Colab sin ejecutarlo
-- **THEN** la primera celda enseña el diagrama sin depender de ningún archivo de fuera
+- **THEN** los dos diagramas se ven sin depender de ningún archivo de fuera
 
 #### Scenario: Entrada y salida
 - **WHEN** se lee la portada
-- **THEN** hay una viñeta «Entrada» y una «Salida», y la historia en 4 o 5 viñetas
+- **THEN** hay una viñeta «Entrada» y una «Salida», y cómo llegamos aquí va en una viñeta por cambio
 
 ### Requirement: Una historia por parte
 Cada parte del cuaderno de entrega SHALL empezar con `## <emoji> <Modelo> – <qué hace>` y 1-2 frases, seguir con sus ejemplos (código plegado con `#@title` y `cellView: form`, y su salida), después «Cómo llegamos» con una sola foto en base64, 2-3 viñetas y el enlace a su cuaderno de `evidencias/`, y terminar con sus métricas. El exportador MUST NOT tocar `evidencias/`.
@@ -67,11 +67,11 @@ Cada parte SHALL terminar con una sola celda de métricas de clase, con los ejem
 ## ADDED Requirements
 
 ### Requirement: Texto corto
-El markdown del cuaderno de entrega SHALL sumar entre 600 y 950 palabras, sin contar las imágenes ni los títulos de las celdas de código.
+El markdown del cuaderno de entrega SHALL sumar entre 600 y 1.200 palabras, sin contar las imágenes ni los títulos de las celdas de código.
 
 #### Scenario: Contar palabras
 - **WHEN** se cuentan las palabras de las celdas de markdown del cuaderno de entrega, sin las imágenes en base64
-- **THEN** salen entre 600 y 950
+- **THEN** salen entre 600 y 1.200
 
 ## REMOVED Requirements
 

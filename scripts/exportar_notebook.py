@@ -83,14 +83,13 @@ def construir_cuaderno(pieza, numero: int, raiz: Path = RAIZ) -> dict:
 
 
 def construir_notebook(raiz: Path = RAIZ) -> dict:
-    """El cuaderno que se entrega, con el formato del de la asignatura: la portada con el pipeline,
-    la preparación, el código plegado y cada pieza con su modelo, sus ejemplos, cómo llegamos y sus
+    """El cuaderno que se entrega, con el formato del de la asignatura: la portada, cómo llegamos,
+    la arquitectura y cómo está hecho, la preparación, el código plegado y cada pieza con su modelo, sus ejemplos, cómo llegamos y sus
     métricas."""
     paquetes = [p for pieza in PIEZAS for p in pieza.PAQUETES]
     archivos = [a for pieza in PIEZAS for a in pieza.archivos(raiz)]
-    texto, diagrama, historia = general.portada(raiz)
-    celdas = [comun.celda_markdown(texto, id="portada"), comun.celda_markdown(diagrama, id="pipeline"),
-              comun.celda_markdown(historia, id="historia")]
+    celdas = [comun.celda_markdown(texto, id=id)
+              for texto, id in zip(general.portada(raiz), ["portada", "historia", "arquitectura", "hecho"])]
     celdas += preparacion(paquetes, archivos, any(getattr(pieza, "HF_TOKEN", False) for pieza in PIEZAS), entrega=True)
     celdas += comun.celdas_del_codigo(raiz, entrega=True)
     for pieza in PIEZAS:

@@ -123,7 +123,8 @@ unlost/
 │   └── changes/                lo que se está construyendo, y en archive/ lo ya terminado
 ├── docs/guia.md                esta guía
 ├── docs/decisiones.md          una fila por decisión, para la presentación
-├── docs/diagrama.html y .png   el diagrama del proyecto, el de la portada del cuaderno
+├── docs/diagrama.html y .png   el diagrama del proyecto entero, para la presentación
+├── docs/entrega/               las imágenes del cuaderno de entrega, con el HTML de sus dos diagramas (arquitectura y openspec)
 ├── docs/cuadricula.png         los 7 platos dibujados por los tres modelos de difusión (resultados.json, sus tiempos)
 ├── requirements-dev.txt        lo que hace falta en el portátil (solo pytest)
 └── pytest.ini                  configuración de los tests
@@ -584,11 +585,11 @@ Lo que diga se apunta en el diario el mismo día.
 
 ### Cómo es el cuaderno de entrega
 
-El profesor lo usará para ver qué hicimos y para corregir, y lo comparará con el cuaderno de la asignatura (`Practica_HCI.ipynb`). Por eso tiene su forma (`cuaderno-clase`, 14/12): cada parte empieza con `## emoji Modelo – qué hace` y una o dos frases, y debajo va el código plegado con su salida. Todo el texto suma entre 600 y 950 palabras (lo comprueba un test). Las imágenes van en base64 dentro del markdown, como en el del profesor, porque Colab pierde los adjuntos. Lo monta `scripts/exportar_notebook.py` con las piezas de `scripts/partes/`. Nada sin dato: lo que no se midió no sale.
+El profesor lo usará para ver qué hicimos y para corregir, y lo comparará con el cuaderno de la asignatura (`Practica_HCI.ipynb`). Por eso tiene su forma (`cuaderno-clase`, 14/12): cada parte empieza con `## emoji Modelo – qué hace` y una o dos frases, y debajo va el código plegado con su salida. Todo el texto suma entre 600 y 1.200 palabras (lo comprueba un test). Las imágenes van en base64 dentro del markdown, como en el del profesor, porque Colab pierde los adjuntos. Lo monta `scripts/exportar_notebook.py` con las piezas de `scripts/partes/`. Nada sin dato: lo que no se midió no sale.
 
 | Parte | Qué lleva | Dónde se escribe |
 |---|---|---|
-| **Portada** | El título, qué es Unlost, la entrada y la salida, el pipeline y la historia en 5 viñetas | `general.py` |
+| **Portada** | El título, qué es Unlost y la entrada y la salida. Después tres bloques: cómo llegamos aquí (lo que dijo el profesor en cada seguimiento y lo que cambió, 8 viñetas), la arquitectura final (un diagrama solo con el pipeline y 3 líneas) y cómo está hecho (los cuadernos de `evidencias/`, el repo y el flujo con OpenSpec, con su diagrama) | `general.py` |
 | **Preparación** | Instalar, pedir los ejemplos que falten y las funciones de cada ejemplo y sus métricas | `comun.py` |
 | **El código** | Los 14 `.py`, uno por celda y plegados | `comun.py` |
 | **🎙️ La base** | 5 tarjetas y los otros 10 audios en una tabla. Métricas: WER, matriz de confusión de los 15 y precision/recall por opción | `base.py` |
