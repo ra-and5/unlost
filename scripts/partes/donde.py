@@ -129,9 +129,9 @@ CAPTURA = Path("docs") / "entrega" / "donde_video_mitad1.jpg"
 INTRO_ENTREGA = (
     "## 8. Localización (GeoCLIP)\n"
     "\n"
-    "GeoCLIP da los 3 puntos más probables de la foto. Si alguno cae a más de 25 km del primero, Unlost "
-    "duda y pide otra. Si no, Nominatim da la ciudad y el barrio. Con un vídeo mira un fotograma por "
-    "segundo."
+    "GeoCLIP devuelve los 3 puntos más probables de la foto. Si alguno cae a más de 25 km del primero, "
+    "Unlost duda y pide otra foto. Si no, Nominatim traduce el punto a ciudad y barrio. Con un vídeo, "
+    "analiza un fotograma por segundo."
 )
 
 COMO_LLEGAMOS_ENTREGA = (
@@ -139,17 +139,17 @@ COMO_LLEGAMOS_ENTREGA = (
     "\n"
     "{captura}\n"
     "\n"
-    "- La probabilidad de GeoCLIP no sirve para dudar (muy baja, de 0,006 a 0,038). La duda sale de la "
-    "distancia entre sus 3 puntos.\n"
-    "- Las fotos famosas pueden estar en su entrenamiento, así que probamos fotos y un vídeo nuestros. En"
-    " la primera mitad del vídeo ningún fotograma cae en Alicante.\n"
-    "- Todo, ejecutado: {evidencia}"
+    "- La probabilidad de GeoCLIP no sirve para decidir cuándo dudar (es muy baja, de 0,006 a 0,038), así"
+    " que la duda se basa en la distancia entre sus 3 puntos.\n"
+    "- Las fotos famosas pueden estar en su entrenamiento, así que probamos también fotos y un vídeo "
+    "nuestros. En la primera mitad del vídeo, ningún fotograma cae en Alicante.\n"
+    "- Ejecución completa: {evidencia}"
 )
 
 METRICAS_ENTREGA = (
-    "Aciertan 3 de 6: el Panteón (0,6 km), Callao (0,2 km) y el castillo (1,0 km). Los dos vídeos dudan. "
-    "Brașov falla sin dudar, a 1.256 km. Cuando da un sitio, acierta 3 de 4. Sin matriz, porque no hay "
-    "clases."
+    "Acierta en 3 de 6: el Panteón (0,6 km), Callao (0,2 km) y el castillo (1,0 km). En los dos vídeos "
+    "duda. En Brașov falla sin dudar, a 1.256 km. Cuando da una ubicación, acierta 3 de 4. No hay matriz "
+    "de confusión porque no hay clases, sino distancias."
 )
 
 

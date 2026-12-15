@@ -208,9 +208,9 @@ CAPTURA = Path("docs") / "entrega" / "base_clasificador.png"
 INTRO_ENTREGA = (
     "## 6. Comprensión de la petición (Whisper + Qwen2.5)\n"
     "\n"
-    "Whisper small pasa la voz a texto. Qwen2.5-1.5B puntúa cada opción (carta, control, donde o ninguna)"
-    " y, si ninguna llega a 0,7, Unlost pregunta. gTTS da la respuesta en voz. Lo usan Lucía (celíaca y "
-    "vegetariana, 15 € por plato) y Tom (alérgico a los frutos secos, 12 £)."
+    "Whisper small transcribe la voz. Qwen2.5-1.5B puntúa cada opción (carta, control, donde o ninguna) "
+    "y, si ninguna llega a 0,7, Unlost pregunta. gTTS genera la respuesta hablada. Los ejemplos usan dos "
+    "perfiles: Lucía (celíaca y vegetariana, 15 € por plato) y Tom (alérgico a los frutos secos, 12 £)."
 )
 
 COMO_LLEGAMOS_ENTREGA = (
@@ -220,15 +220,15 @@ COMO_LLEGAMOS_ENTREGA = (
     "\n"
     "- Con cada cambio de funcionalidades volvimos a probar el clasificador, con los criterios y con "
     "audios a ciegas.\n"
-    "- Sumar la puntuación de cada palabra tiraba hacia la carta. Con frases ya resueltas en la "
-    "pregunta (*few-shot*) subió a 8 de 9.\n"
-    "- Todo, ejecutado: {evidencia}"
+    "- Sumar la puntuación de cada palabra sesgaba la elección hacia la carta. Al añadir frases ya "
+    "resueltas en la pregunta (*few-shot*), subió a 8 de 9.\n"
+    "- Ejecución completa: {evidencia}"
 )
 
 METRICAS_ENTREGA = (
-    "Whisper no falla ninguna palabra (WER 0 %): los fallos están en entender, 8 de 15 en la diagonal. "
-    "Carta, donde y ninguna aciertan siempre que salen (precision 1,0). El control baja a 0,5, porque las frases "
-    "de la maleta salen control."
+    "Whisper no falla ninguna palabra (WER 0 %), así que los errores vienen de la comprensión: 8 de 15 en"
+    " la diagonal. Cuando elige carta, donde o ninguna, siempre acierta (precision 1,0). En el control "
+    "baja a 0,5, porque las frases sobre la maleta se clasifican como control."
 )
 
 
