@@ -220,7 +220,7 @@ COMO_LLEGAMOS_ENTREGA = (
     "\n"
     "- Con cada cambio de funcionalidades volvimos a probar el clasificador, con los criterios y con "
     "audios a ciegas.\n"
-    "- Sumar la puntuación de cada palabra tiraba hacia la carta. Con ocho frases resueltas en la "
+    "- Sumar la puntuación de cada palabra tiraba hacia la carta. Con frases ya resueltas en la "
     "pregunta (*few-shot*) subió a 8 de 9.\n"
     "- Todo, ejecutado: {evidencia}"
 )

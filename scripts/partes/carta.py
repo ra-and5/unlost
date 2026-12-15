@@ -274,7 +274,7 @@ INTRO_ENTREGA = (
 PLATO_ENTREGA = (
     "### 🎨 SD 3.5 Medium – Dibuja el plato que eliges\n"
     "\n"
-    "Si el viajero dice el número de un plato verde, SD 3.5 lo dibuja. Es orientativo: no cambia ningún "
+    "Después de su carta, si el viajero dice el número de un plato verde, SD 3.5 lo dibuja. Es orientativo: no cambia ningún "
     "color. Necesita el secreto `HF_TOKEN`. En «El 1» la barra más alta es control, pero con 0,49 no "
     "llega al umbral de 0,7: como hay un plato pendiente y oye un número, Unlost lo dibuja."
 )
@@ -315,16 +315,16 @@ def frase_de(c: dict, audio: str) -> str | None:
 
 def entrega(raiz: Path) -> list[dict]:
     c = carta(raiz)
-    celdas = [celda_markdown(INTRO_ENTREGA, id=ANCLA)]
+    celdas = [celda_markdown(INTRO_ENTREGA, id=ANCLA), celda_markdown(PLATO_ENTREGA)]
     for ejemplo in c["como_funciona"]:
         celdas.append(celda_codigo(
             llamada_ver_ejemplo(ejemplo["audio"], ejemplo["perfil"], "carta", ejemplo["imagen"], ejemplo["esperado"],
                                 frase=ejemplo["frase"], sitio="Carta preparada"),
             titulo=f"Carta preparada · {NOMBRES[ejemplo['perfil']]}: «{ejemplo['frase']}»"))
-    celdas.append(celda_markdown(PLATO_ENTREGA))
-    for plato in c["plato"]:
-        celdas.append(celda_codigo(llamada_ver_ejemplo(plato["audio"], plato["perfil"], "carta", frase=plato["frase"]),
-                                   titulo=f"{NOMBRES[plato['perfil']]}: «{plato['frase']}»"))
+        for plato in c["plato"]:
+            if plato["perfil"] == ejemplo["perfil"]:
+                celdas.append(celda_codigo(llamada_ver_ejemplo(plato["audio"], plato["perfil"], "carta", frase=plato["frase"]),
+                                           titulo=f"{NOMBRES[plato['perfil']]}: «{plato['frase']}»"))
     celdas.append(celda_markdown(REALES_ENTREGA))
     por_carta = {(r["restaurante"], r["perfil"]): r for r in c["cartas_reales"]}
     for clave in REALES:

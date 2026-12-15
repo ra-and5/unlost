@@ -259,7 +259,7 @@ def ver_ejemplo(audio, perfil, esperado, imagen=None, colores=None, real=None, f
             print(f"  {marca_color} {i + 1}. {nombre}: se esperaba {color}, sale {leido}")
     if real and ultima.get("donde"):
         punto = ultima["donde"]["puntos"][0]
-        print(f"El punto más probable cae a {distancia_km((punto['lat'], punto['lon']), real):.1f} km del sitio real")
+        print(f"El punto más probable cae a {coma(distancia_km((punto['lat'], punto['lon']), real), 1)} km del sitio real")
     tiempos = ultima.get("tiempos") or {}
     if tiempos:
         print("Tarda     " + " · ".join(f"{PASOS_TARJETA[p]} {coma(s, 1)} s" for p, s in tiempos.items()))
