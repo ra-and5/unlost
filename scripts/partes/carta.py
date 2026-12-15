@@ -264,7 +264,7 @@ PLATO_ENTREGA = """### 7.1 La carta preparada y el plato (SD 3.5 Medium)
 
 La carta preparada la hicimos nosotros, para que salgan los cuatro colores con cada perfil. Debajo de cada ejemplo se compara, plato a plato, el color que sale con el esperado.
 
-**El plato.** Después de leer la carta, Unlost pregunta si quieres ver algún verde. Si dices un número, SD 3.5 Medium dibuja ese plato con su nombre y su descripción. La imagen es orientativa: lo pone en la imagen, lo dice la voz y nunca cambia un color.
+**El plato.** Después de leer la carta, Unlost pregunta si quieres ver algún verde. Si dices un número, SD 3.5 Medium dibuja ese plato con su nombre y su descripción. Es orientativa: lo avisa en la imagen y en la voz, y nunca cambia un color.
 
 **Por qué no pasa por el clasificador.** «El 1» no significa nada sin la pregunta de antes. Por eso Unlost guarda la pregunta pendiente (el estado del diálogo) y el código saca el número de lo que oye Whisper. En «El 1» la opción más alta es control, con 0,49, por debajo del umbral. Aun así dibuja el plato, porque hay una pregunta pendiente y se oye un número.
 
@@ -279,12 +279,11 @@ Aquí no hay colores esperados.
 
 COMO_LLEGAMOS_ENTREGA = """### Alternativas evaluadas
 
-**Leer la carta.** Probamos cuatro formas antes de quedarnos con Qwen3-VL. Cada una salió del fallo de la anterior.
+**Leer la carta.** Probamos tres formas antes de quedarnos con Qwen3-VL. Cada una salió del fallo de la anterior.
 
 | Fecha | Qué probamos | Qué pasó | Qué decidimos |
 |---|---|---|---|
-| 07/12 | Qwen2.5-1.5B, el LLM de la base, sobre el texto de EasyOCR | Encontraba «contiene glutine», pero no sabía qué significaba. 1 de 7 platos bien con Lucía y 0 con Tom | Medir si un modelo mayor lo arregla |
-| 07/12 | Qwen2.5-3B y Qwen2.5-7B en 4 bits | Como mucho 3 de 7 con Lucía y 0 con Tom | Que el código lea las frases de alérgenos con una tabla |
+| 07/12 | Qwen2.5 de 1,5B, 3B y 7B sobre el texto de EasyOCR | Pocos colores bien | Repetida el 15/12, tabla de abajo |
 | 07/12 y 08/12 | Una tabla de frases en seis idiomas sobre EasyOCR | Los 7 platos bien en la carta preparada. En las reales, columnas mezcladas y precios de otro plato | Un modelo que vea la página entera |
 | 09/12 | Qwen3-VL-4B copia la carta en JSON y el código decide | Rione 13 tiene 56 platos: lee 55, todos con su precio, porque se corta en el máximo de 6.000 tokens. Los alérgenos, bien en 36 de 49 | Es lo que hay ahora |
 | 15/12 | Repetir la comparación con el código de hoy: cinco lectores, la misma pregunta y las mismas reglas | Tabla de abajo | Confirma Qwen3-VL-4B |
