@@ -210,12 +210,12 @@ def titulos(celdas):
 
 @pytest.mark.parametrize("pieza", PIEZAS)
 def test_cada_parte_de_la_entrega_va_como_el_cuaderno_de_la_asignatura(pieza):
-    # «## emoji Modelo – qué hace» → los ejemplos → cómo llegamos → las métricas y su línea.
+    # «## N. Qué hace (Modelo)» → los ejemplos → alternativas evaluadas → las métricas y su línea.
     celdas = pieza.entrega(RAIZ)
     assert celdas[0]["metadata"]["id"] == pieza.ANCLA
-    assert re.match(r"## \S+ .+ – .+", titulos(celdas)[0]), titulos(celdas)[0]
-    llegamos = titulos(celdas).index("### Cómo llegamos")
-    metricas = titulos(celdas).index("### 📏 Métricas")
+    assert re.match(r"## \d+\. .+ \(.+\)$", titulos(celdas)[0]), titulos(celdas)[0]
+    llegamos = titulos(celdas).index("### Alternativas evaluadas")
+    metricas = titulos(celdas).index("### Métricas")
     primer_ejemplo = next(i for i, c in enumerate(celdas) if c["cell_type"] == "code")
     assert primer_ejemplo < llegamos < metricas == len(celdas) - 3
     assert celdas[-2]["cell_type"] == "code" and celdas[-1]["cell_type"] == "markdown"
@@ -224,7 +224,7 @@ def test_cada_parte_de_la_entrega_va_como_el_cuaderno_de_la_asignatura(pieza):
 
 @pytest.mark.parametrize("pieza", PIEZAS)
 def test_como_llegamos_lleva_una_foto_tres_vinetas_y_su_evidencia(pieza):
-    texto = next(t for t in textos(pieza.entrega(RAIZ)) if t.startswith("### Cómo llegamos"))
+    texto = next(t for t in textos(pieza.entrega(RAIZ)) if t.startswith("### Alternativas evaluadas"))
     assert texto.count("](data:image/") == 1 and "attachment:" not in texto
     assert len([l for l in texto.splitlines() if l.startswith("- ")]) == 3
     assert f"evidencias/{pieza.CARPETA}.ipynb" in texto
@@ -257,7 +257,7 @@ def test_la_entrega_de_la_carta_lleva_lo_que_cuenta_algo_nuevo():
     assert "'tom'" in next(e for e in ejemplos if "carta_rione_13.jpg" in e)
     assert not any("voglia" in e or "mama_eat" in e for e in ejemplos)
     assert all("frase=" in e for e in ejemplos)  # para el WER
-    assert any(t.startswith("### 🎨 SD 3.5 Medium – ") for t in textos(celdas))
+    assert any(t.startswith("### 7.1 Imagen del plato (SD 3.5 Medium)") for t in textos(celdas))
     assert comun.sin_titulo(textos(celdas)[-2]) == "metricas_carta('2-carta')"
 
 

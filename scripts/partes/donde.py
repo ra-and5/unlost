@@ -127,7 +127,7 @@ def a_fondo(raiz: Path) -> list[dict]:
 CAPTURA = Path("docs") / "entrega" / "donde_video_mitad1.jpg"
 
 INTRO_ENTREGA = (
-    "## 🗺️ GeoCLIP – Dice dónde estás con una foto o un vídeo\n"
+    "## 8. Localización (GeoCLIP)\n"
     "\n"
     "GeoCLIP da los 3 puntos más probables de la foto. Si alguno cae a más de 25 km del primero, Unlost "
     "duda y pide otra. Si no, Nominatim da la ciudad y el barrio. Con un vídeo mira un fotograma por "
@@ -135,7 +135,7 @@ INTRO_ENTREGA = (
 )
 
 COMO_LLEGAMOS_ENTREGA = (
-    "### Cómo llegamos\n"
+    "### Alternativas evaluadas\n"
     "\n"
     "{captura}\n"
     "\n"
@@ -164,7 +164,7 @@ def entrega(raiz: Path) -> list[dict]:
             titulo=ejemplo["sitio"]))
     celdas.append(celda_markdown(COMO_LLEGAMOS_ENTREGA.format(
         captura=imagen(raiz / CAPTURA, "Los fotogramas de la primera mitad del vídeo"), evidencia=enlace_evidencia(CARPETA))))
-    celdas.append(celda_markdown("### 📏 Métricas"))
+    celdas.append(celda_markdown("### Métricas"))
     celdas.append(celda_codigo(f"ver_distancias({CARPETA!r})", titulo="Error en km: acierta, duda o falla"))
     celdas.append(celda_markdown(METRICAS_ENTREGA))
     return celdas

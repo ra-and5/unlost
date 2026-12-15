@@ -206,7 +206,7 @@ def a_fondo(raiz: Path) -> list[dict]:
 CAPTURA = Path("docs") / "entrega" / "base_clasificador.png"
 
 INTRO_ENTREGA = (
-    "## 🎙️ Whisper + Qwen2.5 – Oye y entiende qué pide el viajero\n"
+    "## 6. Comprensión de la petición (Whisper + Qwen2.5)\n"
     "\n"
     "Whisper small pasa la voz a texto. Qwen2.5-1.5B puntúa cada opción (carta, control, donde o ninguna)"
     " y, si ninguna llega a 0,7, Unlost pregunta. gTTS da la respuesta en voz. Lo usan Lucía (celíaca y "
@@ -214,7 +214,7 @@ INTRO_ENTREGA = (
 )
 
 COMO_LLEGAMOS_ENTREGA = (
-    "### Cómo llegamos\n"
+    "### Alternativas evaluadas\n"
     "\n"
     "{captura}\n"
     "\n"
@@ -249,7 +249,7 @@ def entrega(raiz: Path) -> list[dict]:
     celdas.append(celda_codigo(medir(raiz), titulo="Los otros diez audios (criterios y a ciegas), en una tabla"))
     celdas.append(celda_markdown(COMO_LLEGAMOS_ENTREGA.format(
         captura=imagen(raiz / CAPTURA, "Aciertos del clasificador en cada vuelta"), evidencia=enlace_evidencia(CARPETA))))
-    celdas.append(celda_markdown("### 📏 Métricas"))
+    celdas.append(celda_markdown("### Métricas"))
     celdas.append(celda_codigo(f"metricas_base({CARPETA!r})", titulo="WER, matriz de confusión y precision/recall"))
     celdas.append(celda_markdown(METRICAS_ENTREGA))
     return celdas

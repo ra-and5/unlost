@@ -11,7 +11,9 @@ ARQUITECTURA = Path("docs") / "entrega" / "arquitectura.jpg"
 FLUJO = Path("docs") / "entrega" / "openspec.jpg"
 
 PORTADA = (
-    "# 🧳 Unlost · never lost in translation\n"
+    "# Unlost: asistente de viaje multimodal para gafas de realidad aumentada\n"
+    "\n"
+    "*Never lost in translation*\n"
     "\n"
     "Unlost es un asistente de viaje para unas gafas de realidad aumentada. El viajero habla, las gafas "
     "miran y Unlost contesta en voz, según su perfil. Lee la carta, dice dónde estás y revisa la bandeja "
@@ -22,7 +24,7 @@ PORTADA = (
 )
 
 HISTORIA = (
-    "## 🧭 Cómo llegamos aquí\n"
+    "## 1. Evolución del proyecto\n"
     "\n"
     "Lo que dijo el profesor en cada seguimiento y lo que cambió.\n"
     "\n"
@@ -53,7 +55,7 @@ PARTES = [("🎙️ La base", "1-base"), ("🍝 La carta", "2-carta"), ("🗺️
 
 
 def arquitectura(raiz: Path) -> str:
-    return "## 🏗️ La arquitectura final\n\n" + imagen(raiz / ARQUITECTURA, "La arquitectura de Unlost") + \
+    return "## 2. Arquitectura\n\n" + imagen(raiz / ARQUITECTURA, "La arquitectura de Unlost") + \
         "\n\n" + TEXTO_ARQUITECTURA
 
 
@@ -61,7 +63,7 @@ def como_esta_hecho(raiz: Path) -> str:
     cuadernos = "\n".join(f"- {nombre}: {enlace_evidencia(cuaderno)}" for nombre, cuaderno in PARTES)
     archivos = len(list((raiz / "unlost").glob("[!_]*.py")))
     return (
-        "## 🛠️ Cómo está hecho\n"
+        "## 3. Metodología\n"
         "\n"
         "Cada parte se probó en Colab con su cuaderno, ejecutado y guardado en `evidencias/`:\n"
         "\n"

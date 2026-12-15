@@ -264,7 +264,7 @@ ENTREGA = Path("docs") / "entrega"
 CAPTURA = ENTREGA / "0712_rione13_ocr.jpg"
 
 INTRO_ENTREGA = (
-    "## 🍝 Qwen3-VL – Lee la carta y dice qué puedes pedir\n"
+    "## 7. Lectura de la carta (Qwen3-VL)\n"
     "\n"
     "Qwen3-VL-4B copia cada plato de la foto en JSON: nombre, precio y alérgenos. El código pone el color"
     " con el Reglamento (UE) 1169/2011 y el perfil: 🟢 se puede, 🟡 se pasa del presupuesto, 🔴 no se puede "
@@ -272,7 +272,7 @@ INTRO_ENTREGA = (
 )
 
 PLATO_ENTREGA = (
-    "### 🎨 SD 3.5 Medium – Dibuja el plato que eliges\n"
+    "### 7.1 Imagen del plato (SD 3.5 Medium)\n"
     "\n"
     "Después de su carta, si el viajero dice el número de un plato verde, SD 3.5 lo dibuja. Es orientativo: no cambia ningún "
     "color. Necesita el secreto `HF_TOKEN`. En «El 1» la barra más alta es control, pero con 0,49 no "
@@ -280,14 +280,14 @@ PLATO_ENTREGA = (
 )
 
 REALES_ENTREGA = (
-    "### 📷 Cartas reales de Roma\n"
+    "### 7.2 Cartas reales de Roma\n"
     "\n"
     "Da Enzo no pone alérgenos: todo sale gris, con la pregunta para el camarero. Rione 13 tiene 56 "
     "platos. El cartel del metro no es una carta."
 )
 
 COMO_LLEGAMOS_ENTREGA = (
-    "### Cómo llegamos\n"
+    "### Alternativas evaluadas\n"
     "\n"
     "{captura}\n"
     "\n"
@@ -340,7 +340,7 @@ def entrega(raiz: Path) -> list[dict]:
         titulo=f"Cartel del metro · {NOMBRES[cartel['perfil']]}"))
     celdas.append(celda_markdown(COMO_LLEGAMOS_ENTREGA.format(
         captura=imagen(raiz / CAPTURA, "Rione 13 leída con EasyOCR"), evidencia=enlace_evidencia(CARPETA))))
-    celdas.append(celda_markdown("### 📏 Métricas"))
+    celdas.append(celda_markdown("### Métricas"))
     celdas.append(celda_codigo(f"metricas_carta({CARPETA!r})", titulo="WER, matriz de colores y precision/recall"))
     celdas.append(celda_markdown(METRICAS_ENTREGA))
     return celdas

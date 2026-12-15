@@ -112,14 +112,14 @@ def a_fondo(raiz: Path) -> list[dict]:
 CAPTURA = Path("docs") / "entrega" / "control_sin_llaves.jpg"
 
 INTRO_ENTREGA = (
-    "## 🛂 OWLv2 + CLIP + DINOv2 – Mira si te dejas algo en la bandeja\n"
+    "## 9. Control de seguridad (OWLv2 + CLIP + DINOv2)\n"
     "\n"
     "OWLv2 encuentra los objetos, CLIP les pone nombre y DINOv2 compara cada uno antes y después del "
     "escáner: verde desde 0,45, rojo por debajo de 0,35 y gris en medio."
 )
 
 COMO_LLEGAMOS_ENTREGA = (
-    "### Cómo llegamos\n"
+    "### Alternativas evaluadas\n"
     "\n"
     "{captura}\n"
     "\n"
@@ -148,7 +148,7 @@ def entrega(raiz: Path) -> list[dict]:
                 titulo=ejemplo["momento"]))
     celdas.append(celda_markdown(COMO_LLEGAMOS_ENTREGA.format(
         captura=imagen(raiz / CAPTURA, "La bandeja sin las llaves, marcada"), evidencia=enlace_evidencia(CARPETA))))
-    celdas.append(celda_markdown("### 📏 Métricas"))
+    celdas.append(celda_markdown("### Métricas"))
     celdas.append(celda_codigo(f"metricas_control({CARPETA!r})", titulo="Matriz por objeto y precision/recall del rojo"))
     celdas.append(celda_markdown(METRICAS_ENTREGA))
     return celdas
