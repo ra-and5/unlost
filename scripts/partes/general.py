@@ -75,7 +75,7 @@ Lo probamos con cartas reales de Roma, con fotos y vídeo nuestros que no están
 CONCLUSIONES = """## 10. Conclusiones
 
 - **Lo que funciona.** Las tres funcionalidades van de principio a fin en una T4. Contestan por voz en el idioma del viajero y dejan en `registro.jsonl` qué oyeron, qué eligieron y por qué.
-- **Lo que más nos enseñó: medir antes de cambiar de modelo.** Un LLM mayor no arregló la carta: el problema era leer la página entera, no el tamaño del modelo. La probabilidad de GeoCLIP no servía para dudar, pero la distancia entre sus puntos sí.
+- **Lo que más nos enseñó: medir antes de cambiar de modelo.** Un LLM mayor no arregló la carta. El problema era leer la página entera, no el tamaño del modelo. La probabilidad de GeoCLIP no servía para dudar, pero la distancia entre sus puntos sí.
 - **Lo que no funciona tan bien.** El clasificador de 1,5B junta la maleta con el control. El vídeo no ayuda en sitios sin nada propio. Leer una carta grande tarda más de siete minutos.
 - **Lo que haríamos después.** Probar un clasificador mayor, medir los umbrales del control con más bandejas y probar cartas en otros alfabetos, como el chino. Lo aparcamos para entregar tres funcionalidades bien probadas."""
 

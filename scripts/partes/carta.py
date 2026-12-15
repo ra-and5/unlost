@@ -264,7 +264,7 @@ PLATO_ENTREGA = """### 7.1 La carta preparada y el plato (SD 3.5 Medium)
 
 La carta preparada la hicimos nosotros, para que salgan los cuatro colores con cada perfil. Debajo de cada ejemplo se compara, plato a plato, el color que sale con el esperado.
 
-**El plato.** Después de leer la carta, Unlost pregunta si quieres ver algún verde. Si dices un número, SD 3.5 Medium dibuja ese plato con su nombre y su descripción. Es orientativa: lo avisa en la imagen y en la voz, y nunca cambia un color.
+**El plato.** Después de leer la carta, Unlost pregunta si quieres ver algún verde. Si dices un número, SD 3.5 Medium dibuja ese plato con su nombre y su descripción. Es orientativa. Lo avisa en la imagen y en la voz, y nunca cambia un color.
 
 **Por qué no pasa por el clasificador.** «El 1» no significa nada sin la pregunta de antes. Por eso Unlost guarda la pregunta pendiente (el estado del diálogo) y el código saca el número de lo que oye Whisper. En «El 1» la opción más alta es control, con 0,49, por debajo del umbral. Aun así dibuja el plato, porque hay una pregunta pendiente y se oye un número.
 
