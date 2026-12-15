@@ -43,15 +43,16 @@ def escribir(ruta: Path, cuaderno: dict) -> Path:
 def preparacion(paquetes: list[str], archivos: list[str], token: bool = False, entrega: bool = False) -> list[dict]:
     texto = ("## 4. Preparación del entorno\n\n"
              "Hay que ejecutarlo con GPU (T4). Estas celdas instalan lo necesario, piden los ejemplos que falten y "
-             "definen las funciones que muestran cada ejemplo y calculan sus métricas.") if entrega else (
+             "definen las funciones que enseñan cada ejemplo y sus métricas.") if entrega else (
         "## Preparación\n\n"
         "Instala lo que falta, pide los archivos de `ejemplos/` que no estén y define las funciones que enseñan "
         "cada ejemplo y sus medidas. Cada respuesta hablada y cada foto marcada quedan en `salidas/`.")
     celdas = [
         comun.celda_markdown(
             texto
-            + ("\n\nPara dibujar el plato hace falta el secreto `HF_TOKEN` de Hugging Face en Colab, con acceso a "
-               "este cuaderno dado antes de ejecutar." if token else ""),
+            + ("\n\nPara dibujar el plato hay que aceptar la licencia de SD 3.5 Medium en Hugging Face y guardar "
+               "el token como secreto `HF_TOKEN` en Colab, con acceso a este cuaderno. Sin él funciona todo "
+               "menos el dibujo del plato." if token else ""),
             id="preparacion",
         ),
     ]
@@ -89,11 +90,12 @@ def construir_notebook(raiz: Path = RAIZ) -> dict:
     paquetes = [p for pieza in PIEZAS for p in pieza.PAQUETES]
     archivos = [a for pieza in PIEZAS for a in pieza.archivos(raiz)]
     celdas = [comun.celda_markdown(texto, id=id)
-              for texto, id in zip(general.portada(raiz), ["portada", "historia", "arquitectura", "hecho"])]
+              for texto, id in zip(general.portada(raiz), ["portada", "mapa", "historia", "arquitectura", "hecho"])]
     celdas += preparacion(paquetes, archivos, any(getattr(pieza, "HF_TOKEN", False) for pieza in PIEZAS), entrega=True)
     celdas += comun.celdas_del_codigo(raiz, entrega=True)
     for pieza in PIEZAS:
         celdas += pieza.entrega(raiz)
+    celdas.append(comun.celda_markdown(general.CONCLUSIONES, id="conclusiones"))
     return notebook(celdas)
 
 

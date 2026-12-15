@@ -1,0 +1,184 @@
+[
+ {
+  "lector": "EasyOCR + Qwen2.5-1.5B",
+  "carga_s": 42.2,
+  "memoria_gb": 3.9,
+  "error": null,
+  "cortada": [
+   "rione"
+  ],
+  "lectura_preparada_s": 41.0,
+  "preparada_lucia": {
+   "leidos": 7,
+   "colores_bien": 3,
+   "verdes_falsos": 0,
+   "precios_bien": 5,
+   "de_mas": 1,
+   "total": 7
+  },
+  "foto_preparada_lucia": "salidas/lectura/EasyOCR_Qwen2.5-1.5B_preparada_lucia.jpg",
+  "preparada_tom": {
+   "leidos": 7,
+   "colores_bien": 5,
+   "verdes_falsos": 2,
+   "precios_bien": 5,
+   "de_mas": 1,
+   "total": 7
+  },
+  "foto_preparada_tom": "salidas/lectura/EasyOCR_Qwen2.5-1.5B_preparada_tom.jpg",
+  "lectura_rione_s": 256.4,
+  "rione_lucia": {
+   "leidos": 93,
+   "con_precio": 93
+  },
+  "foto_rione_lucia": "salidas/lectura/EasyOCR_Qwen2.5-1.5B_rione_lucia.jpg",
+  "rione_tom": {
+   "leidos": 93,
+   "con_precio": 93
+  },
+  "foto_rione_tom": "salidas/lectura/EasyOCR_Qwen2.5-1.5B_rione_tom.jpg"
+ },
+ {
+  "lector": "EasyOCR + Qwen2.5-3B",
+  "carga_s": 102.0,
+  "memoria_gb": 7.2,
+  "error": null,
+  "cortada": [],
+  "lectura_preparada_s": 46.4,
+  "preparada_lucia": {
+   "leidos": 7,
+   "colores_bien": 1,
+   "verdes_falsos": 1,
+   "precios_bien": 7,
+   "de_mas": 0,
+   "total": 7
+  },
+  "foto_preparada_lucia": "salidas/lectura/EasyOCR_Qwen2.5-3B_preparada_lucia.jpg",
+  "preparada_tom": {
+   "leidos": 7,
+   "colores_bien": 3,
+   "verdes_falsos": 0,
+   "precios_bien": 7,
+   "de_mas": 0,
+   "total": 7
+  },
+  "foto_preparada_tom": "salidas/lectura/EasyOCR_Qwen2.5-3B_preparada_tom.jpg",
+  "lectura_rione_s": 10.6,
+  "rione_lucia": {
+   "leidos": 0,
+   "con_precio": 0
+  },
+  "foto_rione_lucia": "salidas/lectura/EasyOCR_Qwen2.5-3B_rione_lucia.jpg",
+  "rione_tom": {
+   "leidos": 0,
+   "con_precio": 0
+  },
+  "foto_rione_tom": "salidas/lectura/EasyOCR_Qwen2.5-3B_rione_tom.jpg"
+ },
+ {
+  "lector": "EasyOCR + Qwen2.5-7B (4 bits)",
+  "carga_s": 1098.0,
+  "memoria_gb": 7.0,
+  "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 8.04 GiB. GPU 0 has a total capacity of 14.56 GiB of which 7.56 GiB is free. Including non-PyTorch memory, this process has 7.00 GiB memory in use. Of the allocated memory 6.56 GiB is allocated by PyTorch, and 312.38 MiB is reserved by PyTorch ",
+  "cortada": [
+   "preparada"
+  ],
+  "lectura_preparada_s": 43.0,
+  "preparada_lucia": {
+   "leidos": 0,
+   "colores_bien": 0,
+   "verdes_falsos": 0,
+   "precios_bien": 0,
+   "de_mas": 0,
+   "total": 7
+  },
+  "foto_preparada_lucia": "salidas/lectura/EasyOCR_Qwen2.5-7B_4_bits_preparada_lucia.jpg",
+  "preparada_tom": {
+   "leidos": 0,
+   "colores_bien": 0,
+   "verdes_falsos": 0,
+   "precios_bien": 0,
+   "de_mas": 0,
+   "total": 7
+  },
+  "foto_preparada_tom": "salidas/lectura/EasyOCR_Qwen2.5-7B_4_bits_preparada_tom.jpg"
+ },
+ {
+  "lector": "Qwen3-VL-2B",
+  "carga_s": 208.4,
+  "memoria_gb": 5.3,
+  "error": null,
+  "cortada": [
+   "rione"
+  ],
+  "lectura_preparada_s": 37.5,
+  "preparada_lucia": {
+   "leidos": 7,
+   "colores_bien": 3,
+   "verdes_falsos": 0,
+   "precios_bien": 7,
+   "de_mas": 0,
+   "total": 7
+  },
+  "foto_preparada_lucia": "salidas/lectura/Qwen3-VL-2B_preparada_lucia.jpg",
+  "preparada_tom": {
+   "leidos": 7,
+   "colores_bien": 5,
+   "verdes_falsos": 2,
+   "precios_bien": 7,
+   "de_mas": 0,
+   "total": 7
+  },
+  "foto_preparada_tom": "salidas/lectura/Qwen3-VL-2B_preparada_tom.jpg",
+  "lectura_rione_s": 277.2,
+  "rione_lucia": {
+   "leidos": 41,
+   "con_precio": 41
+  },
+  "foto_rione_lucia": "salidas/lectura/Qwen3-VL-2B_rione_lucia.jpg",
+  "rione_tom": {
+   "leidos": 41,
+   "con_precio": 41
+  },
+  "foto_rione_tom": "salidas/lectura/Qwen3-VL-2B_rione_tom.jpg"
+ },
+ {
+  "lector": "Qwen3-VL-4B",
+  "carga_s": 189.6,
+  "memoria_gb": 10.2,
+  "error": null,
+  "cortada": [
+   "rione"
+  ],
+  "lectura_preparada_s": 46.7,
+  "preparada_lucia": {
+   "leidos": 7,
+   "colores_bien": 6,
+   "verdes_falsos": 0,
+   "precios_bien": 7,
+   "de_mas": 0,
+   "total": 7
+  },
+  "foto_preparada_lucia": "salidas/lectura/Qwen3-VL-4B_preparada_lucia.jpg",
+  "preparada_tom": {
+   "leidos": 7,
+   "colores_bien": 6,
+   "verdes_falsos": 0,
+   "precios_bien": 7,
+   "de_mas": 0,
+   "total": 7
+  },
+  "foto_preparada_tom": "salidas/lectura/Qwen3-VL-4B_preparada_tom.jpg",
+  "lectura_rione_s": 398.3,
+  "rione_lucia": {
+   "leidos": 55,
+   "con_precio": 55
+  },
+  "foto_rione_lucia": "salidas/lectura/Qwen3-VL-4B_rione_lucia.jpg",
+  "rione_tom": {
+   "leidos": 55,
+   "con_precio": 55
+  },
+  "foto_rione_tom": "salidas/lectura/Qwen3-VL-4B_rione_tom.jpg"
+ }
+]

@@ -10,7 +10,7 @@ Mira lo que tienes delante, escucha lo que pides y te contesta en voz y con la i
 [![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ra-and5/unlost/blob/main/entrega/unlost.ipynb)
 ![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-Hugging%20Face-EE4C2C?logo=pytorch&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-474%20en%20verde-2ea44f)
+![Tests](https://img.shields.io/badge/tests-463%20en%20verde-2ea44f)
 ![OpenSpec](https://img.shields.io/badge/planificado%20con-OpenSpec-6f42c1)
 ![GPU](https://img.shields.io/badge/Colab-T4%20gratis-F9AB00?logo=googlecolab&logoColor=white)
 
@@ -84,7 +84,7 @@ Las que más pesan. Todas, con lo que probamos y lo que salió mal, en [`docs/de
 
 - **El modelo interpreta, el código decide.** El color de cada plato lo ponen reglas en Python con el [Reglamento (UE) 1169/2011](https://eur-lex.europa.eu/eli/reg/2011/1169/oj) y el perfil, primero la salud y después el precio. La salud no puede depender de lo que un modelo crea saber.
 - **Ante la duda, gris.** Si la carta no lo aclara, el plato sale gris con la pregunta para el camarero. El único fallo medido de la carta va siempre hacia el gris, nunca hacia un verde que no toca.
-- **Un modelo de visión y lenguaje en vez de OCR + LLM.** Con EasyOCR y un LLM de 1,5B, 3B y 7B, como mucho 3 de 7 platos salían bien. Con cartas reales el OCR mezclaba columnas e inventaba precios. Qwen3-VL ve la página entera y la lee de una vez.
+- **Un modelo de visión y lenguaje en vez de OCR + LLM.** Lo medimos con cinco lectores y la misma carta. Con EasyOCR y Qwen2.5 de 1,5B o 3B salen como mucho 5 de 7 colores bien, y los dos dejan verdes falsos. El de 7B ni devuelve un JSON válido. Qwen3-VL-4B ve la página entera: 6 de 7 y ningún verde falso.
 - **La duda de GeoCLIP sale de la distancia, no de su probabilidad.** Su probabilidad es siempre bajísima (de 0,006 a 0,038), así que Unlost duda cuando sus 3 puntos se separan más de 25 km.
 - **Tres modelos pequeños mejor que uno grande en el control.** El YOLO de clase no conoce llaves ni carteras. OWLv2 las encuentra, CLIP las nombra (OWLv2 llamó «headphones» al cinturón) y DINOv2 compara, porque separa mejor que CLIP (0,81 frente a 0,75).
 - **Un umbral para preguntar.** Por debajo de 0,7 Unlost pregunta en vez de actuar. Lo subimos de 0,5 tras probarlo con jerga.
@@ -109,10 +109,10 @@ Cada funcionalidad empezó como una **historia con criterios de aceptación** y 
 
 <p align="center"><img src="docs/entrega/openspec.jpg" alt="El flujo con OpenSpec" width="820"></p>
 
-- **19 cambios de OpenSpec** archivados, con su propuesta, su diseño y sus tareas, en [`openspec/changes/archive/`](openspec/changes/archive/). Lo que Unlost hace hoy, en 8 specs en [`openspec/specs/`](openspec/specs/).
-- **474 tests** con pytest que corren en el portátil en segundos, con los modelos sustituidos por dobles. Uno por cada criterio de las historias, y otro que compila cada celda del cuaderno.
+- **20 cambios de OpenSpec** archivados, con su propuesta, su diseño y sus tareas, en [`openspec/changes/archive/`](openspec/changes/archive/). Lo que Unlost hace hoy, en 8 specs en [`openspec/specs/`](openspec/specs/).
+- **463 tests** con pytest que corren en el portátil en segundos, con los modelos sustituidos por dobles. Uno por cada criterio de las historias, y otro que compila cada celda del cuaderno.
 - **Más de 20 PRs** unidos a `main` entre los dos, y más de 230 commits.
-- **Cuatro cuadernos de evidencias** ya ejecutados en [`evidencias/`](evidencias/), uno por parte, con todo lo que probamos, también lo que descartamos.
+- **Cinco cuadernos de evidencias** ya ejecutados en [`evidencias/`](evidencias/): uno por parte, con todo lo que probamos y también lo que descartamos, y la comparación de lectores de la carta.
 - **El cuaderno no se edita a mano.** `scripts/exportar_notebook.py` lo monta a partir del código de `unlost/`, así que lo que se ejecuta en Colab es exactamente lo que pasan los tests.
 - **El profesor, en el bucle.** Lo que dijo en cada seguimiento y lo que cambiamos por ello abre el cuaderno de entrega. Por ejemplo, la carta bajó de 1.062 a 745 líneas cuando pidió código más simple.
 
@@ -126,14 +126,14 @@ Cada funcionalidad empezó como una **historia con criterios de aceptación** y 
 git clone https://github.com/ra-and5/unlost.git && cd unlost
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest        # 474 passed
+.venv/bin/python -m pytest        # 463 passed
 ```
 
 ## Estructura
 
 ```
 unlost/            el código, un archivo por pieza (14 archivos, unas 2.300 líneas)
-tests/             474 tests, uno o varios por escenario de las specs
+tests/             463 tests, uno o varios por escenario de las specs
 entrega/           el cuaderno que se entrega, generado
 cuadernos/         un cuaderno por parte, para probarlas por separado
 evidencias/        los cuadernos por parte ya ejecutados en Colab
@@ -147,7 +147,7 @@ La [guía](docs/guia.md) explica el proyecto desde cero, pieza a pieza, y cómo 
 
 ## Límites conocidos
 
-- La carta tarda más de 3 minutos en la T4, casi todo en Qwen3-VL. Para unas gafas haría falta un modelo más pequeño o un servidor.
+- Leer la carta tarda de 86 s (la preparada) a 440 s (Rione 13, 56 platos) en la T4, casi todo en Qwen3-VL. Para unas gafas haría falta un modelo más pequeño o un servidor.
 - Un LLM de 1,5B puede equivocarse muy seguro. «¿Ya sale mi maleta?» sale control con 0,96. Queda en el registro, pero el umbral no lo frena.
 - GeoCLIP no sabe dudar de un sitio que se parece a otro (Brașov), y un paisaje sin nada característico no se puede situar.
 - Los umbrales del control salen de una sola bandeja.
@@ -155,7 +155,7 @@ La [guía](docs/guia.md) explica el proyecto desde cero, pieza a pieza, y cómo 
 ## Lo que aprendimos y lo que haríamos distinto
 
 - **Las hipótesis se miden.** El primer clasificador acertaba 6 de 9 criterios y 1 de 5 a ciegas. Creímos que sumar los tokens castigaba a las opciones largas, puntuamos solo el primero y dio exactamente lo mismo. Lo que lo subió a 8 de 9 fue poner ejemplos resueltos en la pregunta.
-- **Un modelo más grande no arregla un mal enfoque.** Comparamos Qwen 1.5B, 3B y 7B leyendo la carta con OCR. El de 3B tardaba 108 s en cargar y el de 7B 406 s, y ninguno pasó de 3 de 7. Cambiar a un modelo que ve la página sí lo arregló.
+- **Un modelo más grande no arregla un mal enfoque.** Con OCR, pasar de Qwen 1.5B a 3B y 7B no mejoró la carta: el de 3B se inventa los alérgenos y el de 7B escribe los precios con coma y se queda sin memoria con Rione 13. Cambiar a un modelo que ve la página sí lo arregló.
 - **Hay que abrir las fotos, no elegirlas por el título.** Dos pruebas de GeoCLIP no valían. Una era un azulejo con el nombre de la plaza escrito, que CLIP puede leer, y otra una captura de OpenStreetMap. Desde entonces usamos también fotos nuestras que no están en internet.
 - **Los tests prueban archivos y Colab ejecuta cuadernos.** Un import en varias líneas pasó todos los tests y rompió el cuaderno al exportarlo. Ahora un test compila cada celda.
 - **Colab gratis manda.** Ejecutar el cuaderno entero para probar una parte gastó el cupo de GPU, así que hicimos un cuaderno por parte. SD 3.5 con su codificador T5 agotó tres veces los 12,7 GB de RAM y va sin él.

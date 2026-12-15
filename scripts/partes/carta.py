@@ -65,7 +65,7 @@ LINEA_DE_TIEMPO = """### Cómo llegamos a Qwen3-VL
 | 07/12 | Qwen2.5-1.5B, el LLM de la base, sobre lo que leía EasyOCR | Encontraba la frase de alérgeno pero no sabía qué significaba. 1 de 7 platos bien con Lucía y 0 con Tom | Probar modelos mayores |
 | 07/12 | Qwen2.5-3B y Qwen2.5-7B en 4 bits | 3 y 2 de 7 con Lucía y 0 con Tom, y el de 7B tardaba 406 s en cargar | Que el código lea las frases con una tabla |
 | 07/12 y 08/12 | Una tabla de frases en seis idiomas sobre EasyOCR | Los 7 platos bien con la carta preparada, pero en las cartas reales se mezclaban las columnas y salían precios falsos | Un modelo que vea la página entera |
-| 09/12 | Qwen3-VL-4B copia la carta en JSON y el código decide con el reglamento | Rione 13 con sus 56 platos y todos los precios, y los alérgenos bien en 36 de 49 | Lo que hay ahora |
+| 09/12 | Qwen3-VL-4B copia la carta en JSON y el código decide con el reglamento | Rione 13 tiene 56 platos: lee 55, todos con su precio, porque se corta en el máximo de 6.000 tokens. Los alérgenos, bien en 36 de 49 | Lo que hay ahora |
 | 12/12 | SD 3.5 Medium dibuja el plato verde que pide el viajero | Una imagen orientativa, que nunca cambia un color | |
 
 Debajo va cada paso con sus pruebas."""
@@ -134,8 +134,8 @@ LIMITES_CARTA = (
     "Tom. Los Carciofi alla giudia salen grises en vez de verdes porque Qwen3-VL no leyó su «(9)», y sin "
     "números la carta «no dice» si lleva gluten. Lo damos por bueno, porque el fallo va hacia el gris y no "
     "hacia el verde.\n\n"
-    "**Límite conocido. Un número que falta no se ve.** En la prueba en local del 09/12 con Rione 13, Qwen3-VL "
-    "sacó los 56 platos con todos sus precios, y los alérgenos bien en 36 de 49. A La gialla le faltó el 8 "
+    "**Límite conocido. Un número que falta no se ve.** Rione 13 tiene 56 platos y Qwen3-VL lee 55, porque se "
+    "corta en los 6.000 tokens. De los que llevan números, acierta los alérgenos de 36 de 49. A La gialla le faltó el 8 "
     "y a Napoli el 14. Un plato al que le falta el número de una alergia sale como que no la lleva, así que "
     "a Tom La gialla le saldría verde. Unlost no lo puede detectar, y por eso pide siempre confirmarlo con el "
     "camarero. También leyó «4pz» (el número de piezas) como alérgeno, y eso sí lo arregla el código, que lo "
@@ -147,26 +147,6 @@ LIMITES_CARTA = (
     "**Límite conocido. El orden del reglamento.** Los números se traducen siempre con la tabla del "
     "reglamento. Una carta que use otro orden saldría mal."
 )
-
-RESULTADO_COMPARACION = """**Resultado en Colab (T4), 07/12.**
-
-| Modelo | Lucía, aciertos de 7 | Tom, aciertos de 7 | Carga (s) |
-|---|---|---|---|
-| Qwen2.5-1.5B | 1 | 0 | 7 |
-| Qwen2.5-3B | 3 | 0 | 108 |
-| Qwen2.5-7B en 4 bits | 2 | 0 | 406 |
-
-**Por qué Tom saca 0.** Lo único que dice que los platos del 1 al 6 no llevan frutos secos es la nota del pie, «Nessun piatto contiene frutta a guscio, tranne il n. 7», y en esa ejecución no se le pasaba a Qwen. Ahora se le pasa, pero en la CPU Qwen 1.5B sigue dando 0 de 7. Responde con los nombres de los platos como claves («carciofi», «tonnarelli») en vez de «frutos secos», y todo se queda en «no dice». Al volver a ejecutar la comparación, los números de Tom con 3B y 7B pueden cambiar.
-
-**Conclusión.** Un modelo mayor no arregla la lectura. El de 7B tarda casi 60 veces más en cargar que el de 1,5B y acierta menos que el de 3B. Eso justificó la tabla de frases, que con la misma carta acertaba los 7 platos con los dos, y después, con las cartas reales, el cambio a Qwen3-VL (09/12)."""
-
-COMPARACION_EN_LA_ENTREGA = (
-    "#### Comparación de modelos\n\n"
-    "Esto también es historia, con la carta preparada de entonces. La misma carta, solo con el LLM y sin la tabla de frases, con Qwen2.5-1.5B (el de la base), "
-    "Qwen2.5-3B y Qwen2.5-7B en 4 bits. Es solo una comparación, y su código está en "
-    "`cuadernos/comparar_modelos.ipynb`, que no se entrega.\n\n" + RESULTADO_COMPARACION
-)
-
 
 def carta(raiz: Path) -> dict:
     return json.loads((raiz / CARTA).read_text(encoding="utf-8"))
@@ -239,7 +219,8 @@ def a_fondo(raiz: Path) -> list[dict]:
             f"## Anexo {ANEXO}. La carta a fondo\n\n" + enlace("↩ volver a la carta", ANCLA) + "\n\n" + LINEA_DE_TIEMPO,
             id=f"anexo-{ANEXO.lower()}"),
         celda_markdown(INTENTO_QWEN),
-        celda_markdown(COMPARACION_EN_LA_ENTREGA),
+        celda_markdown("#### Comparación de lectores\n\nEasyOCR + Qwen2.5 frente a Qwen3-VL, repetida el 15/12 con el "
+                       "código de hoy: " + enlace_evidencia("comparar_lectura")),
         celda_markdown(LECTURA_CON_QWEN_VL),
         celda_markdown(
             "### Las demás cartas reales\n\n"
@@ -261,51 +242,121 @@ def a_fondo(raiz: Path) -> list[dict]:
 # El cuaderno de entrega, con el formato del de la asignatura
 
 ENTREGA = Path("docs") / "entrega"
-CAPTURA = ENTREGA / "0712_rione13_ocr.jpg"
+CAPTURA = ENTREGA / "carta_ocr_frente_a_vl.jpg"
+CUADRICULA = ENTREGA / "plato_modelos.jpg"
+LECTORES = ENTREGA / "lectores_carta_tom.jpg"
 
-INTRO_ENTREGA = (
-    "## 7. Lectura de la carta (Qwen3-VL)\n"
-    "\n"
-    "Qwen3-VL-4B transcribe cada plato de la foto a JSON: nombre, precio y alérgenos. Después, el código "
-    "le asigna un color según el Reglamento (UE) 1169/2011 y el perfil: 🟢 se puede pedir, 🟡 supera el "
-    "presupuesto, 🔴 no se puede pedir y ⚪ la carta no da información suficiente. Por ejemplo, los "
-    "Bucatini salen en rojo para Lucía y en verde para Tom."
-)
+INTRO_ENTREGA = """## 7. Lectura de la carta (Qwen3-VL + SD 3.5)
 
-PLATO_ENTREGA = (
-    "### 7.1 Imagen del plato (SD 3.5 Medium)\n"
-    "\n"
-    "Después de leer la carta, si el viajero dice el número de un plato verde, SD 3.5 lo dibuja. La "
-    "imagen es solo orientativa y no cambia ningún color. Necesita el secreto `HF_TOKEN`. En «El 1», la "
-    "opción más alta es control, pero con 0,49 no llega al umbral de 0,7; como hay un plato pendiente y "
-    "se oye un número, Unlost lo dibuja."
-)
+El viajero mira una carta y pregunta qué puede pedir. Es la parte con más riesgo: un error puede acabar en una reacción alérgica. Por eso el reparto de trabajo es estricto.
 
-REALES_ENTREGA = (
-    "### 7.2 Cartas reales de Roma\n"
-    "\n"
-    "Da Enzo no indica alérgenos, así que todo sale en gris con la pregunta para el camarero. Rione 13 es"
-    " una carta grande, con 56 platos. El cartel del metro sirve para comprobar que Unlost reconoce "
-    "cuando una foto no es una carta."
-)
+1. **El modelo copia.** Qwen3-VL-4B mira la foto entera y devuelve un JSON por plato: nombre, precio, números de alérgenos tal como están escritos, descripción y su caja en la foto.
+2. **El código decide.** Traduce cada número con la tabla del Reglamento (UE) 1169/2011, que numera los 14 alérgenos igual en toda la UE. Luego pinta cada plato según el perfil:
+   - Verde: se puede pedir.
+   - Amarillo: se puede, pero pasa del presupuesto.
+   - Rojo: lleva algo que no puede tomar.
+   - Gris: la carta no lo dice. Lo que la carta no dice no se adivina.
+3. **Unlost contesta.** Dice los verdes con su número y su precio en la moneda del viajero. Para cada gris da la pregunta para el camarero, en el idioma de la carta. Siempre termina pidiendo confirmarlo con el camarero. Qwen2.5 solo añade si un verde es típico de esa cocina.
 
-COMO_LLEGAMOS_ENTREGA = (
-    "### Alternativas evaluadas\n"
-    "\n"
-    "{captura}\n"
-    "\n"
-    "- Con EasyOCR y un LLM de 1,5B se encontraba «contiene glutine», pero el modelo no entendía qué "
-    "significaba. Con 3B y 7B, como mucho acertaba 3 de 7 platos.\n"
-    "- Con cartas reales, el OCR mezclaba columnas e inventaba precios (arriba, Rione 13). Desde el "
-    "09/12, la carta la lee Qwen3-VL, que ve la página entera.\n"
-    "- Ejecución completa: {evidencia}"
-)
+Por ejemplo, los mismos Bucatini all'amatriciana salen rojos para Lucía (gluten y guanciale) y verdes para Tom, que solo evita los frutos secos."""
 
-METRICAS_ENTREGA = (
-    "Whisper solo falla en «El 1», que transcribe como «El Uno» (WER 6,7 %). Todo lo que sale en verde se"
-    " puede pedir (precision 1,0), pero 2 de 5 verdes salen en gris (recall 0,6) porque Qwen3-VL no lee "
-    "el «(9)» de los Carciofi. Cuando se equivoca, da un gris, nunca un verde."
-)
+PLATO_ENTREGA = """### 7.1 La carta preparada y el plato (SD 3.5 Medium)
+
+La carta preparada la hicimos nosotros, para que salgan los cuatro colores con cada perfil. Debajo de cada ejemplo se compara, plato a plato, el color que sale con el esperado.
+
+**El plato.** Después de leer la carta, Unlost pregunta si quieres ver algún verde. Si dices un número, SD 3.5 Medium dibuja ese plato con su nombre y su descripción. La imagen es orientativa: lo pone en la imagen, lo dice la voz y nunca cambia un color.
+
+**Por qué no pasa por el clasificador.** «El 1» no significa nada sin la pregunta de antes. Por eso Unlost guarda la pregunta pendiente (el estado del diálogo) y el código saca el número de lo que oye Whisper. En «El 1» la opción más alta es control, con 0,49, por debajo del umbral. Aun así dibuja el plato, porque hay una pregunta pendiente y se oye un número.
+
+**Sin T5.** SD 3.5 va sin su codificador T5, porque con él se acaba la RAM del Colab gratuito. Entiende el texto con sus dos codificadores CLIP, que leen hasta 77 tokens, y nuestras frases son más cortas."""
+
+REALES_ENTREGA = """### 7.2 Cartas reales de Roma
+
+Aquí no hay colores esperados.
+- **Da Enzo.** Foto hecha en la mesa, como la verían las gafas. La carta no pone alérgenos, así que todo sale gris y Unlost da las preguntas para el camarero en italiano en vez de inventar.
+- **Rione 13.** Una carta grande, de 56 platos, con los alérgenos en números. Unlost lee 55: la respuesta se corta al llegar al máximo de 6.000 tokens.
+- **El cartel del metro.** Comprueba que Unlost ve que no es una carta y pide otra foto."""
+
+COMO_LLEGAMOS_ENTREGA = """### Alternativas evaluadas
+
+**Leer la carta.** Probamos cuatro formas antes de quedarnos con Qwen3-VL. Cada una salió del fallo de la anterior.
+
+| Fecha | Qué probamos | Qué pasó | Qué decidimos |
+|---|---|---|---|
+| 07/12 | Qwen2.5-1.5B, el LLM de la base, sobre el texto de EasyOCR | Encontraba «contiene glutine», pero no sabía qué significaba. 1 de 7 platos bien con Lucía y 0 con Tom | Medir si un modelo mayor lo arregla |
+| 07/12 | Qwen2.5-3B y Qwen2.5-7B en 4 bits | Como mucho 3 de 7 con Lucía y 0 con Tom | Que el código lea las frases de alérgenos con una tabla |
+| 07/12 y 08/12 | Una tabla de frases en seis idiomas sobre EasyOCR | Los 7 platos bien en la carta preparada. En las reales, columnas mezcladas y precios de otro plato | Un modelo que vea la página entera |
+| 09/12 | Qwen3-VL-4B copia la carta en JSON y el código decide | Rione 13 tiene 56 platos: lee 55, todos con su precio, porque se corta en el máximo de 6.000 tokens. Los alérgenos, bien en 36 de 49 | Es lo que hay ahora |
+| 15/12 | Repetir la comparación con el código de hoy: cinco lectores, la misma pregunta y las mismas reglas | Tabla de abajo | Confirma Qwen3-VL-4B |
+
+**La comparación del 15/12.** La del 07/12 no se guardó y medía piezas que ya no existen, así que la repetimos con el código de hoy:
+- Cinco lectores, con la misma pregunta que usa Unlost. Los de OCR reciben el texto de EasyOCR con la caja de cada línea.
+- Todas las respuestas pasan por las mismas reglas (`platos_de_la_respuesta` y `pintar`).
+- Cada modelo se carga, lee las dos cartas y se libera.
+
+Un **verde falso** es un plato en verde que la carta marca en rojo o gris. Es el error que puede hacer daño. Cifras con la carta preparada, Lucía · Tom:
+
+| Lector | Colores bien de 7 | Verdes falsos | Precios bien de 7 | Rione 13 | Carga (s) | Lectura, preparada · Rione 13 (s) | GPU (GB) |
+|---|---|---|---|---|---|---|---|
+| EasyOCR + Qwen2.5-1.5B | 3 · 5 | 0 · 2 | 5 · 5 | 93 «platos», trozos sueltos del OCR, todos a 12,50 € | 42 | 41 · 256 | 3,9 |
+| EasyOCR + Qwen2.5-3B | 1 · 3 | 1 · 0 | 7 · 7 | Ninguno, contesta que no es una carta | 102 | 46 · 11 | 7,2 |
+| EasyOCR + Qwen2.5-7B en 4 bits | 0 · 0 | 0 · 0 | 0 · 0 | Se queda sin memoria en la T4 | 1.098 | 43 · - | 7,0 |
+| Qwen3-VL-2B | 3 · 5 | 0 · 2 | 7 · 7 | 41 y se corta repitiendo números de alérgenos | 208 | 38 · 277 | 5,3 |
+| **Qwen3-VL-4B** | **6 · 6** | **0 · 0** | **7 · 7** | **55 de 56, todos con precio (se corta)** | 190 | 47 · 398 | 10,2 |
+
+La carga incluye la descarga del modelo, porque era la primera vez en ese Colab. La lectura de los de OCR incluye los 7 s de EasyOCR.
+
+{lectores}
+
+**Cómo leerla.** Casi todos encuentran los 7 platos. Lo que los separa es copiar bien los números de alérgenos:
+- **EasyOCR + 1,5B** repite «1, 7» o «1, 3» en todos y pone todas las cajas encima del título.
+- **EasyOCR + 3B** se inventa listas («2, 3, 4, 5, 6, 7, 8»).
+- **EasyOCR + 7B** escribe los precios con coma («9,00»). Su JSON no vale y Unlost diría que la foto no es una carta.
+- **Qwen3-VL-2B** copia «1, 7» en todos. A Tom le deja en verde el Tiramisù al pistacchio, que lleva el 8 (frutos secos).
+- **Qwen3-VL-4B** es el único sin verdes falsos. Solo falla el «(9)» de los Carciofi, que salen grises: hay que preguntar, no se come a ciegas.
+
+En Rione 13 la diferencia crece. El texto del OCR pierde las columnas, y Qwen3-VL-4B lee 55 de los 56 platos, todos con precio, hasta que se corta en el máximo de 6.000 tokens. Un modelo de texto más grande no lo arregla, porque el problema está en lo que le llega. En los de visión el tamaño sí cuenta, y por eso elegimos el de 4B aunque tarde más.
+
+{captura}
+
+La misma foto de Rione 13 leída de las dos formas:
+- **Izquierda, EasyOCR (07/12).** Columnas mezcladas, precios que no existen (1,70, 6,71 o 121) y preguntas al camarero amontonadas.
+- **Derecha, Qwen3-VL (09/12).** Cada plato en su caja y con su precio real.
+
+Un modelo de visión y lenguaje ve la maquetación y no hereda los errores del OCR. Qwen3-VL-4B cabe en la T4 en float16 (unos 9 GB de 15, porque la T4 no tiene bfloat16) y solo se carga mientras lee. No lo cuantizamos a 4 bits: añade una dependencia y no hacía falta memoria.
+
+**Dibujar el plato.** En la S3 el profesor nos sugirió un modelo pequeño extra para la carta. Comparamos tres modelos de difusión con los 7 platos de la carta preparada, desde el más rápido hasta el que mejor entiende el texto.
+
+{cuadricula}
+
+| Modelo | Por imagen | Qué pasó |
+|---|---|---|
+| SD-Turbo | 0,4 s | Pintó algo parecido a marisco en el risotto vegetariano |
+| SDXL-Turbo | 0,8 s | No reconoció los carciofi alla giudia y puso setas en el risotto |
+| SD 3.5 Medium | 15 s | Reconoce los 7 y no pinta nada que la carta no diga |
+
+Elegimos SD 3.5 Medium. En una carta importa más que la imagen no contradiga lo que pone que la velocidad, y solo se dibuja el plato que elige el viajero. Descartamos sin probar FLUX.1-schnell (unos 26 GB, no cabe en la T4), Sana (pide bfloat16 y su licencia no permite uso comercial) y SDXL-Lightning (casi igual que SDXL-Turbo).
+
+Más detalle en GitHub: la comparación de lectores ejecutada ({comparacion}) y todas las pruebas de esta parte ({evidencia})."""
+
+METRICAS_ENTREGA = """**Whisper.** Solo falla una palabra de 15 (WER 6,7 %): en «El 1» oye «El Uno». No importa, porque el código saca el número igual de las dos formas.
+
+**Colores.** Lo que más nos importa es que **todo lo que sale verde se puede pedir** (precision 1,0). Un verde falso sería decirle a alguien que coma algo que no puede. A cambio perdemos 2 de 5 verdes (recall 0,6): los Carciofi, con los dos perfiles. Qwen3-VL no ve su «(9)» y, sin números, no sabemos si llevan gluten. Por eso salen grises. Preferimos este fallo: un gris solo obliga a preguntar al camarero.
+
+**Latencia.** Leer la carta es lo más lento de Unlost:
+- Carta preparada: 86 s (244 s la primera vez, con la descarga).
+- Da Enzo: 149 s. Rione 13, con 56 platos: 440 s.
+- Dibujar un plato: 56 s (178 s la primera vez).
+
+Para un viajero es mucho. Es lo que cuesta un modelo de 4B que ve la página entera en una T4.
+
+### Límites
+
+- **Si falta un número, no lo vemos.** En Rione 13 acierta los alérgenos de 36 de 49 platos. A La gialla le falta el 8, así que Tom la vería verde y lleva frutos secos. Por eso Unlost siempre termina pidiendo que se confirme con el camarero.
+- **El vegetariano solo se comprueba en un sentido.** Si el modelo dice que un plato no es vegetariano, buscamos el ingrediente en la carta. Si dice que sí, no hay nada con qué comprobarlo.
+- **A veces toma por platos cosas que no lo son.** En Da Enzo copia el agua y el aceite y propone preguntar si llevan gluten.
+- **Lo de «típico» depende del modelo pequeño.** A Tom le dice que los Tonnarelli son típicos y a Lucía no. Solo cambia una frase de la voz, nunca un color.
+- **Solo conoce la numeración europea.** Traducimos los números con el reglamento de la UE. Una carta con otra numeración saldría mal, y no hemos probado otros alfabetos."""
 
 # Las cartas reales de la entrega. Voglia di Pizza, Mama Eat y Rione 13 con Lucía están en evidencias/.
 REALES = [("Da Enzo", "lucia"), ("Rione 13", "tom")]
@@ -342,7 +393,11 @@ def entrega(raiz: Path) -> list[dict]:
                             sitio="Cartel del metro"),
         titulo=f"Cartel del metro · {NOMBRES[cartel['perfil']]}"))
     celdas.append(celda_markdown(COMO_LLEGAMOS_ENTREGA.format(
-        captura=imagen(raiz / CAPTURA, "Rione 13 leída con EasyOCR"), evidencia=enlace_evidencia(CARPETA))))
+        captura=imagen(raiz / CAPTURA, "Rione 13 leída con EasyOCR y con Qwen3-VL"),
+        cuadricula=imagen(raiz / CUADRICULA, "Los 7 platos con SD-Turbo, SDXL-Turbo y SD 3.5 Medium"),
+        lectores=imagen(raiz / LECTORES, "La carta preparada con Tom leída por EasyOCR + Qwen2.5-1.5B, Qwen3-VL-2B y Qwen3-VL-4B"),
+        comparacion=enlace_evidencia("comparar_lectura"),
+        evidencia=enlace_evidencia(CARPETA))))
     celdas.append(celda_markdown("### Métricas"))
     celdas.append(celda_codigo(f"metricas_carta({CARPETA!r})", titulo="WER, matriz de colores y precision/recall"))
     celdas.append(celda_markdown(METRICAS_ENTREGA))
