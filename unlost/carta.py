@@ -71,7 +71,7 @@ def pintar(platos: list[Plato], perfil: Perfil, cambio: Cambio | None) -> list[P
 
 
 # Los idiomas de carta que Unlost conoce: los de las preguntas al camarero y las cocinas.
-IDIOMAS_CARTA = ("it", "es", "en", "fr", "de", "pt")
+IDIOMAS_CARTA = ("it", "es", "en", "fr", "de", "pt", "zh")
 
 # La pregunta para el camarero, en el idioma de la carta. Fijas, porque son de salud.
 PREGUNTAS_CAMARERO = {
@@ -82,6 +82,7 @@ PREGUNTAS_CAMARERO = {
         "fr": "Ce plat contient-il du gluten ?",
         "de": "Enthält dieses Gericht Gluten?",
         "pt": "Este prato contém glúten?",
+        "zh": "这道菜含有麸质吗？",
     },
     "frutos secos": {
         "it": "Questo piatto contiene frutta a guscio?",
@@ -90,6 +91,7 @@ PREGUNTAS_CAMARERO = {
         "fr": "Ce plat contient-il des fruits à coque ?",
         "de": "Enthält dieses Gericht Nüsse?",
         "pt": "Este prato contém frutos de casca rija?",
+        "zh": "这道菜含有坚果吗？",
     },
     "vegetariana": {
         "it": "Questo piatto è vegetariano?",
@@ -98,6 +100,7 @@ PREGUNTAS_CAMARERO = {
         "fr": "Ce plat est-il végétarien ?",
         "de": "Ist dieses Gericht vegetarisch?",
         "pt": "Este prato é vegetariano?",
+        "zh": "这道菜是素食吗？",
     },
 }
 IDIOMA_POR_DEFECTO = "en"  # si la carta está en un idioma sin plantilla
@@ -194,6 +197,7 @@ COCINAS = {
     "fr": {"cocina": "francesa", "es": "Francia", "en": "French"},
     "de": {"cocina": "alemana", "es": "Alemania", "en": "German"},
     "pt": {"cocina": "portuguesa", "es": "Portugal", "en": "Portuguese"},
+    "zh": {"cocina": "china", "es": "China", "en": "Chinese"},
 }
 
 

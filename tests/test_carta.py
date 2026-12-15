@@ -7,6 +7,7 @@ from unlost.carta import (
     AMARILLO,
     APTO,
     GRIS,
+    IDIOMAS_CARTA,
     NO_APTO,
     NO_DICE,
     PREGUNTAS_CAMARERO,
@@ -114,10 +115,23 @@ def test_lo_que_la_carta_aclara_no_se_pregunta():
     assert preguntas_camarero(p, LUCIA, "it") == []
 
 
-def test_cada_restriccion_tiene_pregunta_en_los_seis_idiomas():
+def test_cada_restriccion_tiene_pregunta_en_los_siete_idiomas():
     for plantillas in PREGUNTAS_CAMARERO.values():
-        assert set(plantillas) == {"it", "es", "en", "fr", "de", "pt"}
-        assert all(p.rstrip().endswith("?") for p in plantillas.values())
+        assert set(plantillas) == set(IDIOMAS_CARTA) == {"it", "es", "en", "fr", "de", "pt", "zh"}
+        assert all(p.rstrip().endswith(("?", "？")) for p in plantillas.values())
+
+
+def test_criterio_4_pregunta_para_el_camarero_en_chino():
+    p = plato("小笼包", 34)
+    assert preguntas_camarero(p, LUCIA, "zh") == ["这道菜含有麸质吗？", "这道菜是素食吗？"]
+
+
+def test_criterio_7_tipicos_de_la_cocina_china():
+    verde = plato("素炒时蔬", 38, frutos_secos=APTO)
+    verde.color = VERDE
+    preguntado = []
+    assert tipicos_de([verde], lambda nombres, cocina: preguntado.append(cocina) or nombres, "zh") == {"素炒时蔬"}
+    assert preguntado == ["china"]
 
 
 def test_idioma_sin_plantilla_pregunta_en_ingles():

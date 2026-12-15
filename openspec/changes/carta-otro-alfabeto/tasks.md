@@ -3,7 +3,7 @@
 ## 1. Unlost con el chino
 
 - [x] 1.1 El yuan: 元, CNY, RMB y 人民币 en `MONEDAS`, el ¥ como CNY si la carta está en `zh`, y CNY en la tabla fija renovada con su fecha. Lo demuestran tests nuevos en `test_lectura_carta.py` y `test_cambio.py`.
-- [ ] 1.2 El chino como idioma de carta: `zh` en `IDIOMAS_CARTA`, sus tres preguntas al camarero y la cocina china. Lo demuestran tests nuevos en `test_carta.py`.
+- [x] 1.2 El chino como idioma de carta: `zh` en `IDIOMAS_CARTA`, sus tres preguntas al camarero y la cocina china. Lo demuestran tests nuevos en `test_carta.py`.
 - [ ] 1.3 La pregunta al camarero con su traducción al idioma del perfil entre paréntesis, y sin ella si la carta está en su idioma. Lo demuestran tests en `test_carta.py`.
 
 ## 2. Las cartas
