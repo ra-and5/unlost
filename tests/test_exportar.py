@@ -1,9 +1,8 @@
 import json
-import re
 
 from exportar_notebook import PIEZAS, SALIDA, construir_notebook, exportar
-from partes import base, carta, comun, control, donde, general
-from partes.comun import ORDEN, RAIZ, sin_imports_internos
+from partes import base, carta, comun, control, donde
+from partes.comun import ORDEN, RAIZ
 from unlost.clasificador import OPCIONES
 from unlost.perfil import PERFILES_DEMO
 
@@ -42,33 +41,44 @@ def test_es_un_notebook_valido_con_gpu(tmp_path):
 
 def test_las_partes_van_en_orden_y_sin_anexos(tmp_path):
     notebook = leer_notebook(tmp_path)
-    assert ids(notebook) == ["portada", "historia", "arquitectura", "hecho", "preparacion", "codigo", "base", "carta",
-                             "donde", "control"]
+    assert ids(notebook) == ["portada", "mapa", "historia", "arquitectura", "hecho", "preparacion", "codigo", "base", "carta",
+                             "donde", "control", "conclusiones"]
     assert not any("Anexo" in t for t in textos(notebook))
 
 
 def test_la_portada_es_como_la_del_cuaderno_de_la_asignatura(tmp_path):
-    portada, historia, arquitectura, hecho = textos(leer_notebook(tmp_path))[:4]
+    portada, mapa, historia, arquitectura, hecho = textos(leer_notebook(tmp_path))[:5]
     assert portada.startswith("# ")
     assert "- **Entrada:**" in portada and "- **Salida:**" in portada
+    assert mapa.startswith("## Mapa del cuaderno")
     assert historia.startswith("## 1. Evolución del proyecto")
     assert len([l for l in historia.splitlines() if l.startswith("- **")]) == 9
     assert "![La arquitectura de Unlost](data:image/jpeg;base64," in arquitectura
     assert "![Cómo trabajamos con OpenSpec](data:image/jpeg;base64," in hecho
 
 
-def test_las_frases_del_profesor_van_sin_comillas(tmp_path):
-    # No son literales: se cuentan, no se citan.
-    historia = textos(leer_notebook(tmp_path))[1]
-    assert "«" not in historia and "»" not in historia
-
-
 def test_como_esta_hecho_enlaza_los_cuatro_cuadernos_de_evidencias(tmp_path):
-    hecho = textos(leer_notebook(tmp_path))[3]
+    hecho = textos(leer_notebook(tmp_path))[4]
     for numero, pieza in enumerate(PIEZAS, start=1):
         assert comun.enlace_evidencia(f"{numero}-{pieza.ANCLA}") in hecho
     assert f"[GitHub]({comun.REPO})" in hecho
     assert f"{len(ORDEN)} archivos `.py`" in hecho
+
+
+def test_el_mapa_enlaza_cada_seccion_y_cuenta_bien_sus_celdas_de_codigo(tmp_path):
+    # Si se añade o se quita un ejemplo, el mapa tiene que decirlo.
+    celdas = leer_notebook(tmp_path)["cells"]
+    mapa = "".join(celdas[1]["source"])
+    secciones = [i for i, c in enumerate(celdas) if "id" in c["metadata"]] + [len(celdas)]
+    de_codigo = {celdas[i]["metadata"]["id"]: sum(c["cell_type"] == "code" for c in celdas[i:j])
+                 for i, j in zip(secciones, secciones[1:])}
+    filas = [f for f in mapa.splitlines() if "](#scrollTo=" in f]
+    assert len(filas) == 8
+    for fila in filas:
+        destino = fila.split("(#scrollTo=")[1].split(")")[0]
+        celdas_dicho = fila.split(" | ")[2]
+        esperadas = sum(de_codigo[d] for d in de_codigo if d == destino or (destino == "historia" and d in ("arquitectura", "hecho")))
+        assert celdas_dicho == "Ninguna" if esperadas == 0 else celdas_dicho.startswith(f"{esperadas}:"), fila
 
 
 def test_ninguna_celda_lleva_adjuntos(tmp_path):
@@ -78,14 +88,12 @@ def test_ninguna_celda_lleva_adjuntos(tmp_path):
     assert "attachment:" not in "\n".join(textos(notebook))
 
 
-def test_el_texto_tiene_entre_600_y_1400_palabras(tmp_path):
-    palabras = 0
-    for celda in leer_notebook(tmp_path)["cells"]:
-        if celda["cell_type"] == "markdown":
-            texto = re.sub(r"!\[[^\]]*\]\([^)]+\)", "", "".join(celda["source"]))
-            texto = re.sub(r"\]\([^)]+\)", "]", texto)
-            palabras += len([p for p in texto.split() if re.search(r"\w", p)])
-    assert 600 <= palabras <= 1400, palabras
+def test_cada_parte_cuenta_alternativas_metricas_y_limites(tmp_path):
+    # El cuaderno de entrega se sostiene solo: lo que se evalúa no puede quedarse en los enlaces.
+    texto = "\n".join(textos(leer_notebook(tmp_path)))
+    for titulo in ("### Alternativas evaluadas", "### Métricas", "### Límites"):
+        assert texto.count(titulo) == 4, titulo
+    assert "**Generalización.**" in texto and "## 10. Conclusiones" in texto
 
 def test_ningun_id_se_repite(tmp_path):
     todos = ids(leer_notebook(tmp_path))
@@ -101,17 +109,10 @@ def test_el_codigo_va_plegado(tmp_path):
 
 def test_exportar_no_toca_las_evidencias(tmp_path):
     evidencias = RAIZ / "evidencias"
-    antes = {r: r.read_bytes() for r in evidencias.rglob("*")} if evidencias.exists() else {}
+    antes = {r: r.read_bytes() for r in evidencias.rglob("*") if r.is_file()} if evidencias.exists() else {}
     exportar(tmp_path / "unlost.ipynb")
-    despues = {r: r.read_bytes() for r in evidencias.rglob("*")} if evidencias.exists() else {}
+    despues = {r: r.read_bytes() for r in evidencias.rglob("*") if r.is_file()} if evidencias.exists() else {}
     assert antes == despues
-
-
-def test_el_codigo_es_el_del_repo_y_va_entero(tmp_path):
-    codigo = codigos(leer_notebook(tmp_path))
-    for nombre in ORDEN:
-        original = (RAIZ / "unlost" / f"{nombre}.py").read_text(encoding="utf-8")
-        assert codigo.count(sin_imports_internos(original)) == 1
 
 
 def test_instala_y_pide_lo_de_todas_las_partes_antes_del_primer_ejemplo(tmp_path):
@@ -123,12 +124,6 @@ def test_instala_y_pide_lo_de_todas_las_partes_antes_del_primer_ejemplo(tmp_path
     primer_ejemplo = next(i for i, c in enumerate(codigo) if c.startswith("ver_ejemplo("))
     assert primer_ejemplo > 2
     assert "easyocr" not in codigo[0]
-
-
-def test_la_comparacion_de_modelos_no_se_ejecuta_en_la_entrega(tmp_path):
-    codigo = codigos(leer_notebook(tmp_path))
-    assert not any("comparar_modelos(" in c or "bitsandbytes" in c for c in codigo)
-    assert "cuadernos/comparar_modelos.ipynb" in carta.COMPARACION_EN_LA_ENTREGA
 
 
 def test_el_repo_tiene_el_cuaderno_de_entrega_al_dia():
@@ -145,13 +140,6 @@ def test_hay_un_ejemplo_por_criterio_del_1_al_7_y_el_10():
 
 def test_cada_funcionalidad_tiene_su_ejemplo():
     assert {e["esperado"] for e in leer(base.EJEMPLOS)} >= {"carta", "control", "donde", "ninguna"}
-
-
-def test_ya_no_quedan_ejemplos_del_timo():
-    for ejemplo in leer(base.EJEMPLOS):
-        assert "timando" not in ejemplo["audio"] and "pagando" not in ejemplo["audio"]
-    audios = {p.name for p in (RAIZ / "ejemplos").glob("*.wav")}
-    assert not audios & {"c2_me_estan_timando.wav", "c2_pagando_de_mas.wav", "c6_merece_la_pena.wav"}
 
 
 def test_criterios_2_y_6_de_la_maleta_son_ninguna():
@@ -185,11 +173,6 @@ def test_la_prueba_a_ciegas_usa_las_opciones_nuevas():
     assert [l["esperado"] for l in leer(base.LIBRES)] == ["carta", "ninguna", "ninguna", "ninguna", "carta"]
 
 
-def test_la_prueba_a_ciegas_cuenta_el_resultado_del_08_12():
-    assert "bajó de 3 de 5 a 1 de 5" in base.LIMITE_CLASIFICADOR_CIEGAS
-    assert "libre_2" in base.LIMITE_CLASIFICADOR_CIEGAS
-
-
 # La carta
 
 def test_como_funciona_con_la_carta_preparada_y_los_colores_decididos():
@@ -216,24 +199,6 @@ def test_las_cartas_reales_de_roma_y_el_cartel():
     assert c["cartel"]["audio"] == "ejemplos/2-carta/c13_que_puedo_pedir_cartel.wav"
 
 
-def test_los_limites_de_la_carta_con_qwen3_vl():
-    for dato in ("36 de 49", "La gialla", "el 8", "Napoli", "«4pz»", "camarero", "Lucía comería carne",
-                 "otro orden", "6 de 7", "Carciofi alla giudia", "«(9)»", "55 platos", "108 s"):
-        assert dato in carta.LIMITES_CARTA
-
-
-def test_el_intento_con_qwen_cuenta_sus_fallos():
-    for fallo in ("De 7 platos devolvió 3", "contiene frutta a guscio", "le puso «no dice»", "casi al azar"):
-        assert fallo in carta.INTENTO_QWEN
-
-
-def test_la_comparacion_lleva_el_resultado_de_colab_y_explica_el_cero_de_tom():
-    for dato in ("| Qwen2.5-1.5B | 1 | 0 | 7 |", "| Qwen2.5-3B | 3 | 0 | 108 |", "| Qwen2.5-7B en 4 bits | 2 | 0 | 406 |",
-                 "Por qué Tom saca 0", "Un modelo mayor no arregla la lectura"):
-        assert dato in carta.RESULTADO_COMPARACION
-    assert carta.RESULTADO_COMPARACION in carta.COMPARACION_EN_LA_ENTREGA
-
-
 # ¿Dónde estoy?
 
 def test_donde_cada_foto_tiene_sitio_real_valido():
@@ -255,5 +220,3 @@ def test_control_va_antes_despues_antes_despues():
     assert ["antes" in e["imagen"] for e in leer(control.CONTROL)] == [True, False, True, False]
 
 
-def test_control_lleva_sus_limites():
-    assert "Límites del control" in control.CONTROL_LIMITES

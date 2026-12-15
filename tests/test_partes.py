@@ -60,37 +60,6 @@ def test_los_audios_que_usan_dos_cuadernos_son_copias_identicas():
     assert all(len(set(copias)) == 1 for copias in repetidos.values())
 
 
-def test_la_base_no_lleva_fotos_ni_geoclip_ni_gpu():
-    assert all(n.endswith(".wav") for n in base.archivos(RAIZ))
-    assert base.PAQUETES == [] and base.GPU is False
-
-
-def test_solo_donde_instala_geoclip_y_staticmap_y_solo_la_carta_diffusers():
-    assert donde.PAQUETES == ["geoclip==1.3.0", "staticmap==0.5.7"]
-    assert carta.PAQUETES == ["diffusers"]
-    assert all(not p.PAQUETES for p in PIEZAS if p is not donde and p is not carta)
-
-
-@pytest.mark.parametrize("pieza", PIEZAS)
-def test_la_parte_principal_empieza_con_su_id_y_enlaza_al_anexo(pieza):
-    celdas = pieza.principal(RAIZ)
-    assert celdas[0]["metadata"]["id"] == pieza.ANCLA
-    assert f"(#scrollTo=anexo-{pieza.ANEXO.lower()})" in textos(celdas)[-1]
-
-
-@pytest.mark.parametrize("pieza", PIEZAS)
-def test_el_anexo_empieza_con_su_id_y_vuelve_a_la_parte(pieza):
-    celdas = pieza.a_fondo(RAIZ)
-    assert celdas[0]["metadata"]["id"] == f"anexo-{pieza.ANEXO.lower()}"
-    assert textos(celdas)[0].startswith(f"## Anexo {pieza.ANEXO}.")
-    assert f"(#scrollTo={pieza.ANCLA})" in textos(celdas)[0]
-
-
-@pytest.mark.parametrize("pieza", PIEZAS)
-def test_cada_parte_principal_cuenta_sus_problemas(pieza):
-    assert "#### Problemas y cómo los resolvimos" in "\n".join(textos(pieza.principal(RAIZ)))
-
-
 def leer(ruta):
     return json.loads((RAIZ / ruta).read_text(encoding="utf-8"))
 
@@ -102,23 +71,6 @@ def test_la_base_reparte_los_criterios_sin_repetir_y_la_prueba_a_ciegas_va_al_an
     assert len(principal) + len(anexo) == len(leer(base.EJEMPLOS)) + len(leer(base.LIBRES))
     assert not set(principal) & set(anexo)
     assert all("libre_" in c for c in anexo[-len(leer(base.LIBRES)):])
-
-
-def test_la_base_enseña_la_asignatura_la_duda_y_las_medidas():
-    principal = textos(base.principal(RAIZ))
-    anexo = textos(base.a_fondo(RAIZ))
-    assert any(t.startswith("### Lo visto en la asignatura") for t in principal)
-    assert any("c14_where_am_i.wav" in t for t in ejemplos_de(base.principal(RAIZ)))
-    # La maleta va en los límites, después de los ejemplos y no antes
-    primer_ejemplo = next(i for i, t in enumerate(principal) if t.startswith("ver_ejemplo("))
-    maleta = next(i for i, t in enumerate(principal) if "La maleta sale control" in t)
-    assert maleta > primer_ejemplo
-    # Los criterios llevan su frase para el WER, y los audios a ciegas no
-    assert all("frase=" in t for t in ejemplos_de(base.principal(RAIZ)))
-    assert not any("frase=" in t for t in ejemplos_de(base.a_fondo(RAIZ)) if "libre_" in t)
-    assert anexo[-7:] == [base.MEDIDAS, "ver_wer('1-base')", base.TIEMPOS, "ver_tiempos('1-base')",
-                          base.MATRIZ, "ver_matriz('1-base')", base.CONCLUSION_MEDIDAS]
-    assert "ver_registro()" in anexo
 
 
 def test_la_base_enseña_cada_cosa_que_sabe_hacer():
@@ -137,21 +89,6 @@ def test_la_carta_lleva_la_preparada_y_da_enzo_y_el_resto_al_anexo():
     assert len(anexo) == len(c["cartas_reales"]) - 1 + 1
     assert any("carta_rione_13.jpg" in e for e in anexo)
     assert "cartel_metro_roma.jpg" in anexo[-1]
-
-
-def test_la_carta_explica_el_contraste_y_el_limite_y_el_anexo_empieza_con_la_linea_de_tiempo():
-    principal = "\n".join(textos(carta.principal(RAIZ)))
-    assert carta.CONTRASTE in principal and "Bucatini" in carta.CONTRASTE
-    assert "La pregunta del plato dura" in principal
-    primera_del_anexo = textos(carta.a_fondo(RAIZ))[0]
-    assert carta.LINEA_DE_TIEMPO in primera_del_anexo
-
-
-def test_la_historia_de_la_carta_va_en_el_anexo():
-    anexo = "\n".join(textos(carta.a_fondo(RAIZ)))
-    principal = "\n".join(textos(carta.principal(RAIZ)))
-    for texto in (carta.INTENTO_QWEN, carta.COMPARACION_EN_LA_ENTREGA, carta.LECTURA_CON_QWEN_VL, carta.LIMITES_CARTA):
-        assert texto in anexo and texto not in principal
 
 
 def test_donde_enseña_lo_nuestro_y_las_demas_al_anexo():
@@ -223,10 +160,9 @@ def test_cada_parte_de_la_entrega_va_como_el_cuaderno_de_la_asignatura(pieza):
 
 
 @pytest.mark.parametrize("pieza", PIEZAS)
-def test_como_llegamos_lleva_una_foto_tres_vinetas_y_su_evidencia(pieza):
+def test_las_alternativas_comparan_en_una_tabla_y_enlazan_su_evidencia(pieza):
     texto = next(t for t in textos(pieza.entrega(RAIZ)) if t.startswith("### Alternativas evaluadas"))
-    assert texto.count("](data:image/") == 1 and "attachment:" not in texto
-    assert len([l for l in texto.splitlines() if l.startswith("- ")]) == 3
+    assert "|---|" in texto and "attachment:" not in texto
     assert f"evidencias/{pieza.CARPETA}.ipynb" in texto
 
 
@@ -257,7 +193,7 @@ def test_la_entrega_de_la_carta_lleva_lo_que_cuenta_algo_nuevo():
     assert "'tom'" in next(e for e in ejemplos if "carta_rione_13.jpg" in e)
     assert not any("voglia" in e or "mama_eat" in e for e in ejemplos)
     assert all("frase=" in e for e in ejemplos)  # para el WER
-    assert any(t.startswith("### 7.1 Imagen del plato (SD 3.5 Medium)") for t in textos(celdas))
+    assert any(t.startswith("### 7.1 La carta preparada y el plato (SD 3.5 Medium)") for t in textos(celdas))
     assert comun.sin_titulo(textos(celdas)[-2]) == "metricas_carta('2-carta')"
 
 

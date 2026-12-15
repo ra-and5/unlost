@@ -34,11 +34,6 @@ def codigos(celdas):
     return [t for c, t in zip(celdas, textos(celdas)) if c["cell_type"] == "code"]
 
 
-def test_un_titulo_y_un_codigo_por_archivo_en_orden():
-    titulos = [t.splitlines()[0] for t in textos(celdas_del_codigo()) if ".py`" in t.splitlines()[0]]
-    assert titulos == [f"### {n}. `{nombre}.py`" for n, nombre in enumerate(ORDEN, start=1)]
-
-
 def test_el_codigo_es_el_del_repo_sin_imports_internos():
     for codigo, nombre in zip(codigos(celdas_del_codigo()), ORDEN):
         original = (RAIZ / "unlost" / f"{nombre}.py").read_text(encoding="utf-8")

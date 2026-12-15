@@ -203,33 +203,59 @@ def a_fondo(raiz: Path) -> list[dict]:
 
 # El cuaderno de entrega, con el formato del de la asignatura
 
-CAPTURA = Path("docs") / "entrega" / "base_clasificador.png"
+INTRO_ENTREGA = """## 6. Comprensión de la petición (Whisper + Qwen2.5)
 
-INTRO_ENTREGA = (
-    "## 6. Comprensión de la petición (Whisper + Qwen2.5)\n"
-    "\n"
-    "Whisper small transcribe la voz. Qwen2.5-1.5B puntúa cada opción (carta, control, donde o ninguna) "
-    "y, si ninguna llega a 0,7, Unlost pregunta. gTTS genera la respuesta hablada. Los ejemplos usan dos "
-    "perfiles: Lucía (celíaca y vegetariana, 15 € por plato) y Tom (alérgico a los frutos secos, 12 £)."
-)
+Es la base de Unlost: oye al viajero, entiende qué pide y le contesta. Sigue los pasos de un asistente de voz de la Unidad 6.
 
-COMO_LLEGAMOS_ENTREGA = (
-    "### Alternativas evaluadas\n"
-    "\n"
-    "{captura}\n"
-    "\n"
-    "- Con cada cambio de funcionalidades volvimos a probar el clasificador, con los criterios y con "
-    "audios a ciegas.\n"
-    "- Sumar la puntuación de cada palabra sesgaba la elección hacia la carta. Al añadir frases ya "
-    "resueltas en la pregunta (*few-shot*), subió a 8 de 9.\n"
-    "- Ejecución completa: {evidencia}"
-)
+| Paso | En Unlost | Por qué así |
+|---|---|---|
+| Voz a texto (ASR) | Whisper `small`, con el idioma del perfil | El `base` del cuaderno de clase transcribió «¿Qué hayan la imagen?». Sin idioma, Whisper lo adivina, y en la primera prueba transcribió en hebreo |
+| Qué pide (NLU) | Qwen2.5-1.5B-Instruct puntúa carta, control, donde o ninguna | No busca palabras exactas, así que entiende formas de pedirlo que no hemos previsto y las erratas de Whisper |
+| Decidir | El código elige la opción si llega a 0,7. Si no, pregunta | Con poca confianza, un asistente pide confirmación en vez de actuar |
+| Contestar (TTS) | gTTS, en el idioma del perfil | Voz natural en muchos idiomas. A cambio, necesita internet y añade latencia |
+| Contexto | El perfil: idioma, dieta, alergias y presupuesto | La misma pregunta tiene una respuesta distinta para cada viajero |
 
-METRICAS_ENTREGA = (
-    "Whisper no falla ninguna palabra (WER 0 %), así que los errores vienen de la comprensión: 8 de 15 en"
-    " la diagonal. Cuando elige carta, donde o ninguna, siempre acierta (precision 1,0). En el control "
-    "baja a 0,5, porque las frases sobre la maleta se clasifican como control."
-)
+**Cómo decide el LLM.** No le dejamos escribir la respuesta. Le hacemos una pregunta cerrada y miramos la probabilidad que da al primer token de cada opción. Una softmax sobre esas cuatro puntuaciones da seguridades que suman 1.
+- La pregunta lleva ocho frases ya resueltas (*few-shot*), dos por opción. No son de la demo ni de la prueba a ciegas, para no darle la respuesta de lo que evaluamos.
+- Hace falta la opción «ninguna», porque el modelo siempre reparte entre las opciones que le damos.
+- La pregunta está en `clasificador.py` (sección 5).
+
+**Los perfiles.** Lucía habla español, es celíaca y vegetariana y tiene 15 € por plato. Tom habla inglés, es alérgico a los frutos secos y tiene 12 £.
+
+Debajo de cada audio sale lo que oye Whisper (con su WER), la seguridad de cada opción, lo que elige, la respuesta en voz y lo que tarda cada paso. Aquí aún no hay foto, así que si Unlost elige una funcionalidad, la pide."""
+
+COMO_LLEGAMOS_ENTREGA = """### Alternativas evaluadas
+
+El clasificador cambió cada vez que cambiaron las funcionalidades. En cada vuelta lo probamos con las frases de los criterios y con cinco audios a ciegas, grabados sin mirar la pregunta. Cada cambio sale de un fallo de la vuelta anterior.
+
+| Fecha | Qué probamos | Criterios | A ciegas | Qué aprendimos |
+|---|---|---|---|---|
+| 03/12 | Tres opciones, con el umbral de 0,5 subido a 0,7 | 8 de 9 | 4 de 5 | Con 0,5, una charla de fútbol salía carta. Con 0,7 pasa a duda, y preguntar es el fallo seguro |
+| 06/12 | Cuatro funcionalidades, sumando la probabilidad de cada token de la opción | 6 de 9 | 1 de 5 | Tiraba hacia la carta. Pensamos que castigaba a las opciones con más tokens |
+| 06/12 | Solo el primer token | 7 de 9 | 2 de 5 | La hipótesis era falsa: las seguridades salieron casi iguales (0,604 frente a 0,608). Nos quedamos con esta por ser una sola pasada del modelo |
+| 06/12 | Frases resueltas en la pregunta (*few-shot*) | 8 de 9 | 3 de 5 | Marcan las fronteras que fallaban, como «¿dónde puedo cenar?» (ninguna) frente a «¿cuál no lleva lactosa?» (carta) |
+| 12/12 | Sin la cinta, tres funcionalidades | 7 de 10 | 1 de 5 | Las frases de maletas se van al control con mucha seguridad. No retocamos la pregunta para aprobar |
+
+Antes del 12/12 había otras funcionalidades, así que se comparan las vueltas, no las cifras. La última fila es la de este cuaderno: 7 de 10 y 1 de 5 son los 8 de 15 de la matriz de abajo.
+
+Descartamos sin llegar a Colab:
+- **Pedirle al LLM un JSON con su seguridad.** Se la inventa y no siempre da un JSON válido.
+- **Un clasificador *zero-shot* con NLI.** Sería otro modelo en la T4 para lo mismo.
+- **Palabras clave.** No entienden otras formas de pedirlo ni las erratas de Whisper.
+
+Todas las pruebas de esta parte, ejecutadas: {evidencia}"""
+
+METRICAS_ENTREGA = """**Whisper** no falla ninguna palabra (WER 0 %). Todos los errores son de entender, no de oír.
+
+**Clasificador.** Cuando elige carta, donde o ninguna, acierta siempre (precision 1,0). Lo débil es «ninguna»: de 6 audios que piden algo que Unlost no hace, 1 acierta, 2 preguntan y 3 se van al control. Los tres hablan de maletas («¿Ya sale mi maleta?», «Mira mi maleta» y «Do I have everything in my suitcase?»). Al quitar la cinta, el modelo de 1,5B junta maleta con control, y con tanta seguridad (de 0,77 a 0,99) que el umbral no lo frena. No añadimos frases de maletas a la pregunta: sería ajustar el modelo a lo que evaluamos. Y el fallo no hace daño, porque sin foto el control solo pide mirar la bandeja.
+
+**Latencia.** Con los modelos cargados, oír tarda menos de 1 s y entender 0,4 s. Lo que más pesa es hablar, porque gTTS va por internet. La primera petición tarda más (29 s en oír y 68 s en entender), porque descarga y carga Whisper y Qwen.
+
+### Límites
+
+- **Se equivoca con seguridad.** Un LLM de 1,5B puede fallar muy seguro, como con las maletas, y el umbral no lo frena. Queda en `registro.jsonl` con su seguridad.
+- **Duda con frases muy cortas.** «Where am I?» dio donde con 0,63, y Unlost preguntó en vez de actuar.
+- **No probamos un clasificador mayor.** En la carta, pasar de 1,5B a 3B y 7B no arregló nada (sección 7). Y la T4 tiene que dejar sitio a Qwen3-VL y a SD 3.5."""
 
 
 def medir(raiz: Path) -> str:
@@ -247,8 +273,7 @@ def entrega(raiz: Path) -> list[dict]:
         celdas.append(celda_codigo(llamada_ver_ejemplo(audio, ejemplo["perfil"], ejemplo["esperado"], frase=ejemplo["frase"]),
                                    titulo=f"{NOMBRES[ejemplo['perfil']]}: «{ejemplo['frase']}»"))
     celdas.append(celda_codigo(medir(raiz), titulo="Los otros diez audios (criterios y a ciegas), en una tabla"))
-    celdas.append(celda_markdown(COMO_LLEGAMOS_ENTREGA.format(
-        captura=imagen(raiz / CAPTURA, "Aciertos del clasificador en cada vuelta"), evidencia=enlace_evidencia(CARPETA))))
+    celdas.append(celda_markdown(COMO_LLEGAMOS_ENTREGA.format(evidencia=enlace_evidencia(CARPETA))))
     celdas.append(celda_markdown("### Métricas"))
     celdas.append(celda_codigo(f"metricas_base({CARPETA!r})", titulo="WER, matriz de confusión y precision/recall"))
     celdas.append(celda_markdown(METRICAS_ENTREGA))

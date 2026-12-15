@@ -126,31 +126,55 @@ def a_fondo(raiz: Path) -> list[dict]:
 
 CAPTURA = Path("docs") / "entrega" / "donde_video_mitad1.jpg"
 
-INTRO_ENTREGA = (
-    "## 8. Localización (GeoCLIP)\n"
-    "\n"
-    "GeoCLIP devuelve los 3 puntos más probables de la foto. Si alguno cae a más de 25 km del primero, "
-    "Unlost duda y pide otra foto. Si no, Nominatim traduce el punto a ciudad y barrio. Con un vídeo, "
-    "analiza un fotograma por segundo."
-)
+INTRO_ENTREGA = """## 8. Localización (GeoCLIP)
 
-COMO_LLEGAMOS_ENTREGA = (
-    "### Alternativas evaluadas\n"
-    "\n"
-    "{captura}\n"
-    "\n"
-    "- La probabilidad de GeoCLIP no sirve para decidir cuándo dudar (es muy baja, de 0,006 a 0,038), así"
-    " que la duda se basa en la distancia entre sus 3 puntos.\n"
-    "- Las fotos famosas pueden estar en su entrenamiento, así que probamos también fotos y un vídeo "
-    "nuestros. En la primera mitad del vídeo, ningún fotograma cae en Alicante.\n"
-    "- Ejecución completa: {evidencia}"
-)
+El viajero hace una foto de lo que tiene delante y pregunta dónde está, sin GPS.
 
-METRICAS_ENTREGA = (
-    "Acierta en 3 de 6: el Panteón (0,6 km), Callao (0,2 km) y el castillo (1,0 km). En los dos vídeos "
-    "duda. En Brașov falla sin dudar, a 1.256 km. Cuando da una ubicación, acierta 3 de 4. No hay matriz "
-    "de confusión porque no hay clases, sino distancias."
-)
+Usamos GeoCLIP porque está hecho para esto. Es un codificador de imagen basado en CLIP, entrenado con millones de fotos con su posición. Compara la foto con una galería de 100.000 puntos del mundo. No lee texto ni usa una lista de sitios, así que vale para cualquier ciudad.
+
+1. GeoCLIP da los 3 puntos más probables.
+2. Si alguno cae a más de 25 km del primero, Unlost duda y pide una foto de algo reconocible.
+3. Si no, Nominatim (OpenStreetMap) da la ciudad y el barrio en el idioma del perfil, y el mapa enseña los 3 puntos.
+
+**Con vídeo.** Saca un fotograma por segundo, como mucho 10, repartidos por el vídeo, y GeoCLIP sitúa cada uno. El centro es el punto con más fotogramas a 25 km o menos. Si coinciden más de la mitad, dice esa zona; si no, duda. El mapa enseña un punto por fotograma.
+
+**Por qué el vídeo va aquí.** Es donde aporta algo: varios ángulos del mismo sitio. En la carta, Qwen3-VL tarda minutos por foto. En el control serían tres modelos por fotograma, con las manos tapando la bandeja.
+
+Las coordenadas reales solo las usa este cuaderno, para medir el error en km. Unlost no las conoce. Callao, Brașov y el castillo de Alicante son fotos y vídeo nuestros."""
+
+COMO_LLEGAMOS_ENTREGA = """### Alternativas evaluadas
+
+| Decisión | Qué probamos o descartamos | Por qué |
+|---|---|---|
+| Cuándo dudar | La probabilidad que da GeoCLIP | Sale entre 0,006 y 0,038, porque la reparte entre 100.000 puntos, y no separa los aciertos de los fallos. La duda sale de la distancia entre los 3 puntos |
+| El umbral | 10, 25 y 50 km | Con 10 km dudaría dentro de una misma ciudad, y con 50 km juntaría Madrid y Alcalá. 25 km es un área metropolitana |
+| Qué nombre decir | El monumento más cercano, o preguntárselo a Qwen | GeoCLIP se equivoca en uno o dos km, así que nombrar el monumento sonaría preciso y sería falso, y Qwen se lo inventaría. Unlost dice el barrio |
+| Qué fotos usar | Solo fotos famosas de Wikimedia Commons | Pueden estar en el entrenamiento de GeoCLIP, y acertarlas puede ser memoria. Por eso añadimos fotos y un vídeo nuestros, que no están en internet |
+| El mapa | Folium, matplotlib o un PNG con staticmap | Folium puede salir en blanco en el cuaderno descargado y matplotlib sin fondo no se entiende. staticmap pinta los puntos sobre OpenStreetMap en un PNG |
+| Un país sin ciudad | Decir solo «Estás aquí» | La foto de la Fontana di Trevi cayó dentro del Vaticano, que no tiene ciudad, y Unlost no decía dónde. Ahora dice el país |
+
+**El vídeo.** Con el giro entero del castillo (15 s) coincidían 5 de 10 fotogramas, justo la mitad, y dudaba. Lo partimos en dos para ver qué aporta cada mitad. En la primera, con pinos y cielo, ningún fotograma cae en Alicante.
+
+{captura}
+
+En la segunda, con la ciudad y el mar, caen 3 de 8. Grabamos otros tres vídeos en el centro de Alicante (la Explanada, un monumento y uno de noche). Los tres dudaron, porque un paseo con palmeras se parece a todo el Mediterráneo. GeoCLIP acierta cuando la imagen tiene algo propio del sitio, y el vídeo no lo arregla si ningún fotograma lo tiene.
+
+Todas las pruebas de esta parte, ejecutadas: {evidencia}"""
+
+METRICAS_ENTREGA = """**Resultado.** Acierta 3 de 6: el Panteón (0,6 km), Callao (0,2 km) y la foto del castillo (1,0 km). Duda en los dos vídeos y falla en Brașov, a 1.256 km. Cuando da una ubicación, acierta 3 de 4. Aquí no hay clases sino distancias, así que en vez de una matriz de confusión medimos el error en km y si acierta, duda o falla.
+
+**Por qué estos 6.** Son los casos que enseñan algo distinto: una foto famosa (el Panteón), tres nuestras (Callao, Brașov y el castillo) y las dos mitades del vídeo. En `evidencias/3-donde.ipynb` hay más fotos famosas, que también aciertan: Trevi (2,2 km) y Vicolo del Cedro (0,3 km).
+
+**Brașov es el caso que más enseña.** Los 3 puntos cayeron juntos en Lecco (Italia), así que Unlost no dudó. La regla de los 25 km no puede cazar un modelo que se equivoca con seguridad.
+
+**Latencia.** Con GeoCLIP cargado, una foto tarda entre 1 y 6 s y un vídeo unos 8 s.
+
+### Límites
+
+- **Acierta la zona, no la calle.** Por eso dice el barrio.
+- **Un sitio sin nada propio** (una calle cualquiera, un paseo con palmeras) puede irse a otra ciudad parecida.
+- **Un error seguro no se detecta**, como en Brașov.
+- **Necesita internet** para el nombre del sitio (Nominatim) y para el mapa."""
 
 
 def entrega(raiz: Path) -> list[dict]:

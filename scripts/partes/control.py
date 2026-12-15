@@ -109,32 +109,42 @@ def a_fondo(raiz: Path) -> list[dict]:
 
 # El cuaderno de entrega, con el formato del de la asignatura
 
-CAPTURA = Path("docs") / "entrega" / "control_sin_llaves.jpg"
+INTRO_ENTREGA = """## 9. Control de seguridad (OWLv2 + CLIP + DINOv2)
 
-INTRO_ENTREGA = (
-    "## 9. Control de seguridad (OWLv2 + CLIP + DINOv2)\n"
-    "\n"
-    "OWLv2 localiza los objetos, CLIP les pone nombre y DINOv2 compara cada uno antes y después del "
-    "escáner: verde a partir de 0,45, rojo por debajo de 0,35 y gris entre ambos."
-)
+En el control del aeropuerto dejas tus cosas en una bandeja y las recoges con prisa al otro lado del escáner. Unlost mira la bandeja al dejarla y al recogerla, y avisa de lo que falta.
 
-COMO_LLEGAMOS_ENTREGA = (
-    "### Alternativas evaluadas\n"
-    "\n"
-    "{captura}\n"
-    "\n"
-    "- El YOLO de clase no reconoce llaves ni carteras. OWLv2 las busca por su nombre, pero llamó "
-    "«headphones» al cinturón, así que el nombre lo asigna CLIP.\n"
-    "- Para comparar el antes y el después, DINOv2 separa mejor que CLIP (0,81 frente a 0,75). Arriba, la"
-    " bandeja sin las llaves.\n"
-    "- Ejecución completa: {evidencia}"
-)
+1. **OWLv2 localiza los objetos.** Es un detector de vocabulario abierto: busca por nombre en inglés («a wallet», «keys», «a belt»…). No depende de las clases con las que se entrenó, como el YOLO de clase.
+2. **CLIP pone el nombre** a cada recorte, comparándolo con frases como «a photo of a leather wallet».
+3. **DINOv2 compara.** Saca un vector de cada recorte y empareja cada objeto de antes con el más parecido de después, sin repetir. Verde si el parecido llega a 0,45, rojo si baja de 0,35 y gris en medio.
 
-METRICAS_ENTREGA = (
-    "Los 16 objetos (OWLv2 detecta el mando dos veces) salen con el color esperado: precision y recall "
-    "del rojo, 1,0. Con todo en la bandeja, las llaves y los dos mandos superan el umbral por poco (0,53,"
-    " 0,53 y 0,51)."
-)
+La foto marcada es la de antes, para que lo que falta se vea en rojo. Para buscar otro objeto basta con añadir su nombre a la lista, sin entrenar nada.
+
+Los ejemplos van por parejas. La primera, sin las llaves, para ver que avisa. La segunda, con todo, para ver que no da falsas alarmas."""
+
+COMO_LLEGAMOS_ENTREGA = """### Alternativas evaluadas
+
+| Pieza | Qué probamos | Qué pasó | Qué decidimos |
+|---|---|---|---|
+| Detectar | El YOLO de clase | Sus clases no tienen cartera, llaves ni cargador | OWLv2, que busca por nombre. En la S2 el profesor nos dijo que un detector específico para el caso era otra cosa |
+| Nombrar | El nombre que da OWLv2 | Llamó «headphones» al cinturón | OWLv2 solo dice dónde hay algo. El nombre lo elige CLIP, el modelo de clase que relaciona imagen y texto |
+| Comparar | La puntuación de OWLv2 en cada foto | Daba casi 1 a las llaves también cuando no estaban | Comparar los recortes con vectores de imagen |
+| Comparar | CLIP frente a DINOv2 | DINOv2 separa mejor lo que está de lo que falta (0,81 frente a 0,75) | DINOv2, que aprende solo de imágenes y sus vectores recogen la apariencia. CLIP está entrenado para emparejar imagen y texto |
+| Umbrales | Medirlos con nuestra bandeja | Lo que estaba dio 0,46 como mínimo y lo que faltaba, 0 | Verde desde 0,45 y rojo bajo 0,35. En medio, gris, para no dar por perdido lo dudoso |
+
+**Un objeto en varias cajas.** El llavero salió como llaves y como dos trozos del mando, y OWLv2 no corta igual las dos fotos. Por eso, si un trozo rojo está metido más de un 30 % en un objeto verde, pasa a gris. Así Unlost dice «Comprueba el mando del coche» en vez de «Lo tienes todo», nunca al revés.
+
+Todas las pruebas de esta parte, ejecutadas: {evidencia}"""
+
+METRICAS_ENTREGA = """**Resultado.** Los 16 objetos de las dos fotos de después salen con el color esperado (OWLv2 detecta el mando dos veces). Precision y recall del rojo valen 1,0. Ojo: con todo en la bandeja, las llaves y los dos trozos del mando pasan justos (0,53, 0,53 y 0,51), cerca del umbral de 0,45.
+
+**Latencia.** Con los tres modelos cargados, revisar la bandeja tarda alrededor de 1 s.
+
+### Límites
+
+- **Umbrales de una sola bandeja.** Salen de 16 objetos. Con otra luz u otra bandeja habría que volver a medirlos.
+- **Lo que OWLv2 no ve antes no se comprueba después.** Un portátil se descarta porque ocupa más de un cuarto de la foto, como la bandeja.
+- **Dos objetos iguales.** Si falta uno, se dice, pero el rojo puede salir en el otro.
+- **Un objeto en varias cajas** se dice una vez por voz, pero en la foto salen todas."""
 
 
 def entrega(raiz: Path) -> list[dict]:
@@ -146,8 +156,7 @@ def entrega(raiz: Path) -> list[dict]:
                 llamada_ver_ejemplo(ejemplo["audio"], ejemplo["perfil"], "control", ejemplo["imagen"], bandeja_nueva=antes,
                                     sitio=ejemplo["momento"], faltan=ejemplo.get("faltan")),
                 titulo=ejemplo["momento"]))
-    celdas.append(celda_markdown(COMO_LLEGAMOS_ENTREGA.format(
-        captura=imagen(raiz / CAPTURA, "La bandeja sin las llaves, marcada"), evidencia=enlace_evidencia(CARPETA))))
+    celdas.append(celda_markdown(COMO_LLEGAMOS_ENTREGA.format(evidencia=enlace_evidencia(CARPETA))))
     celdas.append(celda_markdown("### Métricas"))
     celdas.append(celda_codigo(f"metricas_control({CARPETA!r})", titulo="Matriz por objeto y precision/recall del rojo"))
     celdas.append(celda_markdown(METRICAS_ENTREGA))
