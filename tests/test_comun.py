@@ -330,7 +330,7 @@ def test_ver_ejemplo_compara_los_colores_y_dice_los_km(tmp_path, monkeypatch, ca
 
     salida = capsys.readouterr().out
     assert "✗ 1. Carciofi: se esperaba verde, sale Carciofi, gris" in salida
-    assert "cae a 2.2 km del sitio real" in salida
+    assert "cae a 2,2 km del sitio real" in salida
 
 
 def test_ver_ejemplo_enseña_el_video_de_entrada(tmp_path, monkeypatch):

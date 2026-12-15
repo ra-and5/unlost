@@ -25,7 +25,7 @@ PRINCIPALES = ["ejemplos/3-donde/donde_panteon.jpg", "ejemplos/3-donde/donde_mia
 
 PROBLEMAS = (
     "#### Problemas y cómo los resolvimos\n\n"
-    "1. **La probabilidad de GeoCLIP no sirve para dudar.** Sale siempre entre 0,006 y 0,012, porque la "
+    "1. **La probabilidad de GeoCLIP no sirve para dudar.** Sale muy baja, de 0,006 a 0,038, porque la "
     "reparte entre 100.000 puntos. Por eso la duda sale de la distancia entre sus 3 puntos.\n"
     "2. **Las fotos famosas pueden estar en su entrenamiento.** Acertarlas puede ser memoria, así que "
     "junto al Panteón van fotos y un vídeo nuestros, que no están en internet.\n"
@@ -139,7 +139,7 @@ COMO_LLEGAMOS_ENTREGA = (
     "\n"
     "{captura}\n"
     "\n"
-    "- La probabilidad de GeoCLIP no sirve para dudar (siempre entre 0,006 y 0,012). La duda sale de la "
+    "- La probabilidad de GeoCLIP no sirve para dudar (muy baja, de 0,006 a 0,038). La duda sale de la "
     "distancia entre sus 3 puntos.\n"
     "- Las fotos famosas pueden estar en su entrenamiento, así que probamos fotos y un vídeo nuestros. En"
     " la primera mitad del vídeo ningún fotograma cae en Alicante.\n"
