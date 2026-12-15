@@ -11,7 +11,7 @@ El cuaderno de entrega de `cuaderno-final` cuenta todo, pero es largo (unas 5.00
 - **«Cómo llegamos» con una sola foto** y 2-3 viñetas, y el enlace a su cuaderno de `evidencias/`, donde está todo lo que probamos ya ejecutado.
 - **Una celda corta de métricas por parte** con las de clase (el WER de Whisper, la matriz de confusión y precision/recall) y una línea que la lee. Lo que no se puede medir con los ejemplos que hay no sale.
 - **Las imágenes dentro del markdown, en base64** (`data:image/jpeg;base64,…`), como el profesor, en vez de adjuntos.
-- **Entre 600 y 1.200 palabras de markdown en total**, con frases cortas y las palabras de clase (pipeline, flujo, entrada, salida).
+- **Entre 600 y 1.400 palabras de markdown en total**, con frases cortas y las palabras de clase (pipeline, flujo, entrada, salida).
 - Menos ejemplos: los que cuentan algo nuevo. El resto está ejecutado en `evidencias/`.
 - Fuera «En resumen» y «Para profundizar». Cada parte enlaza su evidencia, y la T4 y cómo trabajamos quedan en `docs/guia.md` y el README.
 

@@ -10,7 +10,7 @@
 - [x] 1.1 `imagen()` en base64 en `comun.py`, fuera los adjuntos, con su test.
 - [x] 1.2 La portada nueva en `general.py`, sin índice, resumen ni «Para profundizar».
 - [x] 1.3 Preparación y código con el formato del profesor (sin markdown por archivo).
-- [x] 1.4 El test de 600-1.200 palabras.
+- [x] 1.4 El test de 600-1.400 palabras.
 
 ## 2. Las partes
 
