@@ -19,11 +19,11 @@ La portada del cuaderno de entrega SHALL llevar el título, 2-3 líneas de qué 
 - **THEN** hay una viñeta «Entrada» y una «Salida», y cómo llegamos aquí va en una viñeta por cambio
 
 ### Requirement: Una historia por parte
-Cada parte del cuaderno de entrega SHALL empezar con `## <emoji> <Modelo> – <qué hace>` y 1-2 frases, seguir con sus ejemplos (código plegado con `#@title` y `cellView: form`, y su salida), después «Cómo llegamos» con una sola foto en base64, 2-3 viñetas y el enlace a su cuaderno de `evidencias/`, y terminar con sus métricas. El exportador MUST NOT tocar `evidencias/`.
+Cada parte del cuaderno de entrega SHALL empezar con `## <n>. <Qué hace> (<Modelo>)`, sin emojis, y 1-2 frases, seguir con sus ejemplos (código plegado con `#@title` y `cellView: form`, y su salida), después «Alternativas evaluadas» con una sola foto en base64, 2-3 viñetas y el enlace a su cuaderno de `evidencias/`, y terminar con sus métricas. El exportador MUST NOT tocar `evidencias/`.
 
 #### Scenario: Una parte de la entrega
 - **WHEN** se genera el cuaderno de entrega
-- **THEN** cada parte empieza con un título `## <emoji> <Modelo> – <qué hace>` y termina con una celda de métricas
+- **THEN** cada parte empieza con un título `## <n>. <Qué hace> (<Modelo>)` y termina con una celda de métricas
 
 #### Scenario: Lo repetido
 - **WHEN** se genera el cuaderno de entrega
@@ -31,11 +31,11 @@ Cada parte del cuaderno de entrega SHALL empezar con `## <emoji> <Modelo> – <q
 
 #### Scenario: El orden de una parte
 - **WHEN** se lee una parte del cuaderno de entrega
-- **THEN** va el título con su modelo, los ejemplos, «Cómo llegamos» y las métricas, en ese orden
+- **THEN** va el título con su modelo, los ejemplos, «Alternativas evaluadas» y las métricas, en ese orden
 
-#### Scenario: Cómo llegamos
+#### Scenario: Alternativas evaluadas
 - **WHEN** se genera el cuaderno de entrega
-- **THEN** cada «Cómo llegamos» tiene una imagen `data:image/…;base64`, como mucho 3 viñetas y un enlace a `evidencias/<n>-<parte>.ipynb`
+- **THEN** cada «Alternativas evaluadas» tiene una imagen `data:image/…;base64`, como mucho 3 viñetas y un enlace a `evidencias/<n>-<parte>.ipynb`
 
 #### Scenario: El código plegado
 - **WHEN** se abre el cuaderno de entrega en Colab
