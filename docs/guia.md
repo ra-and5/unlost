@@ -634,6 +634,10 @@ Las que siguen abiertas. Lo que conteste se apunta en el diario el mismo día.
 
 ## 7. Cómo seguir
 
+### Lo que falta (15/12)
+
+Todo está en la rama `cuaderno-completo` (commit `2d5faf2`, subida a GitHub). Falta abrir su PR y unirla a `main`, rehacer el zip de la entrega con el `unlost.ipynb` injertado y estudiar el guion de la §5.
+
 ### Cómo es el cuaderno de entrega
 
 Tiene la forma del cuaderno de la asignatura (`Practica_HCI.ipynb`), porque el profesor corrige con él. Su segunda celda, «Mapa del cuaderno», dice qué hace cada sección, qué celdas de código tiene y de qué archivo sale. Cada parte empieza con `## N. Qué hace (Modelo)` y lleva sus ejemplos plegados, «Alternativas evaluadas» con sus cifras en tablas, sus métricas y sus «Límites». Las imágenes van en base64 dentro del texto, porque Colab pierde los adjuntos. Lo monta `scripts/exportar_notebook.py` con las piezas de `scripts/partes/`, y un test comprueba esa forma. Nada sin dato: lo que no se midió no sale.
