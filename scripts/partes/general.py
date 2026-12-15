@@ -1,20 +1,21 @@
 """Lo del cuaderno de entrega que no es de ninguna parte: la portada, con el
-formato del cuaderno de la asignatura (título, unas líneas, el pipeline, la
-entrada y la salida, y la historia)."""
+formato del cuaderno de la asignatura (título, unas líneas, la entrada y la
+salida), y tres bloques antes de la preparación: cómo llegamos aquí, la
+arquitectura final y cómo está hecho."""
 
 from pathlib import Path
 
-from partes.comun import imagen
+from partes.comun import REPO, enlace_evidencia, imagen
 
-DIAGRAMA = Path("docs") / "entrega" / "diagrama.jpg"
+ARQUITECTURA = Path("docs") / "entrega" / "arquitectura.jpg"
+FLUJO = Path("docs") / "entrega" / "openspec.jpg"
 
 PORTADA = (
     "# 🧳 Unlost · never lost in translation\n"
     "\n"
     "Unlost es un asistente de viaje para unas gafas de realidad aumentada. El viajero habla, las gafas "
-    "miran y Unlost contesta en voz, según su perfil. Hace tres cosas: lee una carta, dice dónde estás y "
-    "revisa la bandeja del control. Los modelos oyen y miran, y el código decide. Si no está seguro, "
-    "pregunta.\n"
+    "miran y Unlost contesta en voz, según su perfil. Lee la carta, dice dónde estás y revisa la bandeja "
+    "del control.\n"
     "\n"
     "- **Entrada:** audio + foto o vídeo + el perfil del viajero (idioma, alergias, dieta y presupuesto).\n"
     "- **Salida:** la imagen marcada, la respuesta por voz y una línea en `registro.jsonl` con el porqué."
@@ -23,16 +24,55 @@ PORTADA = (
 HISTORIA = (
     "## 🧭 Cómo llegamos aquí\n"
     "\n"
-    "- **26/11.** Propuesta: la carta, los paneles de la estación y ¿me están timando? Salen los dos "
-    "últimos: otra vez leer texto.\n"
-    "- **04/12.** Cuatro funcionalidades: la carta, la maleta en la cinta, haz la maleta y el álbum del "
-    "viaje.\n"
-    "- **08/12.** El álbum pasa a ¿dónde estoy? y haz la maleta, al control de seguridad.\n"
-    "- **10/12.** Tras el seguimiento S3, sale la cinta y el vídeo pasa a ¿dónde estoy?\n"
-    "- **12-14/12.** La carta dibuja el plato elegido, y cada parte se prueba en Colab."
+    "Lo que dijo el profesor en cada seguimiento y lo que cambió.\n"
+    "\n"
+    "- **S1 · 26/11.** Propusimos la carta, los paneles de la estación y ¿me están timando? Le gustó la "
+    "carta. Los paneles se quedaron como un caso de la carta.\n"
+    "- **S2 · 03/12.** La base oye y entiende. Tras probarla con jerga, el umbral sube de 0,5 a 0,7.\n"
+    "- **S2.** El timo se parecía demasiado a la carta, otra vez leer precios. Salió.\n"
+    "- **S2.** Nos pidió código más simple: la carta pasó de 1.062 a 745 líneas.\n"
+    "- **08/12.** El álbum pasa a ¿dónde estoy?: le faltaba un modelo de IA, y GeoCLIP lo es.\n"
+    "- **S3 · 10/12.** Prefería tres funcionalidades muy distintas antes que cuatro regulares. Sale la "
+    "cinta, que repetía los modelos del control.\n"
+    "- **S3.** A la carta le faltaba un modelo pequeño extra. SD 3.5 dibuja el plato que elige el viajero.\n"
+    "- **10/12.** En la S2 nos dijo que el vídeo da más nota. Va en ¿dónde estoy?, la única parte donde "
+    "aporta: varios ángulos del mismo sitio."
 )
+
+TEXTO_ARQUITECTURA = (
+    "Whisper pasa la voz a texto y Qwen2.5 elige la parte. Si no llega a 0,7, Unlost pregunta. Cada parte "
+    "mira con sus modelos y el código decide con el perfil. La respuesta sale en voz y en la imagen marcada."
+)
+
+PARTES = [("🎙️ La base", "1-base"), ("🍝 La carta", "2-carta"), ("🗺️ ¿Dónde estoy?", "3-donde"),
+          ("🛂 El control", "4-control")]
+
+
+def arquitectura(raiz: Path) -> str:
+    return "## 🏗️ La arquitectura final\n\n" + imagen(raiz / ARQUITECTURA, "La arquitectura de Unlost") + \
+        "\n\n" + TEXTO_ARQUITECTURA
+
+
+def como_esta_hecho(raiz: Path) -> str:
+    cuadernos = "\n".join(f"- {nombre}: {enlace_evidencia(cuaderno)}" for nombre, cuaderno in PARTES)
+    archivos = len(list((raiz / "unlost").glob("[!_]*.py")))
+    return (
+        "## 🛠️ Cómo está hecho\n"
+        "\n"
+        "Cada parte se probó en Colab con su cuaderno, ejecutado y guardado en `evidencias/`:\n"
+        "\n"
+        f"{cuadernos}\n"
+        "\n"
+        f"El código está en [GitHub]({REPO}): {archivos} archivos `.py` en `unlost/`, cada uno con sus tests. "
+        "Este cuaderno no se escribe a mano. Lo genera `scripts/exportar_notebook.py` con esos archivos.\n"
+        "\n"
+        "Trabajamos con OpenSpec. Cada cambio tiene su propuesta, sus specs y sus tareas. Cada tarea lleva su "
+        "test y su commit. Lo probado y lo descartado está en `docs/decisiones.md`.\n"
+        "\n"
+        + imagen(raiz / FLUJO, "Cómo trabajamos con OpenSpec")
+    )
 
 
 def portada(raiz: Path) -> list[str]:
-    """Los textos de la portada: el título con la entrada y la salida, el pipeline y la historia."""
-    return [PORTADA, imagen(raiz / DIAGRAMA, "El pipeline de Unlost"), HISTORIA]
+    """Los textos de antes de la preparación: la portada, cómo llegamos, la arquitectura y cómo está hecho."""
+    return [PORTADA, HISTORIA, arquitectura(raiz), como_esta_hecho(raiz)]

@@ -42,17 +42,33 @@ def test_es_un_notebook_valido_con_gpu(tmp_path):
 
 def test_las_partes_van_en_orden_y_sin_anexos(tmp_path):
     notebook = leer_notebook(tmp_path)
-    assert ids(notebook) == ["portada", "pipeline", "historia", "preparacion", "codigo", "base", "carta", "donde",
-                             "control"]
+    assert ids(notebook) == ["portada", "historia", "arquitectura", "hecho", "preparacion", "codigo", "base", "carta",
+                             "donde", "control"]
     assert not any("Anexo" in t for t in textos(notebook))
 
 
 def test_la_portada_es_como_la_del_cuaderno_de_la_asignatura(tmp_path):
-    portada, pipeline, historia = textos(leer_notebook(tmp_path))[:3]
+    portada, historia, arquitectura, hecho = textos(leer_notebook(tmp_path))[:4]
     assert portada.startswith("# ")
     assert "- **Entrada:**" in portada and "- **Salida:**" in portada
-    assert pipeline.startswith("![El pipeline de Unlost](data:image/jpeg;base64,")
-    assert len([l for l in historia.splitlines() if l.startswith("- **")]) in (4, 5)
+    assert historia.startswith("## 🧭 Cómo llegamos aquí")
+    assert len([l for l in historia.splitlines() if l.startswith("- **")]) == 8
+    assert "![La arquitectura de Unlost](data:image/jpeg;base64," in arquitectura
+    assert "![Cómo trabajamos con OpenSpec](data:image/jpeg;base64," in hecho
+
+
+def test_las_frases_del_profesor_van_sin_comillas(tmp_path):
+    # No son literales: se cuentan, no se citan.
+    historia = textos(leer_notebook(tmp_path))[1]
+    assert "«" not in historia and "»" not in historia
+
+
+def test_como_esta_hecho_enlaza_los_cuatro_cuadernos_de_evidencias(tmp_path):
+    hecho = textos(leer_notebook(tmp_path))[3]
+    for numero, pieza in enumerate(PIEZAS, start=1):
+        assert comun.enlace_evidencia(f"{numero}-{pieza.ANCLA}") in hecho
+    assert f"[GitHub]({comun.REPO})" in hecho
+    assert f"{len(ORDEN)} archivos `.py`" in hecho
 
 
 def test_ninguna_celda_lleva_adjuntos(tmp_path):
@@ -62,14 +78,14 @@ def test_ninguna_celda_lleva_adjuntos(tmp_path):
     assert "attachment:" not in "\n".join(textos(notebook))
 
 
-def test_el_texto_tiene_entre_600_y_950_palabras(tmp_path):
+def test_el_texto_tiene_entre_600_y_1200_palabras(tmp_path):
     palabras = 0
     for celda in leer_notebook(tmp_path)["cells"]:
         if celda["cell_type"] == "markdown":
             texto = re.sub(r"!\[[^\]]*\]\([^)]+\)", "", "".join(celda["source"]))
             texto = re.sub(r"\]\([^)]+\)", "]", texto)
             palabras += len([p for p in texto.split() if re.search(r"\w", p)])
-    assert 600 <= palabras <= 950, palabras
+    assert 600 <= palabras <= 1200, palabras
 
 def test_ningun_id_se_repite(tmp_path):
     todos = ids(leer_notebook(tmp_path))
