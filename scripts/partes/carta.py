@@ -266,24 +266,27 @@ CAPTURA = ENTREGA / "0712_rione13_ocr.jpg"
 INTRO_ENTREGA = (
     "## 7. Lectura de la carta (Qwen3-VL)\n"
     "\n"
-    "Qwen3-VL-4B copia cada plato de la foto en JSON: nombre, precio y alérgenos. El código pone el color"
-    " con el Reglamento (UE) 1169/2011 y el perfil: 🟢 se puede, 🟡 se pasa del presupuesto, 🔴 no se puede "
-    "y ⚪ la carta no lo dice. Los Bucatini salen rojos para Lucía y verdes para Tom."
+    "Qwen3-VL-4B transcribe cada plato de la foto a JSON: nombre, precio y alérgenos. Después, el código "
+    "le asigna un color según el Reglamento (UE) 1169/2011 y el perfil: 🟢 se puede pedir, 🟡 supera el "
+    "presupuesto, 🔴 no se puede pedir y ⚪ la carta no da información suficiente. Por ejemplo, los "
+    "Bucatini salen en rojo para Lucía y en verde para Tom."
 )
 
 PLATO_ENTREGA = (
     "### 7.1 Imagen del plato (SD 3.5 Medium)\n"
     "\n"
-    "Después de su carta, si el viajero dice el número de un plato verde, SD 3.5 lo dibuja. Es orientativo: no cambia ningún "
-    "color. Necesita el secreto `HF_TOKEN`. En «El 1» la barra más alta es control, pero con 0,49 no "
-    "llega al umbral de 0,7: como hay un plato pendiente y oye un número, Unlost lo dibuja."
+    "Después de leer la carta, si el viajero dice el número de un plato verde, SD 3.5 lo dibuja. La "
+    "imagen es solo orientativa y no cambia ningún color. Necesita el secreto `HF_TOKEN`. En «El 1», la "
+    "opción más alta es control, pero con 0,49 no llega al umbral de 0,7; como hay un plato pendiente y "
+    "se oye un número, Unlost lo dibuja."
 )
 
 REALES_ENTREGA = (
     "### 7.2 Cartas reales de Roma\n"
     "\n"
-    "Da Enzo no pone alérgenos: todo sale gris, con la pregunta para el camarero. Rione 13 tiene 56 "
-    "platos. El cartel del metro no es una carta."
+    "Da Enzo no indica alérgenos, así que todo sale en gris con la pregunta para el camarero. Rione 13 es"
+    " una carta grande, con 56 platos. El cartel del metro sirve para comprobar que Unlost reconoce "
+    "cuando una foto no es una carta."
 )
 
 COMO_LLEGAMOS_ENTREGA = (
@@ -291,17 +294,17 @@ COMO_LLEGAMOS_ENTREGA = (
     "\n"
     "{captura}\n"
     "\n"
-    "- EasyOCR con un LLM de 1,5B encontraba «contiene glutine», pero no sabía qué significaba. Con 3B y "
-    "7B, como mucho 3 de 7 platos bien.\n"
-    "- Con cartas reales el OCR mezclaba columnas e inventaba precios (arriba, Rione 13). Desde el 09/12 "
-    "la lee Qwen3-VL, que ve la página entera.\n"
-    "- Todo, ejecutado: {evidencia}"
+    "- Con EasyOCR y un LLM de 1,5B se encontraba «contiene glutine», pero el modelo no entendía qué "
+    "significaba. Con 3B y 7B, como mucho acertaba 3 de 7 platos.\n"
+    "- Con cartas reales, el OCR mezclaba columnas e inventaba precios (arriba, Rione 13). Desde el "
+    "09/12, la carta la lee Qwen3-VL, que ve la página entera.\n"
+    "- Ejecución completa: {evidencia}"
 )
 
 METRICAS_ENTREGA = (
-    "Whisper solo falla «El 1», que escribe «El Uno» (WER 6,7 %). Todo lo verde se puede pedir (precision"
-    " 1,0), pero 2 de 5 verdes salen grises (recall 0,6): Qwen3-VL no lee el «(9)» de los Carciofi. El "
-    "error es un gris, nunca un verde."
+    "Whisper solo falla en «El 1», que transcribe como «El Uno» (WER 6,7 %). Todo lo que sale en verde se"
+    " puede pedir (precision 1,0), pero 2 de 5 verdes salen en gris (recall 0,6) porque Qwen3-VL no lee "
+    "el «(9)» de los Carciofi. Cuando se equivoca, da un gris, nunca un verde."
 )
 
 # Las cartas reales de la entrega. Voglia di Pizza, Mama Eat y Rione 13 con Lucía están en evidencias/.

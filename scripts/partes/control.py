@@ -114,8 +114,8 @@ CAPTURA = Path("docs") / "entrega" / "control_sin_llaves.jpg"
 INTRO_ENTREGA = (
     "## 9. Control de seguridad (OWLv2 + CLIP + DINOv2)\n"
     "\n"
-    "OWLv2 encuentra los objetos, CLIP les pone nombre y DINOv2 compara cada uno antes y después del "
-    "escáner: verde desde 0,45, rojo por debajo de 0,35 y gris en medio."
+    "OWLv2 localiza los objetos, CLIP les pone nombre y DINOv2 compara cada uno antes y después del "
+    "escáner: verde a partir de 0,45, rojo por debajo de 0,35 y gris entre ambos."
 )
 
 COMO_LLEGAMOS_ENTREGA = (
@@ -123,17 +123,17 @@ COMO_LLEGAMOS_ENTREGA = (
     "\n"
     "{captura}\n"
     "\n"
-    "- El YOLO de clase no conoce llaves ni carteras. OWLv2 las busca por su nombre, pero llamó "
-    "«headphones» al cinturón, así que el nombre lo pone CLIP.\n"
-    "- Para comparar, DINOv2 separa mejor que CLIP (0,81 frente a 0,75). Arriba, la bandeja sin las "
-    "llaves.\n"
-    "- Todo, ejecutado: {evidencia}"
+    "- El YOLO de clase no reconoce llaves ni carteras. OWLv2 las busca por su nombre, pero llamó "
+    "«headphones» al cinturón, así que el nombre lo asigna CLIP.\n"
+    "- Para comparar el antes y el después, DINOv2 separa mejor que CLIP (0,81 frente a 0,75). Arriba, la"
+    " bandeja sin las llaves.\n"
+    "- Ejecución completa: {evidencia}"
 )
 
 METRICAS_ENTREGA = (
-    "Los 16 objetos (OWLv2 marca el mando dos veces) salen con el color esperado: precision y recall "
-    "del rojo, 1,0. Con todo en la bandeja, las llaves y los dos mandos pasaron justos (0,53, 0,53 y "
-    "0,51)."
+    "Los 16 objetos (OWLv2 detecta el mando dos veces) salen con el color esperado: precision y recall "
+    "del rojo, 1,0. Con todo en la bandeja, las llaves y los dos mandos superan el umbral por poco (0,53,"
+    " 0,53 y 0,51)."
 )
 
 

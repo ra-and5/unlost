@@ -484,7 +484,7 @@ def celdas_del_codigo(raiz: Path = RAIZ, entrega: bool = False) -> list[dict]:
     if entrega:
         celdas = [celda_markdown(
             "## 5. Código fuente\n\n"
-            f"Los {len(ORDEN)} archivos de `unlost/`, en el orden del pipeline. Se abren con un clic.", id="codigo")]
+            f"Los {len(ORDEN)} archivos de `unlost/`, en el orden del pipeline. Cada celda se despliega para ver su código.", id="codigo")]
     else:
         celdas = [celda_markdown(
             "## El código\n\n"

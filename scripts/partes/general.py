@@ -15,9 +15,10 @@ PORTADA = (
     "\n"
     "*Never lost in translation*\n"
     "\n"
-    "Unlost es un asistente de viaje para unas gafas de realidad aumentada. El viajero habla, las gafas "
-    "miran y Unlost contesta en voz, según su perfil. Lee la carta, dice dónde estás y revisa la bandeja "
-    "del control.\n"
+    "Unlost es un asistente de viaje pensado para unas gafas de realidad aumentada. El viajero habla, las"
+    " gafas captan lo que tiene delante y Unlost le responde por voz teniendo en cuenta su perfil. Tiene "
+    "tres funcionalidades: leer una carta, decir dónde está el viajero y revisar la bandeja del control "
+    "de seguridad.\n"
     "\n"
     "- **Entrada:** audio + foto o vídeo + el perfil del viajero (idioma, alergias, dieta y presupuesto).\n"
     "- **Salida:** la imagen marcada, la respuesta por voz y una línea en `registro.jsonl` con el porqué."
@@ -26,32 +27,37 @@ PORTADA = (
 HISTORIA = (
     "## 1. Evolución del proyecto\n"
     "\n"
-    "Lo que dijo el profesor en cada seguimiento y lo que cambió.\n"
+    "Lo que nos dijo el profesor en cada seguimiento y cómo cambió el proyecto.\n"
     "\n"
-    "- **S1 · 26/11.** Propusimos la carta, los paneles de la estación y ¿me están timando? Le gustó la "
-    "carta. Los paneles se quedaron como un caso de la carta.\n"
-    "- **S2 · 03/12.** La base oye y entiende. Tras probarla con jerga, el umbral sube de 0,5 a 0,7.\n"
-    "- **S2.** El timo se parecía demasiado a la carta, otra vez leer precios. Salió.\n"
+    "- **S1 · 26/11.** Propusimos la carta, los paneles de la estación y ¿me están timando? La carta le "
+    "convenció. Los paneles se quedaron como un caso más de la carta.\n"
+    "- **S2 · 03/12.** Presentamos la base, que oye y entiende la petición. Tras probarla con frases "
+    "coloquiales, subimos el umbral de 0,5 a 0,7.\n"
+    "- **S2.** ¿Me están timando? se parecía demasiado a la carta, porque también consistía en leer "
+    "precios, así que la descartamos.\n"
     "- **S2.** Propusimos algo relacionado con los aeropuertos: el momento de estrés del control de "
-    "seguridad, cuando dejas tus cosas en la bandeja del escáner. Lo aprobó y a partir de ahí seguimos con "
-    "la maleta en la cinta y el control. Valía un detector específico, porque el YOLO de clase no "
-    "conoce una cartera ni unas llaves.\n"
-    "- **S2.** Nos pidió código más simple: la carta pasó de 1.062 a 745 líneas.\n"
-    "- **08/12.** El álbum pasa a ¿dónde estoy?: le faltaba un modelo de IA, y GeoCLIP lo es.\n"
-    "- **S3 · 10/12.** Prefería tres funcionalidades muy distintas antes que cuatro regulares. Sale la "
-    "cinta, que repetía los modelos del control.\n"
-    "- **S3.** A la carta le faltaba un modelo pequeño extra. SD 3.5 dibuja el plato que elige el viajero.\n"
-    "- **10/12.** En la S2 nos dijo que el vídeo da más nota. Va en ¿dónde estoy?, la única parte donde "
-    "aporta: varios ángulos del mismo sitio."
+    "seguridad, cuando el viajero deja sus cosas en la bandeja del escáner. Lo aprobó y a partir de ahí "
+    "seguimos con la maleta en la cinta y el control. Nos dijo que podíamos usar un detector específico, "
+    "ya que el YOLO de clase no reconoce una cartera ni unas llaves.\n"
+    "- **S2.** Nos pidió un código más simple: la carta pasó de 1.062 a 745 líneas.\n"
+    "- **08/12.** El álbum del viaje se convierte en ¿Dónde estoy?: al álbum le faltaba un modelo de IA y"
+    " GeoCLIP lo aporta.\n"
+    "- **S3 · 10/12.** Nos recomendó tener tres funcionalidades muy distintas antes que cuatro regulares."
+    " Quitamos la maleta en la cinta, que repetía los modelos del control.\n"
+    "- **S3.** Nos sugirió añadir a la carta un modelo pequeño extra. Añadimos SD 3.5, que dibuja el "
+    "plato que elige el viajero.\n"
+    "- **10/12.** En la S2 nos comentó que usar vídeo sube la nota. Lo añadimos a ¿Dónde estoy?, que es "
+    "donde aporta algo: varios ángulos del mismo sitio."
 )
 
 TEXTO_ARQUITECTURA = (
-    "Whisper pasa la voz a texto y Qwen2.5 elige la parte. Si no llega a 0,7, Unlost pregunta. Cada parte "
-    "mira con sus modelos y el código decide con el perfil. La respuesta sale en voz y en la imagen marcada."
+    "Whisper transcribe la voz y Qwen2.5 decide qué funcionalidad se pide. Si ninguna opción llega a 0,7,"
+    " Unlost pregunta en lugar de arriesgarse. Cada funcionalidad analiza la imagen con sus modelos y el "
+    "código toma la decisión final según el perfil. La respuesta se da por voz y sobre la imagen marcada."
 )
 
-PARTES = [("🎙️ La base", "1-base"), ("🍝 La carta", "2-carta"), ("🗺️ ¿Dónde estoy?", "3-donde"),
-          ("🛂 El control", "4-control")]
+PARTES = [("La base", "1-base"), ("La carta", "2-carta"), ("¿Dónde estoy?", "3-donde"),
+          ("El control", "4-control")]
 
 
 def arquitectura(raiz: Path) -> str:
@@ -70,7 +76,7 @@ def como_esta_hecho(raiz: Path) -> str:
         f"{cuadernos}\n"
         "\n"
         f"El código está en [GitHub]({REPO}): {archivos} archivos `.py` en `unlost/`, cada uno con sus tests. "
-        "Este cuaderno no se escribe a mano. Lo genera `scripts/exportar_notebook.py` con esos archivos.\n"
+        "Este cuaderno no está escrito a mano: lo genera `scripts/exportar_notebook.py` a partir de esos archivos.\n"
         "\n"
         "Trabajamos con OpenSpec. Cada cambio tiene su propuesta, sus specs y sus tareas. Cada tarea lleva su "
         "test y su commit. Lo probado y lo descartado está en `docs/decisiones.md`.\n"
