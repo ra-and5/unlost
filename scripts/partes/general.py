@@ -50,8 +50,8 @@ TEXTO_ARQUITECTURA = (
     "mira con sus modelos y el código decide con el perfil. La respuesta sale en voz y en la imagen marcada."
 )
 
-PARTES = [("🎙️ La base", "1-base"), ("🍝 La carta", "2-carta"), ("🗺️ ¿Dónde estoy?", "3-donde"),
-          ("🛂 El control", "4-control")]
+PARTES = [("La base", "1-base"), ("La carta", "2-carta"), ("¿Dónde estoy?", "3-donde"),
+          ("El control", "4-control")]
 
 
 def arquitectura(raiz: Path) -> str:
