@@ -10,7 +10,7 @@ Mira lo que tienes delante, escucha lo que pides y te contesta en voz y con la i
 [![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ra-and5/unlost/blob/main/entrega/unlost.ipynb)
 ![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-Hugging%20Face-EE4C2C?logo=pytorch&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-463%20en%20verde-2ea44f)
+![Tests](https://img.shields.io/badge/tests-464%20en%20verde-2ea44f)
 ![OpenSpec](https://img.shields.io/badge/planificado%20con-OpenSpec-6f42c1)
 ![GPU](https://img.shields.io/badge/Colab-T4%20gratis-F9AB00?logo=googlecolab&logoColor=white)
 
@@ -44,7 +44,7 @@ El viajero habla en su idioma, las gafas miran y Unlost decide qué le están pi
 Salidas reales del cuaderno ejecutado en Colab, sin retocar.
 
 **La carta.** Lucía pregunta «¿Qué puedo pedir?» con la carta de arriba y Unlost contesta
-> «Te recomiendo el 1, Tonnarelli cacio e pepe. Es vegetariano y no lleva gluten según la carta, y cuesta 12 €. Si quieres ver cómo es alguno, dime su número. Confírmalo con el camarero antes de pedir.»
+> «Te recomiendo el 1, Tonnarelli cacio e pepe: es vegetariano y no lleva gluten según la carta, y cuesta 12 €. Si quieres ver cómo es alguno, dime su número. Confírmalo con el camarero antes de pedir.»
 
 Los Carciofi y las Tagliatelle salen grises porque la carta no aclara el gluten, y Unlost le da la pregunta en italiano para el camarero («Questo piatto contiene glutine?»). Los mismos Bucatini que a ella le salen rojos a Tom, alérgico a los frutos secos, le salen verdes. Luego Lucía dice «El 1» y SD 3.5 Medium lo dibuja.
 
@@ -110,9 +110,9 @@ Cada funcionalidad empezó como una **historia con criterios de aceptación** y 
 <p align="center"><img src="docs/entrega/openspec.jpg" alt="El flujo con OpenSpec" width="820"></p>
 
 - **20 cambios de OpenSpec** archivados, con su propuesta, su diseño y sus tareas, en [`openspec/changes/archive/`](openspec/changes/archive/). Lo que Unlost hace hoy, en 8 specs en [`openspec/specs/`](openspec/specs/).
-- **463 tests** con pytest que corren en el portátil en segundos, con los modelos sustituidos por dobles. Uno por cada criterio de las historias, y otro que compila cada celda del cuaderno.
+- **464 tests** con pytest que corren en el portátil en segundos, con los modelos sustituidos por dobles. Uno por cada criterio de las historias, y otro que compila cada celda del cuaderno.
 - **Más de 20 PRs** unidos a `main` entre los dos, y más de 230 commits.
-- **Cinco cuadernos de evidencias** ya ejecutados en [`evidencias/`](evidencias/): uno por parte, con todo lo que probamos y también lo que descartamos, y la comparación de lectores de la carta.
+- **Seis cuadernos de evidencias** ya ejecutados en [`evidencias/`](evidencias/): uno por parte, con todo lo que probamos y también lo que descartamos, y las dos comparaciones de modelos de la carta, la de [lectores](evidencias/comparar_lectura.ipynb) y la de [los modelos que dibujan el plato](evidencias/comparar_plato.ipynb).
 - **El cuaderno no se edita a mano.** `scripts/exportar_notebook.py` lo monta a partir del código de `unlost/`, así que lo que se ejecuta en Colab es exactamente lo que pasan los tests.
 - **El profesor, en el bucle.** Lo que dijo en cada seguimiento y lo que cambiamos por ello abre el cuaderno de entrega. Por ejemplo, la carta bajó de 1.062 a 745 líneas cuando pidió código más simple.
 
@@ -126,14 +126,14 @@ Cada funcionalidad empezó como una **historia con criterios de aceptación** y 
 git clone https://github.com/ra-and5/unlost.git && cd unlost
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest        # 463 passed
+.venv/bin/python -m pytest        # 464 passed
 ```
 
 ## Estructura
 
 ```
 unlost/            el código, un archivo por pieza (14 archivos, unas 2.300 líneas)
-tests/             463 tests, uno o varios por escenario de las specs
+tests/             464 tests, uno o varios por escenario de las specs
 entrega/           el cuaderno que se entrega, generado
 cuadernos/         un cuaderno por parte, para probarlas por separado
 evidencias/        los cuadernos por parte ya ejecutados en Colab

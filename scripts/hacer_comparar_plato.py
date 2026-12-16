@@ -1,6 +1,7 @@
 """Genera cuadernos/comparar_plato.ipynb, que compara en Colab los modelos de
-difusión candidatos para dibujar el plato. No se entrega: su resultado va a
-docs/decisiones.md y al anexo de la carta.
+difusión candidatos para dibujar el plato. No se entrega. Su resultado va a
+docs/decisiones.md y a «Alternativas evaluadas» de la carta, y el ejecutado
+está en evidencias/comparar_plato.ipynb.
 
 Uso: python scripts/hacer_comparar_plato.py
 
@@ -38,7 +39,7 @@ No se entrega. Pasa los mismos 7 platos de la carta preparada por los tres model
 |---|---|---|
 | SD-Turbo | El más rápido. SD 2.1 destilado a 1 paso | 1 paso, sin guía |
 | SDXL-Turbo | Término medio. SDXL destilado | 1 paso, sin guía, VAE corregido para fp16 |
-| SD 3.5 Medium | El que mejor entiende el texto (MMDiT-X, 2.500 millones) | 40 pasos, guía 4,5, el codificador T5 en 8 bits |
+| SD 3.5 Medium | El que mejor entiende el texto (MMDiT-X, 2.500 millones) | 40 pasos, guía 4,5, sin el codificador T5, como unlost/plato.py |
 
 Las mismas condiciones para los tres: 512×512, la misma frase por plato y la misma semilla. SD 3.5 Medium necesita haber aceptado su licencia en Hugging Face y el secreto `HF_TOKEN` en Colab con acceso desde el cuaderno.
 """
@@ -49,9 +50,10 @@ INSTALAR = """
 
 TOKEN = """
 # Comprueba que Colab da el token, sin enseñarlo.
-from huggingface_hub import get_token
-
-print("Token de Hugging Face encontrado" if get_token() else "Falta el secreto HF_TOKEN con acceso desde el cuaderno: SD 3.5 Medium fallará")
+from google.colab import userdata
+from huggingface_hub import login
+login(token=userdata.get("HF_TOKEN"))
+print("Token de Hugging Face encontrado")
 """
 
 
@@ -98,13 +100,10 @@ def cargar_sdxl_turbo():
 
 
 def cargar_sd35_medium():
-    # El codificador T5 ocupa unos 9,5 GB en fp16 y no cabe con lo demás, así que va en 8 bits.
-    repo = "stabilityai/stable-diffusion-3.5-medium"
-    t5 = T5EncoderModel.from_pretrained(repo, subfolder="text_encoder_3", torch_dtype=torch.float16,
-                                        quantization_config=BitsAndBytesConfig(load_in_8bit=True))
-    tubo = StableDiffusion3Pipeline.from_pretrained(repo, text_encoder_3=t5, torch_dtype=torch.float16)
-    tubo.enable_model_cpu_offload()
-    return tubo
+    # Sin el codificador T5, como en unlost/plato.py: con él se acaba la RAM del Colab gratuito.
+    return StableDiffusion3Pipeline.from_pretrained(
+        "stabilityai/stable-diffusion-3.5-medium", text_encoder_3=None, tokenizer_3=None,
+        torch_dtype=torch.float16).to("cuda")
 
 
 MODELOS = {
