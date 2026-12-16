@@ -99,6 +99,8 @@ unlost/
 ├── tests/                      los tests de cada pieza de unlost/, de los cuadernos y de las comparaciones
 ├── scripts/exportar_notebook.py  genera el cuaderno de entrega y los cuadernos por partes
 ├── scripts/partes/             una pieza por parte (base, carta, donde, control), lo común y la portada
+├── scripts/hacer_carta_preparada.py  dibuja ejemplos/2-carta/carta_preparada.png, y la comparación de lectores saca de él los precios reales
+├── scripts/hacer_comparar_*.py   generan los cuadernos de las dos comparaciones de modelos de la carta
 ├── ejemplos/                   una carpeta por cuaderno (1-base, 2-carta, 3-donde, 4-control) con sus audios, fotos y vídeo, y los JSON: ejemplos.json (con su frase), libres.json (prueba a ciegas), carta.json, donde.json y control.json
 ├── entrega/unlost.ipynb        el notebook que se entrega, generado y ejecutado en Colab el 15/12, con sus salidas
 ├── evidencias/                 los cuadernos por partes y las dos comparaciones de modelos, ya ejecutados en Colab
@@ -109,9 +111,9 @@ unlost/
 │   ├── specs/                  lo que Unlost ya hace, una carpeta por capacidad
 │   └── changes/                lo que se está construyendo, y en archive/ lo ya terminado
 ├── docs/guia.md                esta guía
-├── docs/decisiones.md          una fila por decisión, para la presentación
-├── docs/diagrama.html y .png   el diagrama del proyecto entero, para la presentación
-├── docs/entrega/               las imágenes del cuaderno de entrega, con el HTML de sus dos diagramas (arquitectura y openspec)
+├── docs/decisiones.md          una fila por decisión, para la defensa
+├── docs/entrega/               las imágenes del cuaderno de entrega y del README
+├── docs/entrega/arquitectura.html y openspec.html  el origen de arquitectura.jpg y openspec.jpg, con el comando de Chrome para rehacerlas en su primera línea
 ├── docs/entrega/plato_modelos.jpg  los 7 platos dibujados por los tres modelos de difusión (resultados.json, sus tiempos)
 ├── requirements-dev.txt        lo que hace falta en el portátil (solo pytest)
 └── pytest.ini                  configuración de los tests
