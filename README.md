@@ -109,7 +109,7 @@ Cada funcionalidad empezó como una **historia con criterios de aceptación** y 
 
 <p align="center"><img src="docs/entrega/openspec.jpg" alt="El flujo con OpenSpec" width="820"></p>
 
-- **20 cambios de OpenSpec** archivados, con su propuesta, su diseño y sus tareas, en [`openspec/changes/archive/`](openspec/changes/archive/). Lo que Unlost hace hoy, en 8 specs en [`openspec/specs/`](openspec/specs/).
+- **21 cambios de OpenSpec** archivados, con su propuesta, su diseño y sus tareas, en [`openspec/changes/archive/`](openspec/changes/archive/). Lo que Unlost hace hoy, en 8 specs en [`openspec/specs/`](openspec/specs/).
 - **464 tests** con pytest que corren en el portátil en segundos, con los modelos sustituidos por dobles. Uno por cada criterio de las historias, y otro que compila cada celda del cuaderno.
 - **Más de 20 PRs** unidos a `main` entre los dos, y más de 230 commits.
 - **Seis cuadernos de evidencias** ya ejecutados en [`evidencias/`](evidencias/): uno por parte, con todo lo que probamos y también lo que descartamos, y las dos comparaciones de modelos de la carta, la de [lectores](evidencias/comparar_lectura.ipynb) y la de [los modelos que dibujan el plato](evidencias/comparar_plato.ipynb).

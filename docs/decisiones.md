@@ -199,7 +199,7 @@ Detalle en [`design.md`](../openspec/changes/archive/2026-12-12-cuadernos-por-pa
 
 ## El cuaderno final y la comparación de lectores (`cuaderno-clase` y `comparar-lectura`, 15/12)
 
-Detalle en [`design.md`](../openspec/changes/archive/2026-12-15-comparar-lectura/design.md) de la comparación.
+Detalle en el [`design.md`](../openspec/changes/archive/2026-12-16-cuaderno-clase/design.md) del cuaderno y en el [de la comparación](../openspec/changes/archive/2026-12-15-comparar-lectura/design.md).
 
 | Fecha | Qué se decidió | Por qué | Lo que aprendimos | Detalle |
 |---|---|---|---|---|

@@ -15,7 +15,7 @@
 
 ## Decisions
 
-Propuesta de Claude (12/12):
+Propuesta (12/12):
 
 1. **Un fotograma por segundo, como mucho 10.** Un vídeo de gafas de unos segundos cambia de ángulo cada segundo, y GeoCLIP tarda poco por fotograma. Con más de 10 se reparten por todo el vídeo, para no gastar cupo de GPU con vídeos largos. Los fotogramas los saca OpenCV, que ya viene en Colab.
 2. **Se junta por votación con el punto más probable de cada fotograma.** Para cada fotograma se cuenta cuántos caen a 25 km o menos de él (él incluido). El que tiene más es el centro, y con empate gana el de más probabilidad. Descartado hacer la media de las coordenadas, porque la media de dos ciudades lejanas puede caer en el mar. Descartado juntar los vectores de GeoCLIP, porque no se puede contar en una frase ni probar sin el modelo.
