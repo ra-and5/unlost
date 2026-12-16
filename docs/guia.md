@@ -431,6 +431,8 @@ El profesor corrige con el cuaderno abierto y pregunta «¿por qué este y no ot
 |---|---|---|
 | ¿Por qué quitasteis la cinta? | Repetía OWLv2 + CLIP del control. En la S3 nos recomendó tres funcionalidades muy distintas antes que cuatro regulares. El vídeo pasó a ¿Dónde estoy? | «1. Evolución del proyecto» |
 | ¿Qué corre en local y qué no? | Los ocho modelos corren en la T4. Salen a internet solo gTTS (lo validó el profesor), el cambio de moneda (con una tabla fija de reserva) y Nominatim | La portada y `unlost/cambio.py` |
+| ¿Dónde están los anexos que pedí en la S3? | Dentro de cada parte, en «Alternativas evaluadas», justo después de sus ejemplos. Cada una lleva los modelos que probamos, sus cifras y por qué elegimos uno, y enlaza a su cuaderno ejecutado de `evidencias/`. Los pusimos al lado de la funcionalidad que deciden para que la pregunta «¿por qué este?» se conteste sin saltar al final | «Alternativas evaluadas» de la 6, la 7, la 8 y la 9 |
+| ¿Por qué casi todo es visión? | Porque son gafas y lo natural es preguntar por lo que ves. Pero tras la S3 cuidamos que cada funcionalidad use un tipo de modelo distinto: un modelo de visión y lenguaje que lee, uno de difusión que dibuja, uno que relaciona fotos con coordenadas y un detector de vocabulario abierto con dos modelos de vectores. Toda petición pasa además por audio (Whisper y gTTS) y por un LLM de texto. Profundidad y 3D no las probamos | El pipeline de la portada |
 
 ### 2. Arquitectura
 
@@ -502,6 +504,7 @@ El profesor corrige con el cuaderno abierto y pregunta «¿por qué este y no ot
 | ¿Por qué «El 1» no pasa por el clasificador? | Sin la pregunta de antes no significa nada. Unlost guarda la pregunta pendiente y el código saca el número | 7.1 y `plato.py` |
 | ¿Por qué SD 3.5 y no un Turbo? | Tarda 15 s frente a menos de 1 s, pero reconoce los 7 platos y no pinta nada que la carta no diga | La cuadrícula de los tres modelos |
 | ¿Por qué tarda tanto? | De 86 s a 440 s: es un modelo de 4B que ve la página entera en una T4 | Latencia de la 7 |
+| ¿Ocupa 9 GB o 10,2 GB? | Las dos cosas. 9 GB son los pesos en float16 (unos 4.400 millones de parámetros por 2 bytes). 10,2 GB es el pico que mide `torch.cuda.max_memory_allocated` mientras lee, con los pesos más los tokens de la imagen y la caché de lo que va escribiendo. Los dos caben en los 15 GB de la T4 | Columna «GPU (GB)» de la tabla de lectores |
 
 ### 8. Localización
 
@@ -573,6 +576,162 @@ Le pareció un trabajo serio e interesante, y no quitará nota por las limitacio
 | Qué valora | Que probemos y decidamos con criterio. Preguntará «¿por qué este y no otro?» |
 | Defensa | Primero la aplicación y por qué la hicimos así. Después, las limitaciones y lo que se probó. Los dos tenemos que saberlo todo. Según otros compañeros, será una corrección con preguntas, no una presentación |
 
+### Los modelos por dentro
+
+Cada modelo, para contarlo sin leer. Qué entra, qué sale, cómo funciona por dentro, cómo se entrenó y por qué este y no otro. Debajo, las preguntas que puede hacer con su respuesta corta. Las cifras del entrenamiento son las de cada artículo o ficha del modelo, no las medimos nosotros.
+
+Casi todos se parecen por dentro. Son un **transformer**, que parte la entrada en trozos (palabras, cuadrados de la imagen o ventanas del audio), convierte cada trozo en un vector y deja que cada trozo mire a los demás (la *atención*) para entenderlo en su contexto. Lo que cambia es qué entra, qué sale y con qué se entrenó.
+
+#### Whisper `small` (oír)
+
+| | |
+|---|---|
+| Entra | El audio de la pregunta y el idioma del perfil |
+| Sale | El texto de lo que oyó |
+| Por dentro | Pasa el audio a 16 kHz, lo corta en ventanas de 30 s y lo convierte en un espectrograma (una imagen de qué frecuencias suenan en cada momento). Un codificador lo lee entero y un decodificador escribe el texto token a token. Antes del texto van unos tokens fijos con el idioma y la tarea («español», «transcribir»), y por eso le pasamos el idioma: sin él lo adivina, y adivinó hebreo |
+| Entrenado | Por OpenAI con 680.000 horas de audio de internet con su transcripción, en muchos idiomas. Es supervisado «débil», porque esas transcripciones no las revisó nadie una a una. `small` tiene unos 244 millones de parámetros |
+| Por qué este | `base` escribió «¿Qué hayan la imagen?». Con `small` el WER sale 0 %, así que no hace falta uno mayor, que ocuparía más GPU y tardaría más |
+
+| Puede preguntar | Respuesta corta |
+|---|---|
+| ¿Qué es el WER? | Las palabras mal oídas (cambiadas, sobrantes o que faltan) entre las palabras de la frase. 0 % es que no falló ninguna |
+| ¿Por qué pasarle el idioma? | Porque si no lo detecta él con el principio del audio, y con una frase corta se equivoca. El perfil ya lo dice |
+| ¿Por qué no `medium` o `large`? | `small` ya no falla ninguna palabra en nuestros audios. Uno mayor solo gastaría memoria que necesitan Qwen3-VL y SD 3.5 |
+
+#### Qwen2.5-1.5B-Instruct (entender qué pide)
+
+| | |
+|---|---|
+| Entra | La pregunta cerrada, con ocho frases resueltas y la frase que oyó Whisper |
+| Sale | No le dejamos escribir. Sacamos la probabilidad que da al primer token de `carta`, `control`, `donde` y `ninguna`, y la softmax la convierte en cuatro porcentajes que suman 1 |
+| Por dentro | Un transformer que solo decodifica. Lee todos los tokens y, para el siguiente, da una puntuación a cada token de su vocabulario. Nosotros miramos solo las cuatro que nos interesan, en una sola pasada |
+| Entrenado | Primero a predecir el siguiente token con billones de tokens de texto (unos 18 billones, según Qwen). Después, la versión *Instruct* se ajustó con ejemplos de instrucciones y respuestas y con preferencias humanas, para que siga órdenes |
+| Por qué este | Es pequeño (unos 1.500 millones de parámetros), cabe junto a los demás y contesta en 0,4 s. Frente a las alternativas, las palabras clave no entienden otras formas de pedirlo, pedirle un JSON con su seguridad hace que se la invente, y un clasificador NLI sería otro modelo en la T4 para lo mismo |
+
+| Puede preguntar | Respuesta corta |
+|---|---|
+| ¿Qué es un token? | Un trozo de palabra. `control` es un token y `preparar` eran tres |
+| ¿Qué hace la softmax? | Pasa las cuatro puntuaciones a porcentajes que suman 1, para poder compararlos con el umbral de 0,7 |
+| ¿Lo habéis reentrenado? | No. Lo usamos tal cual, y le enseñamos la frontera con ocho ejemplos en la pregunta (*few-shot*) |
+
+#### gTTS (hablar)
+
+| | |
+|---|---|
+| Entra | El texto de la respuesta y el idioma del perfil |
+| Sale | Un MP3 en `salidas/` |
+| Por dentro | No es un modelo que corra en Colab. Es una librería que manda el texto al servicio de voz de Google Translate y guarda el audio que devuelve |
+| Entrenado | Por Google. No lo sabemos ni lo necesitamos, porque no lo cargamos nosotros |
+| Por qué este | Es el del cuaderno del profesor y él lo validó aunque use internet. Hablar es lo básico y no puntúa, y no ocupa GPU. No comparamos otro |
+
+| Puede preguntar | Respuesta corta |
+|---|---|
+| ¿No tenía que ir todo en local? | El profesor aceptó gTTS. Si falla, Unlost devuelve la respuesta escrita y apunta el error en `error_voz` |
+| ¿Por qué no un TTS local? | Sería otro modelo en la T4 para una pieza que no puntúa, y gTTS ya habla bien los idiomas del perfil |
+
+#### Qwen3-VL-4B-Instruct (leer la carta)
+
+| | |
+|---|---|
+| Entra | La foto entera de la carta y las instrucciones (`INSTRUCCIONES`) |
+| Sale | Un JSON con el idioma y la moneda de la carta y, por plato, el nombre, el precio, los alérgenos tal como están, la descripción, si es vegetariano con el ingrediente que lo decide y su caja en la foto (de 0 a 1000) |
+| Por dentro | Un codificador de visión (un ViT) parte la foto en cuadrados pequeños, a su resolución real, y convierte cada uno en un vector. Esos vectores entran en el LLM como si fueran tokens de texto, junto a las instrucciones, y el LLM escribe el JSON token a token. Por eso ve la maquetación, las columnas y los números pequeños, que el OCR perdía |
+| Entrenado | Primero a relacionar imágenes y texto con muchísimos pares, documentos, texto en fotos (OCR) y cajas de objetos. Después, como el de 1,5B, con instrucciones y preferencias |
+| Por qué este | Lo medimos el 15/12 contra EasyOCR + Qwen2.5 de 1,5B, 3B y 7B y contra Qwen3-VL-2B. Es el único sin verdes falsos con los dos perfiles. Cabe en float16 en la T4 y solo se carga mientras lee |
+
+| Puede preguntar | Respuesta corta |
+|---|---|
+| ¿Por qué tarda tanto con Rione 13? | Una página grande da miles de cuadrados, y el modelo escribe un JSON de 55 platos token a token. La lectura es lo lento, no la carga |
+| ¿Qué son las cajas de 0 a 1000? | La posición del plato en la foto, en proporción y no en píxeles, así vale para cualquier tamaño. `imagen.py` la pasa a píxeles para pintar el recuadro |
+| ¿Por qué float16 y no 4 bits? | La T4 no tiene bfloat16 y en float16 ya cabe (9 GB). Los 4 bits añaden una dependencia sin necesidad |
+
+#### SD 3.5 Medium (dibujar el plato)
+
+| | |
+|---|---|
+| Entra | Una frase con el nombre y la descripción del plato, sin alérgenos |
+| Sale | Una imagen de 512 × 512 con la franja «Imagen orientativa» |
+| Por dentro | Es un modelo de difusión. No dibuja de golpe. Empieza con ruido en un espacio comprimido (el *latente*) y en 40 pasos lo va limpiando hacia una imagen que encaje con la frase. Un transformer (MMDiT, de unos 2.500 millones de parámetros) decide en cada paso cuánto ruido quitar, mirando a la vez la imagen y la frase. Dos codificadores CLIP convierten la frase en vectores, y al final un decodificador (el VAE) pasa el latente a píxeles. Trae un tercer codificador de texto, el T5, que quitamos porque no cabe en la RAM de Colab gratis |
+| Entrenado | Por Stability AI con muchísimas imágenes con su descripción. Se les añade ruido y el modelo aprende a quitarlo sabiendo la descripción. Así, partiendo de ruido puro, acaba en una imagen nueva |
+| Por qué este | Lo comparamos con SD-Turbo y SDXL-Turbo con los 7 platos. Es el único que reconoce los 7 y no pinta nada que la carta no dice. Tarda 15 s frente a menos de 1 s, pero solo se dibuja el plato que eliges. FLUX.1-schnell no cabe en la T4 y Sana pide bfloat16 |
+
+| Puede preguntar | Respuesta corta |
+|---|---|
+| ¿Por qué los Turbo son tan rápidos? | Están destilados para hacerlo en uno o pocos pasos en vez de 40. A cambio, entienden peor la frase |
+| ¿Qué pierde sin T5? | Los dos CLIP leen hasta 77 tokens, y nuestras frases de plato son más cortas, así que para esto basta |
+| ¿Puede la imagen engañar al viajero? | Es orientativa. Nunca cambia un color ni dice nada de alérgenos, y la frase no lleva los números |
+
+#### GeoCLIP (¿dónde estoy?)
+
+| | |
+|---|---|
+| Entra | Una foto, o cada fotograma del vídeo |
+| Sale | Los 3 puntos (latitud y longitud) más probables, con su probabilidad |
+| Por dentro | Tiene dos codificadores. Uno convierte la foto en un vector, con el CLIP ViT-L/14 congelado y unas capas suyas encima. El otro convierte unas coordenadas en un vector del mismo tamaño, mirándolas a varias escalas (continente, región, ciudad). Para situar una foto, compara su vector con los de una galería de 100.000 puntos de la Tierra y se queda con los más parecidos |
+| Entrenado | Con unos 4,7 millones de fotos de Flickr con su GPS (MP-16), de forma contrastiva. A cada foto se le acerca el vector de su sitio y se le alejan los de otros sitios. Es la idea de CLIP, con coordenadas en vez de texto |
+| Por qué este | Da coordenadas y no un nombre, así que lo que dice se puede medir en km y pintar en un mapa. Pedírselo a Qwen3-VL daría un nombre que se puede inventar, sin forma de saber si duda. Leer el GPS o el EXIF de la foto sería ingeniería y no IA, lo que el profesor pidió evitar en la S2. No comparamos otro geolocalizador |
+
+| Puede preguntar | Respuesta corta |
+|---|---|
+| ¿Por qué la probabilidad sale tan baja? | Se reparte entre los 100.000 puntos de la galería, y en nuestras fotos no pasó de 0,038. Por eso la duda sale de la distancia entre los 3 puntos |
+| ¿Por qué falla con Brașov? | Una ladera con árboles se parece a muchos sitios, y los 3 puntos cayeron juntos en Lecco. Si el modelo se equivoca seguro, la regla de los 25 km no lo caza |
+| ¿Qué tiene que ver con CLIP? | Usa el codificador de imagen de CLIP y su forma de entrenar, pero empareja fotos con coordenadas en vez de con frases |
+
+#### OWLv2 (dónde hay objetos en la bandeja)
+
+| | |
+|---|---|
+| Entra | La foto de la bandeja y la lista de textos de `BUSCAR` («a phone», «a wallet», «keys»…) |
+| Sale | Cajas con el texto que más se parece y su puntuación, desde 0,15 |
+| Por dentro | Parte de CLIP (ViT-B/16). La foto se parte en cuadrados, y cada cuadrado propone una caja y un vector de qué hay dentro. Cada texto pasa por el codificador de texto de CLIP, y la puntuación de cada caja es cuánto se parece su vector al del texto. Por eso busca cualquier cosa que se pueda nombrar, sin una lista cerrada de clases |
+| Entrenado | OWL-ViT se entrenó a partir de CLIP con bases de datos de detección con cajas. OWLv2 se autoentrenó después con miles de millones de fotos de internet que un detector anterior etiquetó solo (pseudoetiquetas). La versión `ensemble` mezcla los pesos de los dos entrenamientos |
+| Por qué este | El YOLO de clase no tiene cartera, llaves ni cargador. OWLv2 los busca por su nombre sin entrenar nada |
+
+| Puede preguntar | Respuesta corta |
+|---|---|
+| ¿Qué es vocabulario abierto? | Que las clases no están fijas al entrenar. Le das un texto y busca eso |
+| Si busca por nombre, ¿para qué CLIP? | Encuentra bien dónde hay algo, pero se equivoca de nombre, y llamó «headphones» al cinturón. Usamos sus cajas y el nombre lo pone CLIP |
+| ¿Por qué no su puntuación para saber si un objeto falta? | Daba casi 1 a las llaves también cuando no estaban |
+
+#### CLIP ViT-B/32 (qué es cada objeto)
+
+| | |
+|---|---|
+| Entra | El recorte de cada caja de OWLv2 y los textos de `BUSCAR` |
+| Sale | El texto que más se parece al recorte, que es el nombre del objeto |
+| Por dentro | Dos codificadores, uno de imagen (un ViT que parte la foto en cuadrados de 32 píxeles) y otro de texto, que dan vectores del mismo tamaño. Se mide el parecido (coseno) entre el recorte y cada texto |
+| Entrenado | Por OpenAI con 400 millones de pares de imagen y texto de internet, de forma contrastiva. Cada imagen se acerca a su texto y se aleja de los demás del lote. Así aprende a clasificar cualquier cosa sin entrenarlo para ella (*zero-shot*) |
+| Por qué este | Es el modelo de clase que relaciona imagen y texto, y el profesor nos animó en la S2 a sacarle partido. Corrige los nombres de OWLv2 |
+
+| Puede preguntar | Respuesta corta |
+|---|---|
+| ¿Qué es *zero-shot*? | Clasificar en clases que no vio al entrenar, escribiendo su nombre como texto |
+| ¿Por qué no CLIP también para comparar antes y después? | Lo probamos. DINOv2 separa mejor lo que está de lo que falta (0,81 frente a 0,75) |
+
+#### DINOv2 `small` (si es el mismo objeto)
+
+| | |
+|---|---|
+| Entra | El recorte de cada objeto, antes y después |
+| Sale | Un vector por recorte. Su parecido decide verde (desde 0,45), gris o rojo (bajo 0,35) |
+| Por dentro | Un ViT pequeño (ViT-S/14, unos 21 millones de parámetros) que solo mira imágenes, sin texto. Su vector resume la apariencia, el color, la forma y la textura |
+| Entrenado | Por Meta, autosupervisado, sin etiquetas. Un modelo «alumno» aprende a dar el mismo vector que un «profesor» para distintos recortes y versiones de la misma foto, con unos 142 millones de imágenes elegidas. La versión `small` se destiló de la grande |
+| Por qué este | Frente a CLIP, separa mejor lo que está de lo que falta (0,81 frente a 0,75). CLIP aprendió a emparejar imagen y texto, y dos carteras distintas le parecen «una cartera». DINOv2 se fija en cómo es esa cartera |
+
+| Puede preguntar | Respuesta corta |
+|---|---|
+| ¿Qué es autosupervisado? | Aprende de las propias imágenes, sin que nadie las etiquete |
+| ¿Por qué el parecido coseno? | Mide si dos vectores apuntan al mismo sitio, sin importar su tamaño. 1 es igual y 0 es nada que ver |
+
+#### Por qué no YOLO
+
+YOLO es un detector de **vocabulario cerrado**. Ve la foto una sola vez, la parte en una rejilla y cada celda predice cajas y una de las clases con las que se entrenó. El de clase viene entrenado con COCO, 80 clases de objetos cotidianos. Tiene móvil, botella y portátil, pero no cartera, llaves, cargador, cinturón ni pasaporte. Para que los viera habría que reentrenarlo con cientos de fotos etiquetadas a mano. OWLv2 los encuentra con solo escribir su nombre. Es más lento (alrededor de 1 s por bandeja con los tres modelos), pero en el control no hace falta tiempo real. En la S2 el profesor aceptó un detector específico.
+
+| Puede preguntar | Respuesta corta |
+|---|---|
+| ¿Y si reentrenáis YOLO con vuestras fotos? | Haría falta un conjunto etiquetado de cada objeto, y solo serviría para esa lista. OWLv2 cambia de objeto cambiando un texto |
+| ¿YOLO no es más rápido? | Sí, y vale para vídeo en tiempo real. Aquí se miran dos fotos, así que pesa más que encuentre lo que buscamos |
+
 ---
 
 ## 6. Cómo estudiarlo (antes de la defensa)
@@ -623,7 +782,7 @@ Con el cuaderno de entrega abierto, recorre el guion de la §5 sección a secci�
 
 ### Lo que falta (16/12)
 
-La entrega está hecha. `cuaderno-completo` se unió a `main` (#28), el cuaderno ejecutado está en `entrega/unlost.ipynb` y el zip de la entrega ya está montado con él. Falta estudiar el guion de la §5 para la defensa del 17/12. Después de la defensa, el guion sale de esta guía y el repo se prepara para hacerse público.
+La entrega está hecha y el zip, entregado en Moodle, con el cuaderno ejecutado de `entrega/unlost.ipynb`. El repo es público desde hoy, tras la revisión de #29. Falta estudiar el guion de la §5 para la defensa del 17/12. Después de la defensa, el guion sale de esta guía y el README pasa a ser bilingüe, con su versión en inglés en otro PR.
 
 ### Cómo es el cuaderno de entrega
 
