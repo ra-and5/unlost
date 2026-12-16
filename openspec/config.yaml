@@ -11,11 +11,10 @@ context: |
     imagen marcada y una respuesta por voz.
   - Conoce el perfil del viajero (alergias, dieta, presupuesto, moneda, idioma)
     y adapta cada respuesta a él.
-  - Cuatro funcionalidades, dos por persona. La carta sin sustos, tu
-    maleta en la cinta (con vídeo), el control de seguridad y ¿Dónde estoy?
-    (elegidas el 04/12; el control sustituye a haz la maleta y ¿Dónde estoy?
-    al álbum del viaje, los dos el 08/12).
-    ¿Me están timando? se descartó el 03/12.
+  - Tres funcionalidades. La carta sin sustos, ¿Dónde estoy? (con foto o
+    vídeo) y el control de seguridad. ¿Me están timando? se descartó el 03/12,
+    el control sustituyó a haz la maleta y ¿Dónde estoy? al álbum del viaje el
+    08/12, y la maleta en la cinta salió el 10/12, tras la S3.
   - Práctica de Interacción Persona-Máquina (Universidad de Alicante). Se
     entrega el 16/12/2026 un comprimido con el notebook .ipynb (con las
     salidas ya generadas), los ejemplos de entrada y salida y el
@@ -23,9 +22,9 @@ context: |
 
   Stack y límites
   - Python 3 en Google Colab con GPU. Todos los modelos corren en local
-    (Whisper, YOLO, CLIP, un modelo de visión que lee la carta, un LLM
-    pequeño). Una API externa
-    solo como complemento opcional, nunca como única vía.
+    (Whisper, Qwen2.5, Qwen3-VL, SD 3.5 Medium, GeoCLIP, OWLv2, CLIP y
+    DINOv2). Una API externa solo como complemento opcional, nunca como única
+    vía.
   - La voz de salida es gTTS, como en el notebook de la asignatura. El
     profesor la da por válida aunque necesite internet.
   - El código vive en el paquete unlost/ en archivos .py, con tests de pytest

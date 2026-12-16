@@ -126,9 +126,20 @@ def test_instala_y_pide_lo_de_todas_las_partes_antes_del_primer_ejemplo(tmp_path
     assert "easyocr" not in codigo[0]
 
 
+def sin_ejecutar(notebook):
+    """El cuaderno sin lo que añade Colab al ejecutarlo (salidas y metadatos)."""
+    for celda in notebook["cells"]:
+        if celda["cell_type"] == "code":
+            celda["outputs"], celda["execution_count"] = [], None
+    for clave in ("colab", "widgets"):
+        notebook["metadata"].pop(clave, None)
+    return notebook
+
+
 def test_el_repo_tiene_el_cuaderno_de_entrega_al_dia():
     # Si falla, falta ejecutar python scripts/exportar_notebook.py.
-    assert json.loads(SALIDA.read_text(encoding="utf-8")) == construir_notebook()
+    # El del repo es el ejecutado en Colab, así que se comparan sin las salidas.
+    assert sin_ejecutar(json.loads(SALIDA.read_text(encoding="utf-8"))) == construir_notebook()
 
 
 # Los ejemplos de la base

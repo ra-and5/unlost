@@ -14,8 +14,8 @@ Cuando la opción más segura sea ninguna y llegue al umbral, el sistema SHALL n
 - **WHEN** digo «¿qué tiempo hace mañana?»
 - **THEN** Unlost no elige ninguna funcionalidad, dice que eso no lo sabe hacer y recuerda las tres cosas que sí hace
 
-#### Scenario: 2. Mi maleta en la cinta
-- **GIVEN** que estoy en la cinta de equipajes del aeropuerto
+#### Scenario: 2. ¿Ya sale mi maleta?
+- **GIVEN** que espero mi maleta en el aeropuerto
 - **WHEN** digo «¿ya sale mi maleta?»
 - **THEN** Unlost no elige ninguna funcionalidad y dice que eso no lo sabe hacer
 

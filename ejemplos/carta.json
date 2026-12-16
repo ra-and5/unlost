@@ -47,6 +47,7 @@
     "perfil": "lucia",
     "audio": "ejemplos/2-carta/c13_que_puedo_pedir_cartel.wav",
     "imagen": "ejemplos/2-carta/cartel_metro_roma.jpg",
-    "frase": "¿Qué puedo pedir?"
+    "frase": "¿Qué puedo pedir?",
+    "credito": "Wilfredor, CC0 1.0, Wikimedia Commons"
   }
 }
