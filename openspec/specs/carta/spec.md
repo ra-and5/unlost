@@ -6,6 +6,8 @@ Lee la carta de un restaurante en una foto y dice, plato a plato y según el per
 
 ## Requirements
 
+Los escenarios con la carta preparada describen lo que devuelve el modelo de visión en los tests (`tests/carta_preparada_qwen.json`), donde lee el «(9)» de los Carciofi. En el cuaderno de entrega Qwen3-VL no lo lee: los Carciofi salen grises y la numeración de los verdes cambia (los Tonnarelli son el 1 de Lucía).
+
 ### Requirement: Color de cada plato según el perfil
 Cuando el viajero pide la carta y hay una foto de una carta, el sistema SHALL marcar cada plato con un color, en este orden de reglas: 🔴 rojo si la carta dice que lleva algo que el viajero no puede comer, ⚪ gris con «?» si la carta no aclara alguno de sus alérgenos o su dieta, 🟢 verde si puede comerlo y el precio no pasa de su presupuesto por plato, y 🟡 amarillo si puede comerlo pero se pasa.
 

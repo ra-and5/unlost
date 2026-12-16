@@ -20,8 +20,8 @@ Cuando el viajero pide dónde está y hay una foto, el sistema SHALL sacar de la
 - **THEN** la voz dice «You're in Rome, near» y el nombre de la zona, en inglés
 
 #### Scenario: 3. Otras ciudades
-- **WHEN** hago la foto desde una azotea de Callao, en Madrid, o en el tranvía 28 de Alfama, en Lisboa
-- **THEN** el punto más probable sale a pocos km del sitio real y la voz nombra Madrid o Lisboa
+- **WHEN** hago la foto desde una azotea de Callao, en Madrid
+- **THEN** el punto más probable sale a pocos km del sitio real y la voz nombra Madrid
 
 #### Scenario: 6. Nada preparado
 - **WHEN** la foto es de una ciudad que no aparece en ningún otro ejemplo de la demo
@@ -66,7 +66,7 @@ El cuaderno de entrega SHALL enseñar, junto a los ejemplos, a cuántos km del s
 
 #### Scenario: 5. Límites en el cuaderno
 - **WHEN** se lee la parte de «¿Dónde estoy?» del cuaderno
-- **THEN** dice que acierta la zona y no la calle, que con un sitio genérico se pierde (con un callejón de Trastevere como ejemplo) y que las fotos de sitios famosos pueden estar en lo que el modelo vio al entrenarse
+- **THEN** dice que acierta la zona y no la calle, que un sitio sin nada propio (una calle cualquiera, un paseo con palmeras) puede irse a otra ciudad parecida, que un error seguro como el de Brașov no se detecta y que las fotos de sitios famosos pueden estar en lo que el modelo vio al entrenarse
 
 ### Requirement: Registro del sitio
 Por cada petición de dónde estoy, el sistema SHALL añadir al registro los 3 puntos con su probabilidad, la distancia mayor entre el primero y los otros dos, si dudó y por qué, la ciudad y la zona que dijo o por qué no hay nombre, y la ruta del mapa o por qué no lo hay.

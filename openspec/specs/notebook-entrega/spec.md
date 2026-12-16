@@ -185,7 +185,7 @@ Cada parte SHALL terminar con una sola celda de métricas de clase, con los ejem
 - **THEN** sale el error en km de cada foto con cuántas aciertan, dudan o fallan, sin WER (sus audios son los de la base) ni matriz de confusión
 
 ### Requirement: El diagrama del proyecto
-La portada del cuaderno de entrega SHALL llevar el título, 2-3 líneas de qué es Unlost y la entrada y la salida en dos viñetas, y antes de la preparación tres bloques: cómo llegamos aquí (lo que dijo el profesor en cada seguimiento y lo que cambió, una viñeta por cambio), la arquitectura final (un diagrama solo con el pipeline y 2-3 líneas) y cómo está hecho (los cuadernos de `evidencias/` con su enlace, el repo y el flujo con OpenSpec, con un diagrama pequeño). Los diagramas MUST ir dentro del markdown en base64, como en el cuaderno de la asignatura, y MUST NOT ir como adjunto.
+La portada del cuaderno de entrega SHALL llevar el título, 2-3 líneas de qué es Unlost y la entrada y la salida en dos viñetas, y antes de la preparación el «Mapa del cuaderno» y tres bloques: «1. Evolución del proyecto» (lo que dijo el profesor en cada seguimiento y lo que cambió, una viñeta por cambio), «2. Arquitectura» (un diagrama solo con el pipeline y 2-3 líneas) y «3. Metodología» (los cuadernos de `evidencias/` con su enlace, el repo y el flujo con OpenSpec, con un diagrama pequeño). Los diagramas MUST ir dentro del markdown en base64, como en el cuaderno de la asignatura, y MUST NOT ir como adjunto.
 
 #### Scenario: La portada
 - **WHEN** se abre el cuaderno de entrega en Colab sin ejecutarlo
@@ -193,7 +193,7 @@ La portada del cuaderno de entrega SHALL llevar el título, 2-3 líneas de qué 
 
 #### Scenario: Entrada y salida
 - **WHEN** se lee la portada
-- **THEN** hay una viñeta «Entrada» y una «Salida», y cómo llegamos aquí va en una viñeta por cambio
+- **THEN** hay una viñeta «Entrada» y una «Salida», y la evolución del proyecto va en una viñeta por cambio
 
 ### Requirement: El cuaderno se sostiene solo
 El cuaderno de entrega SHALL contar dentro todo lo que se evalúa, sin límite de palabras: la comparación de modelos con sus cifras, las decisiones, las métricas, los límites de cada parte, la generalización y unas conclusiones. Los enlaces al repositorio y a `evidencias/` SHALL ser solo un extra.
