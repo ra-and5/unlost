@@ -10,7 +10,7 @@ Mira lo que tienes delante, escucha lo que pides y te contesta en voz y con la i
 [![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ra-and5/unlost/blob/main/entrega/unlost.ipynb)
 ![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-Hugging%20Face-EE4C2C?logo=pytorch&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-464%20en%20verde-2ea44f)
+![Tests](https://img.shields.io/badge/tests-462%20en%20verde-2ea44f)
 ![OpenSpec](https://img.shields.io/badge/planificado%20con-OpenSpec-6f42c1)
 ![GPU](https://img.shields.io/badge/Colab-T4%20gratis-F9AB00?logo=googlecolab&logoColor=white)
 
@@ -46,7 +46,7 @@ Salidas reales del cuaderno ejecutado en Colab, sin retocar.
 **La carta.** Lucía pregunta «¿Qué puedo pedir?» con la carta de arriba y Unlost contesta
 > «Te recomiendo el 1, Tonnarelli cacio e pepe: es vegetariano y no lleva gluten según la carta, y cuesta 12 €. Si quieres ver cómo es alguno, dime su número. Confírmalo con el camarero antes de pedir.»
 
-Los Carciofi y las Tagliatelle salen grises porque la carta no aclara el gluten, y Unlost le da la pregunta en italiano para el camarero («Questo piatto contiene glutine?»). Los mismos Bucatini que a ella le salen rojos a Tom, alérgico a los frutos secos, le salen verdes. Luego Lucía dice «El 1» y SD 3.5 Medium lo dibuja.
+Las Tagliatelle salen grises porque la carta no aclara el gluten, y los Carciofi porque Qwen3-VL no lee su «(9)». Unlost le da la pregunta en italiano para el camarero («Questo piatto contiene glutine?»). Los mismos Bucatini que a ella le salen rojos a Tom, alérgico a los frutos secos, le salen verdes. Luego Lucía dice «El 1» y SD 3.5 Medium lo dibuja.
 
 <p align="center"><img src="docs/readme/plato_tonnarelli.jpg" alt="Imagen orientativa de los Tonnarelli cacio e pepe" width="300"></p>
 
@@ -55,7 +55,7 @@ Los Carciofi y las Tagliatelle salen grises porque la carta no aclara el gluten,
 
 <p align="center"><img src="docs/readme/donde_callao.jpg" alt="La foto desde Callao y el punto de GeoCLIP en el mapa" width="720"></p>
 
-**El control.** La bandeja antes del escáner y al recogerla. DINOv2 no encuentra las llaves ni los dos mandos (parecido 0,00) y el resto pasa por encima de 0,90.
+**El control.** La bandeja antes del escáner y al recogerla. DINOv2 no encuentra las llaves ni el mando (parecido 0,00) y el resto da de 0,90 a 0,98.
 > «Te faltan las llaves y el mando del coche.»
 
 ## Arquitectura
@@ -76,7 +76,7 @@ Whisper pasa la voz a texto y Qwen2.5 elige la parte. Si ninguna opción llega a
 | Compararlos | [DINOv2 small](https://huggingface.co/facebook/dinov2-small) | Cuánto se parece cada objeto antes y después del escáner |
 | Hablar | [gTTS](https://github.com/pndurette/gTTS) | La respuesta en el idioma del perfil |
 
-Todo corre en una **T4 gratis de Colab**. El tipo de cambio viene de [Frankfurter](https://www.frankfurter.app/), con una tabla fija de reserva por si no hay internet.
+Todo corre en una **T4 gratis de Colab**. El tipo de cambio viene de [Frankfurter](https://frankfurter.dev/), con una tabla fija de reserva por si no hay internet.
 
 ## Decisiones técnicas
 
@@ -95,13 +95,13 @@ Medidos en Colab (T4) con nuestros ejemplos, que están en [`ejemplos/`](ejemplo
 
 | Parte | Métrica | Resultado |
 |---|---|---|
-| Oír | WER de Whisper | **0 %** en los 15 audios de la base. 6,7 % en la carta, donde solo escribe «El Uno» por «El 1» |
+| Oír | WER de Whisper | **0 %** en las 10 frases de los criterios (los 5 audios a ciegas no tienen frase con la que comparar). 6,7 % en la carta, donde solo escribe «El Uno» por «El 1» |
 | Entender | Precision por opción | **1,0** en carta, donde y ninguna. El control baja a 0,5 porque las frases de la maleta acaban en control |
 | La carta | Precision / recall del verde | **1,0 / 0,6**. Todo lo verde se puede pedir. 2 de 5 verdes salen grises porque Qwen3-VL no lee el «(9)» de los Carciofi |
 | ¿Dónde estoy? | Error en km | Panteón **0,6 km**, Callao **0,2 km**, castillo de Alicante **1,0 km**. Cuando da un sitio, acierta 3 de 4 |
 | El control | Precision / recall del rojo | **1,0 / 1,0** en los 16 objetos de las dos bandejas |
 
-Los fallos también están medidos y se cuentan en el cuaderno. Brașov cae en Italia, a 1.256 km, sin dudar. Los vídeos dudan porque los fotogramas de pinos y cielo se van a otras costas del Mediterráneo. Con todo en la bandeja, las llaves y los mandos pasan justos (0,53, 0,53 y 0,51), y los umbrales salen de una sola bandeja.
+Los fallos también están medidos y se cuentan en el cuaderno. Brașov cae en Italia, a 1.256 km, sin dudar. Los vídeos dudan: en la mitad con pinos y cielo ningún fotograma cae en Alicante, y en la de la ciudad y el mar solo 3 de 8. Con todo en la bandeja, las llaves y los dos trozos del mando pasan justos (0,53, 0,53 y 0,51), y los umbrales salen de una sola bandeja.
 
 ## Cómo lo hicimos
 
@@ -110,7 +110,7 @@ Cada funcionalidad empezó como una **historia con criterios de aceptación** y 
 <p align="center"><img src="docs/entrega/openspec.jpg" alt="El flujo con OpenSpec" width="820"></p>
 
 - **21 cambios de OpenSpec** archivados, con su propuesta, su diseño y sus tareas, en [`openspec/changes/archive/`](openspec/changes/archive/). Lo que Unlost hace hoy, en 8 specs en [`openspec/specs/`](openspec/specs/).
-- **464 tests** con pytest que corren en el portátil en segundos, con los modelos sustituidos por dobles. Uno por cada criterio de las historias, y otro que compila cada celda del cuaderno.
+- **464 tests** (462 pasan y 2 se saltan sin OpenCV) con pytest que corren en el portátil en segundos, con los modelos sustituidos por dobles. Uno por cada criterio de las historias, y otro que compila cada celda del cuaderno.
 - **Más de 20 PRs** unidos a `main` entre los dos, y más de 230 commits.
 - **Seis cuadernos de evidencias** ya ejecutados en [`evidencias/`](evidencias/): uno por parte, con todo lo que probamos y también lo que descartamos, y las dos comparaciones de modelos de la carta, la de [lectores](evidencias/comparar_lectura.ipynb) y la de [los modelos que dibujan el plato](evidencias/comparar_plato.ipynb).
 - **El cuaderno no se edita a mano.** `scripts/exportar_notebook.py` lo monta a partir del código de `unlost/`, así que lo que se ejecuta en Colab es exactamente lo que pasan los tests.
@@ -126,7 +126,7 @@ Cada funcionalidad empezó como una **historia con criterios de aceptación** y 
 git clone https://github.com/ra-and5/unlost.git && cd unlost
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest        # 464 passed
+.venv/bin/python -m pytest        # 462 passed, 2 skipped
 ```
 
 ## Estructura
@@ -154,7 +154,7 @@ La [guía](docs/guia.md) explica el proyecto desde cero, pieza a pieza, y cómo 
 
 ## Lo que aprendimos y lo que haríamos distinto
 
-- **Las hipótesis se miden.** El primer clasificador acertaba 6 de 9 criterios y 1 de 5 a ciegas. Creímos que sumar los tokens castigaba a las opciones largas, puntuamos solo el primero y dio exactamente lo mismo. Lo que lo subió a 8 de 9 fue poner ejemplos resueltos en la pregunta.
+- **Las hipótesis se miden.** Con cuatro funcionalidades, el clasificador bajó a 6 de 9 criterios y 1 de 5 a ciegas. Creímos que sumar los tokens castigaba a las opciones largas, puntuamos solo el primero y las seguridades salieron casi iguales (0,604 frente a 0,608). Lo que lo subió a 8 de 9 fue poner ejemplos resueltos en la pregunta.
 - **Un modelo más grande no arregla un mal enfoque.** Con OCR, pasar de Qwen 1.5B a 3B y 7B no mejoró la carta: el de 3B se inventa los alérgenos y el de 7B escribe los precios con coma y se queda sin memoria con Rione 13. Cambiar a un modelo que ve la página sí lo arregló.
 - **Hay que abrir las fotos, no elegirlas por el título.** Dos pruebas de GeoCLIP no valían. Una era un azulejo con el nombre de la plaza escrito, que CLIP puede leer, y otra una captura de OpenStreetMap. Desde entonces usamos también fotos nuestras que no están en internet.
 - **Los tests prueban archivos y Colab ejecuta cuadernos.** Un import en varias líneas pasó todos los tests y rompió el cuaderno al exportarlo. Ahora un test compila cada celda.
