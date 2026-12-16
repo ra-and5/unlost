@@ -48,11 +48,6 @@ Tiene **tres funcionalidades**. La cuarta, la cinta, salió tras la S3 (10/12) p
 
 ## 3. Cómo trabajamos y por qué
 
-### Dos sitios
-
-- **La bóveda (Obsidian)** es donde se piensa. Enunciado, lo que dijo el profesor, el diario con cada decisión y la idea.
-- **Este repo** es donde está el código. De aquí sale el notebook que se entrega.
-
 ### El código va en archivos `.py` y el notebook se genera
 
 El profesor quiere un notebook, pero escribir directamente en un notebook tiene dos problemas. No se pueden hacer tests y los cambios en git son ilegibles (un notebook es un JSON enorme). Por eso el código vive en archivos `.py` dentro de `unlost/`, cada uno con sus tests, y un script (`scripts/exportar_notebook.py`) los junta en `entrega/unlost.ipynb`. **El notebook no se edita a mano**. Si hay que cambiar algo, se cambia el `.py` y se vuelve a generar.
@@ -62,7 +57,7 @@ El profesor quiere un notebook, pero escribir directamente en un notebook tiene 
 [OpenSpec](https://github.com/Fission-AI/OpenSpec) es una forma de planificar antes de programar. El recorrido de cada trozo de trabajo es este.
 
 ```
-Historia con criterios (en el diario)
+Historia con criterios de aceptación
         │
         ▼
 Propuesta (openspec/changes/<cambio>/)
@@ -307,7 +302,7 @@ Hay 463 (15/12), uno o varios por cada escenario de las specs. En `tests/test_as
 
 > Como viajero que no entiende la carta de un restaurante, quiero mirarla con las gafas y preguntar «¿Qué puedo pedir?» para saber de un vistazo qué puedo comer, cuánto me cuesta en mi moneda y qué es típico del sitio, sin jugarme la salud.
 
-Es la Historia 2 del diario, con 10 criterios. Están en `openspec/specs/carta/`.
+Es la Historia 2, con 10 criterios. Están en `openspec/specs/carta/`.
 
 **El recorrido.** Cuando el clasificador elige `carta` y llega una foto, `atender` llama a `ver_carta`:
 
@@ -562,7 +557,7 @@ El profesor corrige con el cuaderno abierto y pregunta «¿por qué este y no ot
 
 #### En la S3 (10/12)
 
-No fue Javier, sino el otro profesor. Le pareció un trabajo serio e interesante, y no quitará nota por las limitaciones.
+Le pareció un trabajo serio e interesante, y no quitará nota por las limitaciones.
 
 | Tema | Lo que dijo |
 |---|---|
@@ -582,8 +577,6 @@ No fue Javier, sino el otro profesor. Le pareció un trabajo serio e interesante
 Unas dos horas. El objetivo es poder explicar con tus palabras qué hace cada pieza y por qué está así.
 
 ### Paso 1 · Prepara el entorno (10 min)
-
-Primero, acepta la invitación al repo en GitHub si aún no la tienes.
 
 ```bash
 git clone https://github.com/ra-and5/unlost.git
@@ -620,15 +613,6 @@ Prueba también a cambiar una frase de `MENSAJES` o a quitar `language=idioma` e
 ### Paso 5 · Practica el guion en voz alta (30 min)
 
 Con el cuaderno de entrega abierto, recorre el guion de la §5 sección a sección. Di lo de «Decimos» sin leerlo y contesta cada pregunta abriendo la celda o el archivo que pone.
-
-### Paso 6 · Lleva las dudas al profesor (10 min)
-
-Las que siguen abiertas. Lo que conteste se apunta en el diario el mismo día.
-
-1. ¿Qué espera del **vídeo** para el extra, fotograma a fotograma o seguimiento de objetos? El nuestro va en ¿dónde estoy?, fotograma a fotograma.
-2. ¿La defensa es el **jueves 17/12**?
-3. ¿Cómo ve que la seguridad de los alérgenos sea «el código traduce los números con la tabla europea y Unlost pide confirmarlo con el camarero»?
-4. ¿Cuánto pesa el bloque 3 en el **2.º parcial** y qué tipo de preguntas habrá?
 
 ---
 

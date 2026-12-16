@@ -161,9 +161,13 @@ La [guía](docs/guia.md) explica el proyecto desde cero, pieza a pieza, y cómo 
 - **Colab gratis manda.** Ejecutar el cuaderno entero para probar una parte gastó el cupo de GPU, así que hicimos un cuaderno por parte. SD 3.5 con su codificador T5 agotó tres veces los 12,7 GB de RAM y va sin él.
 - **Lo que haríamos distinto.** Medir con más datos desde el principio (más bandejas, más audios a ciegas y más cartas reales), porque varios umbrales salen de pocos ejemplos. Y escribir el código corto desde el primer día en vez de recortarlo después.
 
-## Créditos
+## Licencia y créditos
 
-La carta preparada, las bandejas, la foto de Callao, la de Brașov y el vídeo del castillo de Alicante son nuestros. Las fotos de Wikimedia Commons llevan su autor y su licencia en [`ejemplos/donde.json`](ejemplos/donde.json). Mapas © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright).
+El código está bajo la [licencia MIT](LICENSE). Las fotos, los vídeos y los audios de `ejemplos/` no entran en ella y llevan cada uno su crédito.
+
+- **Nuestros.** La carta preparada, las cuatro cartas reales de Roma (Da Enzo, Mama Eat, Rione 13 y Voglia di Pizza), las bandejas, la foto de Callao, la de Brașov, la foto y el vídeo del castillo de Alicante y los audios.
+- **De Wikimedia Commons.** El cartel del metro de Roma es de Wilfredor (CC0 1.0), en [`ejemplos/carta.json`](ejemplos/carta.json). Las fotos de Roma y Lisboa llevan su autor y su licencia en [`ejemplos/donde.json`](ejemplos/donde.json).
+- **Mapas** © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright).
 
 ## Autores
 
