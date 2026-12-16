@@ -15,9 +15,9 @@ Cuando la elección sea control, haya foto y no haya ninguna bandeja guardada, e
 - **THEN** Unlost nombra los objetos que ve, guarda la bandeja y deja la foto marcada en `salidas/`
 
 #### Scenario: 2. Aviso antes de pasar
-- **GIVEN** que en la bandeja hay un portátil o una botella
+- **GIVEN** que en la bandeja hay una botella
 - **WHEN** Unlost guarda la bandeja
-- **THEN** además avisa de que en muchos aeropuertos el portátil va aparte y los líquidos en bolsa
+- **THEN** además avisa de que en muchos aeropuertos los líquidos van en bolsa y el portátil va aparte. El portátil no se detecta: ocupa más de un cuarto de la foto y se descarta, como la bandeja
 
 ### Requirement: Comparar la bandeja al salir del escáner
 Cuando haya una bandeja guardada, el sistema SHALL buscar cada objeto de antes en la foto nueva y marcarlo verde si está, rojo si falta o gris si no está claro, decir por voz qué falta o qué hay que comprobar y borrar la bandeja guardada. El estado MUST decidirlo el código con umbrales.

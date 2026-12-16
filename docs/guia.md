@@ -226,12 +226,12 @@ Esto es **la lógica del medio** de la base. Va en dos pasos, y la idea clave es
 
 **Paso 1, el LLM puntúa.** A un LLM pequeño (**Qwen2.5-1.5B-Instruct**) se le hace una pregunta cerrada, «¿qué pide el viajero? carta, control, donde o ninguna», con la frase del viajero. **No le dejamos escribir la respuesta.** Miramos cuánto espera el modelo el primer trozo (*token*) de cada una de las cuatro palabras como respuesta (eso es la *log-probabilidad*) y lo convertimos en porcentajes que suman 100 % (eso es el *softmax*).
 
-**Por qué solo el primer token.** Al principio sumábamos los de toda la palabra. Para Qwen, `album`, otra opción de entonces, es un token y `preparar` eran tres (`pre`, `par`, `ar`), y tras la primera prueba en Colab del 06/12 pensamos que la suma castigaba a las palabras largas. La segunda vuelta lo desmintió. Sumando y con el primer token salieron las mismas seguridades, así que la suma no castigaba a las largas y el fallo venía de otro sitio. Nos quedamos con el primer token porque es más simple. Basta con una sola pasada del modelo en vez de una por opción. Las cuatro opciones empiezan por tokens distintos (`cart`, `control`, `don`, `ning`), así que el primero basta para distinguirlas, y el código avisa si un día dos empiezan igual.
+**Por qué solo el primer token.** Al principio sumábamos los de toda la palabra. Para Qwen, `album`, otra opción de entonces, es un token y `preparar` eran tres (`pre`, `par`, `ar`), y tras la primera prueba en Colab del 06/12 pensamos que la suma castigaba a las palabras largas. La segunda vuelta lo desmintió. Sumando y con el primer token salieron seguridades casi iguales (0,604 frente a 0,608), así que la suma no castigaba a las largas y el fallo venía de otro sitio. Nos quedamos con el primer token porque es más simple. Basta con una sola pasada del modelo en vez de una por opción. Las cuatro opciones empiezan por tokens distintos (`cart`, `control`, `don`, `ning`), así que el primero basta para distinguirlas, y el código avisa si un día dos empiezan igual.
 
 **Ejemplos resueltos (few-shot).** La pregunta lleva ocho frases ya resueltas, dos por opción (una en español y otra en inglés), que están en `EJEMPLOS_PREGUNTA`. Enseñan al modelo la frontera que más fallaba. «¿Dónde puedo cenar cerca del hotel?» es ninguna y «¿Cuál de estos platos no lleva lactosa?» es carta, aunque las dos hablen de comer. Ninguna es una frase de la demo ni de la prueba a ciegas, y un test lo comprueba, porque si no le estaríamos dando al modelo la respuesta de lo que evaluamos.
 
 ```
-"¿qué puedo comer aquí?"  →  carta 92 %   control 3 %   donde 3 %   ninguna 2 %
+"¿qué puedo comer aquí?"  →  carta 99 %   control 1 %   donde 0 %   ninguna 0 %
 ```
 
 **Por qué esas palabras.** El LLM puntúa la palabra de cada opción, así que cada una es corta y distinta. `control` es un solo token y no empieza como ninguna otra. Hasta el 10/12 había también `cinta`, y la pregunta la separaba del control por dónde estás en el aeropuerto. Sin la cinta, «¿Ya sale mi maleta?» (criterio 2) y «Mira mi maleta» (criterio 6) son cosas que Unlost no hace y tienen que salir ninguna.
@@ -250,10 +250,10 @@ En la defensa se dice en una frase, «no le pedimos que conteste, miramos qué p
 
 | Regla | Qué pasa | Ejemplo |
 |---|---|---|
-| La primera no llega a **0,7** (umbral) | **Duda**. No se fía y pregunta | ninguna 59 %, donde 40 % |
-| Si no | Elige la primera, que puede ser **carta, control, donde o ninguna** | carta 90 % |
+| La primera no llega a **0,7** (umbral) | **Duda**. No se fía y pregunta | «Where am I?»: donde 63 %, ninguna 34 % |
+| Si no | Elige la primera, que puede ser **carta, control, donde o ninguna** | «¿Qué puedo comer aquí?»: carta 99 % |
 
-**Por qué el umbral es 0,7.** Se ajustó con datos en Colab. Empezó en 0,5, y en la prueba a ciegas «¿Eres del Barça o del Madrid?» salió carta con 0,504, cuando el acierto más flojo dio 0,81. Con 0,7 pasan todos los aciertos y se frena ese caso. Antes había también un margen, lo mínimo que la primera tenía que sacarle a la segunda, pero con un umbral de 0,7 no decidía nada (los porcentajes suman 1) y se quitó.
+**Por qué el umbral es 0,7.** Se ajustó con datos en Colab. Empezó en 0,5, y en la prueba a ciegas «¿Eres del Barça o del Madrid?» salió carta con 0,504, cuando el acierto más flojo dio 0,81. Con 0,7 pasaban todos los aciertos de entonces y se frenaba ese caso (03/12). En el cuaderno de entrega, «Where am I?» se queda en 0,63 y Unlost pregunta, que es el fallo seguro. Antes había también un margen, lo mínimo que la primera tenía que sacarle a la segunda, pero con un umbral de 0,7 no decidía nada (los porcentajes suman 1) y se quitó.
 
 **Lo que dice Unlost** son frases escritas a mano en español y en inglés, no las redacta el LLM.
 
@@ -268,12 +268,14 @@ En la defensa se dice en una frase, «no le pedimos que conteste, miramos qué p
 Cada petición añade una línea a `registro.jsonl`.
 
 ```json
-{"fecha": "2026-12-06T18:20:05", "audio": "ejemplos/c5_que_tiempo_hace.wav", "imagen": null,
+{"fecha": "2026-12-15T18:20:05", "audio": "ejemplos/1-base/c5_que_tiempo_hace.wav", "imagen": null,
  "oido": "¿Qué tiempo hace mañana?", "idioma": "es", "eleccion": "ninguna",
- "seguridades": {"carta": 0.05, "control": 0.05, "donde": 0.05, "ninguna": 0.85},
+ "seguridades": {"carta": 0.0, "control": 0.0, "donde": 0.0, "ninguna": 1.0},
  "modelos": {"transcripcion": "whisper-small", "clasificacion": "Qwen/Qwen2.5-1.5B-Instruct", "voz": "gTTS"},
- "motivo": "ninguna con 0.85, por encima del umbral 0.7",
- "respuesta": "Eso no lo sé hacer. ...", "audio_respuesta": "salidas/c5_que_tiempo_hace.mp3", "error_voz": null}
+ "motivo": "ninguna con 1.00, por encima del umbral 0.7",
+ "respuesta": "Eso no lo sé hacer. ...", "audio_respuesta": "salidas/c5_que_tiempo_hace.mp3", "imagen_respuesta": null,
+ "error_voz": null, "tiempos": {"oir": 0.6, "entender": 0.4, "hacer": 0.0, "hablar": 0.5},
+ "carta": null, "donde": null, "control": null, "plato": null}
 ```
 
 **Por qué.** En la defensa se puede enseñar **por qué** Unlost eligió lo que eligió, con números. Y los tests pueden leerlo para comprobar que todo pasó como debía.
@@ -299,7 +301,7 @@ La **prueba a ciegas** (en la parte de la base) son cinco audios de `ejemplos/li
 
 ### Los tests
 
-Hay 464 (16/12), uno o varios por cada escenario de las specs. En `tests/test_asistente.py` hay un test por cada criterio de la historia (del 1 al 10), con Lucía y Tom, más uno de que dos peticiones no se pisan en `salidas/` y otro de que la imagen llega al registro. Los de la carta están en `test_cambio.py`, `test_carta.py`, `test_lectura_carta.py`, `test_imagen.py` y al final de `test_asistente.py`, con Qwen3-VL, LLM y cambio de mentira. `tests/carta_preparada_qwen.json` es lo que tiene que devolver Qwen3-VL con la carta preparada. Los del plato, en `test_plato.py`. Los de ¿dónde estoy? están en `test_donde.py` y los del control en `test_owl.py`, `test_vectores.py` y `test_control.py`. Los de los cuadernos, en `test_partes.py`, `test_exportar.py` y `test_cuadernos.py`, y los de las comparaciones, en `test_comparar_plato.py` y `test_comparar_lectura.py`.
+Hay 464 (16/12): 462 pasan y 2 se saltan si no está OpenCV. Uno o varios por cada escenario de las specs. En `tests/test_asistente.py` hay un test por cada criterio de la historia (del 1 al 10), con Lucía y Tom, más uno de que dos peticiones no se pisan en `salidas/` y otro de que la imagen llega al registro. Los de la carta están en `test_cambio.py`, `test_carta.py`, `test_lectura_carta.py`, `test_imagen.py` y al final de `test_asistente.py`, con Qwen3-VL, LLM y cambio de mentira. `tests/carta_preparada_qwen.json` es lo que tiene que devolver Qwen3-VL con la carta preparada. Los del plato, en `test_plato.py`. Los de ¿dónde estoy? están en `test_donde.py` y los del control en `test_owl.py`, `test_vectores.py` y `test_control.py`. Los de los cuadernos, en `test_partes.py`, `test_exportar.py` y `test_cuadernos.py`, y los de las comparaciones, en `test_comparar_plato.py` y `test_comparar_lectura.py`.
 
 ### La carta sin sustos, pieza a pieza
 
@@ -334,10 +336,10 @@ Es la Historia 2, con 10 criterios. Están en `openspec/specs/carta/`.
 
 | Color | Cuándo | Ejemplo con Lucía (celíaca, vegetariana, 15 €) |
 |---|---|---|
-| 🔴 Rojo | La carta dice que lleva algo que no puede comer | Carbonara, «guanciale» |
+| 🔴 Rojo | La carta dice que lleva algo que no puede comer | Bucatini all'amatriciana, «guanciale» y «(1, 3, 7)» |
 | ⚪ Gris con «?» | La carta no aclara un alérgeno o la dieta | Tagliatelle ai funghi, sin nada del gluten. Debajo, «Questo piatto contiene glutine?» |
 | 🟢 Verde | Puede comerlo y no pasa de su presupuesto | Cacio e pepe, alérgenos «7», vegetariano, 12 € |
-| 🟡 Amarillo | Puede comerlo pero se pasa | Risotto ai funghi, 18 € |
+| 🟡 Amarillo | Puede comerlo pero se pasa | Risotto ai carciofi, «(7, 9)», 18 € |
 
 La pregunta al camarero sale de frases fijas en seis idiomas (y en inglés para los demás), porque afecta a la salud y no queremos que el LLM la traduzca mal.
 
@@ -349,9 +351,9 @@ La pregunta al camarero sale de frases fijas en seis idiomas (y en inglés para 
 
 **8. La foto marcada** (`imagen.py`). Un recuadro del color de cada plato, en la caja que da Qwen3-VL, con su número y su precio, o solo con «?» si es gris (la pregunta para el camarero va en la tarjeta de la respuesta, porque en la foto los rótulos largos se amontonaban), en `salidas/<nombre del audio>_<nombre de la foto>.jpg`, para que la misma pregunta con varias cartas no se pise. Un plato sin caja válida sale en la voz y en el registro, pero no se pinta. `imagen.py` no sabe nada de cartas, así que lo pueden usar las demás funcionalidades.
 
-**9. El plato que eliges** (`plato.py`, cambio `carta-plato`). Al acabar, Unlost pregunta si quieres ver alguno y guarda los verdes con su número (la pregunta pendiente). Si dices «el uno» o «the second one», el código saca el número de lo que oyó Whisper, sin pasar por el clasificador, y **SD 3.5 Medium** dibuja ese plato con su nombre y su descripción, sin los números de alérgenos, y con la franja «Imagen orientativa». La imagen nunca cambia un color ni dice nada de alérgenos. **Por qué SD 3.5.** Se compararon SD-Turbo, SDXL-Turbo y SD 3.5 Medium con los 7 platos de la carta preparada (ejecutado en [`evidencias/comparar_plato.ipynb`](../evidencias/comparar_plato.ipynb), y la cuadrícula en `docs/entrega/plato_modelos.jpg`). Es el único que reconoció los 7 y no pintó nada que la carta no dice. Tarda 15 s por imagen frente a menos de 1 s de los Turbo, pero solo se dibuja el plato que eliges. Va sin el codificador T5, que no cabe en la RAM de Colab gratis. **Por qué no una opción más en el clasificador.** «El 3» no significa nada sin la pregunta de antes, y una quinta opción en el modelo de 1,5B lo empeoraría.
+**9. El plato que eliges** (`plato.py`, cambio `carta-plato`). Al acabar, Unlost pregunta si quieres ver alguno y guarda los verdes con su número (la pregunta pendiente). Si dices «el uno» o «the second one», el código saca el número de lo que oyó Whisper, sin pasar por el clasificador, y **SD 3.5 Medium** dibuja ese plato con su nombre y su descripción, sin los números de alérgenos, y con la franja «Imagen orientativa». La imagen nunca cambia un color ni dice nada de alérgenos. **Por qué SD 3.5.** Se compararon SD-Turbo, SDXL-Turbo y SD 3.5 Medium con los 7 platos de la carta preparada (ejecutado en [`evidencias/comparar_plato.ipynb`](../evidencias/comparar_plato.ipynb), y la cuadrícula en `docs/entrega/plato_modelos.jpg`). Es el único que reconoció los 7 y no pintó nada que la carta no dice. Tarda unos 15 s en dibujar frente a menos de 1 s de los Turbo (en el cuaderno, 56 s contando la carga del modelo, y 178 s la primera vez), pero solo se dibuja el plato que eliges. Va sin el codificador T5, que no cabe en la RAM de Colab gratis. **Por qué no una opción más en el clasificador.** «El 3» no significa nada sin la pregunta de antes, y una quinta opción en el modelo de 1,5B lo empeoraría.
 
-**En el cuaderno de entrega** (`ejemplos/carta.json`). La carta preparada (`carta_preparada.png`, hecha por nosotros para que salgan los cuatro colores) con Lucía y con Tom, cada una seguida de su plato («El 1» y «The second one»), y `ver_ejemplo` compara plato a plato el color que sale con el esperado (✓ o ✗). Después Da Enzo, Rione 13 con Tom y el cartel del metro (criterio 9). En «Alternativas evaluadas», las cuatro formas de leer la carta, la comparación de lectores del 15/12 y la de los modelos que dibujan el plato. Métricas: WER, matriz de colores de la preparada (6 de 7 con cada perfil) y precision y recall del verde. Voglia di Pizza y Mama Eat están en `evidencias/2-carta.ipynb`.
+**En el cuaderno de entrega** (`ejemplos/carta.json`). La carta preparada (`carta_preparada.png`, hecha por nosotros para que salgan los cuatro colores) con Lucía y con Tom, cada una seguida de su plato («El 1» y «The second one»), y `ver_ejemplo` compara plato a plato el color que sale con el esperado (✓ o ✗). Después Da Enzo, Rione 13 con Tom y el cartel del metro (criterio 9). En «Alternativas evaluadas», las tres formas de leer la carta que probamos antes de Qwen3-VL, la comparación de lectores del 15/12 y la de los modelos que dibujan el plato. Métricas: WER, matriz de colores de la preparada (6 de 7 con cada perfil) y precision y recall del verde. Voglia di Pizza y Mama Eat están en `evidencias/2-carta.ipynb`.
 
 **Lo que no hace.** No sabe si un plato lleva un alérgeno cuando la carta no lo dice. No ve que a un plato le falta un número (en Rione 13 a La gialla le faltó el 8, y a Tom le saldría verde). No lee los alérgenos escritos con palabras («contiene glutine»), solo los números, ni una carta que cambie el orden del reglamento. No comprueba el «sí» vegetariano del modelo. A veces coloca la caja de un plato una fila más arriba. No lee la carta en voz alta sin foto y no elige restaurante.
 
@@ -374,7 +376,7 @@ Es la Historia 3, con 7 criterios, y sustituye al álbum del viaje desde el 08/1
 
 **2. ¿Se fía? Por la distancia, no por la probabilidad** (`duda`). La probabilidad sale siempre entre 0,006 y 0,038, porque GeoCLIP la reparte entre los 100.000 puntos, así que no dice nada. Lo que sí dice algo es si los 3 puntos caen juntos. Si alguno de los otros dos está a más de **25 km** del primero (fórmula del haversine), Unlost duda, dice que no está seguro y pide una foto de algo reconocible, sin nombrar ningún sitio. 25 km es el tamaño de un área metropolitana. Con 10 dudaría dentro de la misma ciudad, y con 50 dejaría pasar Madrid y Alcalá, que están a 30 km. En Colab (08/12) la duda no saltó en ninguna foto, porque los 3 puntos salen siempre juntos, y los 25 km no se tocaron.
 
-**3. Del punto al nombre, con Nominatim** (`nombre_del_punto`). Es el buscador de OpenStreetMap. Se le pasan las coordenadas y el idioma del perfil y devuelve la ciudad y el barrio («Roma» y «Pigna» para Lucía, «Rome» para Tom). «Cerca de» es el barrio y nunca el monumento, porque GeoCLIP se equivoca en uno o dos km y decir el sitio más cercano sonaría preciso y sería falso. Si Nominatim falla, Unlost dice «Estás aquí.» con el mapa, y el registro apunta por qué. **Por qué sin reserva sin conexión.** Se pensó en `reverse_geocoder` para decir al menos la ciudad sin red, y se quitó, porque la voz con gTTS también necesita internet y sin red Unlost no habla igualmente. Era una dependencia y un camino de código más para nada. **Por qué no Qwen.** Se inventaría qué hay en esas coordenadas, y el LLM no decide.
+**3. Del punto al nombre, con Nominatim** (`nombre_del_punto`). Es el buscador de OpenStreetMap. Se le pasan las coordenadas y el idioma del perfil y devuelve la ciudad y el barrio («Estás en Roma, cerca de Municipio Roma I.» para Lucía con el Panteón). «Cerca de» es el barrio y nunca el monumento, porque GeoCLIP se equivoca en uno o dos km y decir el sitio más cercano sonaría preciso y sería falso. Si Nominatim falla, Unlost dice «Estás aquí.» con el mapa, y el registro apunta por qué. **Por qué sin reserva sin conexión.** Se pensó en `reverse_geocoder` para decir al menos la ciudad sin red, y se quitó, porque la voz con gTTS también necesita internet y sin red Unlost no habla igualmente. Era una dependencia y un camino de código más para nada. **Por qué no Qwen.** Se inventaría qué hay en esas coordenadas, y el LLM no decide.
 
 **4. La frase y el mapa.** La frase es una plantilla del idioma, no de cada sitio («Estás en {ciudad}, cerca de {zona}.»), y un test comprueba que `donde.py` no nombra ninguna ciudad ni monumento (criterio 6). El mapa lo pinta `staticmap` con el fondo de OpenStreetMap y los 3 puntos, el primero en rojo y encima. Sale también cuando duda, para que se vea por qué. Si no se puede pintar, la voz sale igual.
 
@@ -382,7 +384,7 @@ Es la Historia 3, con 7 criterios, y sustituye al álbum del viaje desde el 08/1
 
 **6. El registro** gana un bloque `donde` con los 3 puntos y su probabilidad, la distancia mayor, si dudó y por qué, la ciudad y la zona o por qué no hay nombre, y el mapa o por qué no lo hay (criterio 7).
 
-**En el notebook** (`ejemplos/donde.json`). Siete fotos y dos vídeos, cada uno con su autor y su licencia. El Panteón, Trevi y el Vicolo del Cedro (un callejón de Trastevere, el criterio 4) con Lucía, el tranvía 28 en Alfama con Tom, y tres sitios nuestros que no están en internet: una azotea de Callao en Madrid, la ladera de Tâmpa en Brașov y el castillo de San Fernando (Alicante), con una foto y con un giro en vídeo desde el mismo sitio cortado en dos mitades (pinos y cielo, y la ciudad y el mar). `ver_ejemplo` enseña la foto, el mapa y a cuántos km del sitio real cae el punto. Las coordenadas reales solo las usa el cuaderno, Unlost no las conoce. Las medidas: el error en km de cada foto y cuántas aciertan, dudan o fallan (Panteón 0,6 km, Callao 0,2, castillo 1,0, Vicolo 0,3, Trevi 2,2; Brașov cae en Lecco sin dudar).
+**En el cuaderno de entrega** (`ejemplos/donde.json`). Seis casos, cada foto con su autor y su licencia: el Panteón (Lucía), y tres sitios nuestros que no están en internet, una azotea de Callao en Madrid, la ladera de Tâmpa en Brașov y el castillo de San Fernando (Alicante), con una foto y con un giro en vídeo desde el mismo sitio cortado en dos mitades (pinos y cielo, y la ciudad y el mar). `ver_ejemplo` enseña la foto, el mapa y a cuántos km del sitio real cae el punto. Las coordenadas reales solo las usa el cuaderno, Unlost no las conoce. Métricas: aciertan 3 (Panteón 0,6 km, Callao 0,2 y castillo 1,0), las dos mitades del vídeo dudan y Brașov falla sin dudar (cae en Lecco, a 1.256 km). Trevi (2,2 km), el Vicolo del Cedro (0,3 km) y Alfama con Tom están en `evidencias/3-donde.ipynb`.
 
 **Lo que no hace** (los límites del cuaderno, criterio 5). Acierta la zona y no la calle. Con un sitio genérico se pierde, y si los 3 puntos caen juntos en otro sitio lo dice sin dudar, porque la regla de los 25 km no puede cazar un error seguro. Las fotos famosas pueden estar en el entrenamiento de GeoCLIP, y acertarlas puede ser memoria, por eso están las nuestras. Los vídeos dudan: con fotogramas pequeños y movidos, GeoCLIP salta de una costa del Mediterráneo a otra, y tres vídeos más del centro de Alicante también dudaron (14/12). Dudar es el fallo seguro.
 
@@ -405,7 +407,7 @@ Los criterios están en `openspec/specs/control/`. Las piezas son `owl.py` y `ve
 
 **3. Si es el mismo antes y después, con DINOv2.** Cada recorte se convierte en una lista de números (un vector) y se mide cuánto se parecen. DINOv2 separaba mejor que CLIP (0,81 frente a 0,75), y OWLv2 daba casi 1 a las llaves también cuando no estaban.
 
-**4. Emparejar y decidir, con reglas** (`control.py`). Primero las parejas más parecidas, uno a uno (si había dos móviles y vuelve uno, el otro falta). Verde desde **0,45**, rojo por debajo de **0,35** y gris en medio («compruébalo»). Los umbrales salen de nuestra bandeja: lo que estaba dio 0,46 como mínimo y lo que faltaba, 0. Un trozo rojo metido en un objeto verde pasa a gris, porque OWLv2 no corta igual las dos fotos. Mejor «comprueba el mando» que «lo tienes todo» por error.
+**4. Emparejar y decidir, con reglas** (`control.py`). Primero las parejas más parecidas, uno a uno (si había dos móviles y vuelve uno, el otro falta). Verde desde **0,45**, rojo por debajo de **0,35** y gris en medio («compruébalo»). Los umbrales salen de nuestra bandeja: en la prueba del 09/12 (el comentario de `control.py`) lo que estaba dio de 0,48 a 0,98 y lo que faltaba, de 0,18 a 0,27. En `evidencias/4-control.ipynb` el mínimo de lo que estaba fue 0,46, y en las dos bandejas del cuaderno de entrega, 0,51, con 0 para lo que faltaba. Un trozo rojo metido en un objeto verde pasa a gris, porque OWLv2 no corta igual las dos fotos. Mejor «comprueba el mando» que «lo tienes todo» por error.
 
 **5. Lo que dice.** Frases fijas de `FRASES_CONTROL` en español y en inglés, cada objeto nombrado una vez con su peor estado, y el aviso de los líquidos si hay una botella. La foto se endereza (las del móvil salían tumbadas) y se marca en `salidas/`.
 
@@ -502,7 +504,8 @@ El profesor corrige con el cuaderno abierto y pregunta «¿por qué este y no ot
 | ¿Y si a un plato le falta un número? | No lo vemos: a La gialla le falta el 8 y Tom la vería verde. Por eso Unlost siempre pide confirmarlo con el camarero | Límites de la 7 |
 | ¿Por qué Rione 13 lee 55 platos y no 56? | La respuesta llega al máximo de 6.000 tokens y se corta. Nos quedamos con los platos completos | Celda «Rione 13 · Tom» |
 | ¿Por qué «El 1» no pasa por el clasificador? | Sin la pregunta de antes no significa nada. Unlost guarda la pregunta pendiente y el código saca el número | 7.1 y `plato.py` |
-| ¿Por qué SD 3.5 y no un Turbo? | Tarda 15 s frente a menos de 1 s, pero reconoce los 7 platos y no pinta nada que la carta no diga | La cuadrícula de los tres modelos |
+| ¿Por qué SD 3.5 y no un Turbo? | Tarda unos 15 s en dibujar frente a menos de 1 s, pero reconoce los 7 platos y no pinta nada que la carta no diga | La cuadrícula de los tres modelos |
+| ¿Tarda 15 s o 56 s? | Las dos cosas. 15 s es dibujar. Los 56 s del cuaderno cuentan también cargar el modelo en la T4 (178 s la primera vez, con la descarga) | Latencia de la 7 |
 | ¿Por qué tarda tanto? | De 86 s a 440 s: es un modelo de 4B que ve la página entera en una T4 | Latencia de la 7 |
 | ¿Ocupa 9 GB o 10,2 GB? | Las dos cosas. 9 GB son los pesos en float16 (unos 4.400 millones de parámetros por 2 bytes). 10,2 GB es el pico que mide `torch.cuda.max_memory_allocated` mientras lee, con los pesos más los tokens de la imagen y la caché de lo que va escribiendo. Los dos caben en los 15 GB de la T4 | Columna «GPU (GB)» de la tabla de lectores |
 
@@ -533,7 +536,7 @@ El profesor corrige con el cuaderno abierto y pregunta «¿por qué este y no ot
 | ¿Por qué no el YOLO de clase? | No tiene cartera, llaves ni cargador. En la S2 el profesor aceptó un detector específico | Alternativas de la 9 |
 | ¿Por qué tres modelos? | OWLv2 dice dónde hay algo pero se equivoca de nombre (llamó «headphones» al cinturón). CLIP pone el nombre y DINOv2 compara | La misma tabla |
 | ¿Por qué DINOv2 y no CLIP para comparar? | Separa mejor lo que está de lo que falta (0,81 frente a 0,75). Aprende solo de imágenes y recoge la apariencia | La misma tabla |
-| ¿De dónde salen 0,45 y 0,35? | De nuestra bandeja: lo que estaba dio 0,46 como mínimo y lo que faltaba, 0. Es una sola bandeja, y está en los límites | Alternativas y límites de la 9 |
+| ¿De dónde salen 0,45 y 0,35? | De nuestra bandeja: lo que estaba dio 0,46 como mínimo en las evidencias (0,51 en las bandejas del cuaderno) y lo que faltaba, 0. El verde está justo por debajo del presente más bajo. Es una sola bandeja, y está en los límites | Alternativas y límites de la 9 |
 | ¿Para qué el gris? | Para no dar por perdido lo dudoso. Mejor «comprueba el mando» que «lo tienes todo» por error | `control.py` |
 
 ### 10. Conclusiones
@@ -590,13 +593,13 @@ Casi todos se parecen por dentro. Son un **transformer**, que parte la entrada e
 | Sale | El texto de lo que oyó |
 | Por dentro | Pasa el audio a 16 kHz, lo corta en ventanas de 30 s y lo convierte en un espectrograma (una imagen de qué frecuencias suenan en cada momento). Un codificador lo lee entero y un decodificador escribe el texto token a token. Antes del texto van unos tokens fijos con el idioma y la tarea («español», «transcribir»), y por eso le pasamos el idioma: sin él lo adivina, y adivinó hebreo |
 | Entrenado | Por OpenAI con 680.000 horas de audio de internet con su transcripción, en muchos idiomas. Es supervisado «débil», porque esas transcripciones no las revisó nadie una a una. `small` tiene unos 244 millones de parámetros |
-| Por qué este | `base` escribió «¿Qué hayan la imagen?». Con `small` el WER sale 0 %, así que no hace falta uno mayor, que ocuparía más GPU y tardaría más |
+| Por qué este | `base` escribió «¿Qué hayan la imagen?». Con `small` el WER sale 0 % en la base y 6,7 % en la carta (solo «El Uno» por «El 1», que el código entiende igual), así que no hace falta uno mayor, que ocuparía más GPU y tardaría más |
 
 | Puede preguntar | Respuesta corta |
 |---|---|
 | ¿Qué es el WER? | Las palabras mal oídas (cambiadas, sobrantes o que faltan) entre las palabras de la frase. 0 % es que no falló ninguna |
 | ¿Por qué pasarle el idioma? | Porque si no lo detecta él con el principio del audio, y con una frase corta se equivoca. El perfil ya lo dice |
-| ¿Por qué no `medium` o `large`? | `small` ya no falla ninguna palabra en nuestros audios. Uno mayor solo gastaría memoria que necesitan Qwen3-VL y SD 3.5 |
+| ¿Por qué no `medium` o `large`? | `small` solo falla «El Uno» por «El 1», que el código entiende igual. Uno mayor solo gastaría memoria que necesitan Qwen3-VL y SD 3.5 |
 
 #### Qwen2.5-1.5B-Instruct (entender qué pide)
 
@@ -745,7 +748,7 @@ git clone https://github.com/ra-and5/unlost.git
 cd unlost
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest -v        # tienen que salir 464 passed (16/12)
+.venv/bin/python -m pytest -v        # tienen que salir 462 passed y 2 skipped (16/12)
 git log --oneline                     # la historia del proyecto, una tarea por commit
 ```
 
